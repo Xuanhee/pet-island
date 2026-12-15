@@ -6,6 +6,14 @@ const maxMinutes=120
 const minute=60000
 const iterations=100000
 const validLimit=n=>Number.isInteger(n)&&n>=0&&n<=maxMinutes
+const levelKeys=['plus','10','20','50','100']
+const rewardOptions=[5,10,15]
+const maxXp=3000
+const maxCoins=9999999
+const validLevel=v=>levelKeys.includes(v)
+const validRewards=n=>rewardOptions.includes(n)
+const validXp=n=>Number.isInteger(n)&&n>=0&&n<=maxXp
+const validCoins=n=>Number.isInteger(n)&&n>=0&&n<=maxCoins
 const validPin=s=>typeof s==='string'&&/^[0-9]{4,6}$/.test(s)
 const error=msg=>({ok:false,error:msg})
 const storageError='请允许浏览器保存本地数据，再重新打开游戏。'
@@ -68,12 +76,18 @@ async function derive(crypto,pin,salt){
   return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,256)))
 }
 
+const optionalChecks={level:validLevel,rewards:validRewards,exp:validXp,coins:validCoins}
+
 function settings(raw){
   if(raw===null)return {limit:maxMinutes}
   const data=JSON.parse(raw)
-  if(!validLimit(data?.limit)||!/^[0-9a-f]{32}$/.test(data.salt)||!/^[0-9a-f]{64}$/.test(data.digest))
+  if(!/^[0-9a-f]{32}$/.test(data.salt)||!/^[0-9a-f]{64}$/.test(data.digest))
     throw Error('无效的家长设置')
-  return data
+  if(Object.hasOwn(data,'limit')&&!validLimit(data.limit))throw Error('无效的家长设置')
+  for(const [name,valid] of Object.entries(optionalChecks)){
+    if(Object.hasOwn(data,name)&&!valid(data[name]))throw Error('无效的家长设置')
+  }
+  return {...data,limit:data.limit??maxMinutes}
 }
 
 function usage(ranges){
@@ -134,10 +148,13 @@ export function createPlayLimit({
       const serialized=JSON.stringify({day,ranges})
       if(serialized!==raw)db.setItem(clockKey,serialized)
       cursor=started&&shown()&&remainingMs>0?time:null
-      return {day,limit,usedMs,remainingMs,locked:!remainingMs,hasPin:!!config.digest,storageOk:true}
+      const {level,rewards,exp,coins}=config
+      return {day,limit,usedMs,remainingMs,locked:!remainingMs,hasPin:!!config.digest,storageOk:true,
+        level:level??null,rewards:rewards??null,exp:exp??null,coins:coins??null}
     }catch{
       cursor=null
-      return {day,limit:0,usedMs:0,remainingMs:0,locked:true,hasPin:true,storageOk:false}
+      return {day,limit:0,usedMs:0,remainingMs:0,locked:true,hasPin:true,storageOk:false,
+        level:null,rewards:null,exp:null,coins:null}
     }
   }
 
@@ -168,6 +185,11 @@ export function createPlayLimit({
     if(!validPin(pin))return error('请输入 4 到 6 位数字密码。')
     if(change&&!validLimit(change.limit))return error('每天可以设置 0 到 120 分钟。')
     if(change?.newPin&&!validPin(change.newPin))return error('新密码需要 4 到 6 位数字。')
+    if(change){
+      for(const [name,valid] of Object.entries(optionalChecks)){
+        if(Object.hasOwn(change,name)&&!valid(change[name]))return error('家长设置的内容不正确。')
+      }
+    }
     try{
       const db=store(),raw=db.getItem(settingsKey),config=settings(raw)
       if(config.digest){
@@ -182,7 +204,11 @@ export function createPlayLimit({
       if(disposed||db.getItem(settingsKey)!==raw)return error('设置已经更新，请重新输入。')
       if(change){
         if(!snapshot().storageOk)return error(storageError)
-        db.setItem(settingsKey,JSON.stringify({...config,limit:change.limit}))
+        const next={...config,limit:change.limit}
+        for(const name of Object.keys(optionalChecks)){
+          if(Object.hasOwn(change,name))next[name]=change[name]
+        }
+        db.setItem(settingsKey,JSON.stringify(next))
         update()
       }
       return {ok:true}
@@ -194,7 +220,13 @@ export function createPlayLimit({
     pause(){started=false;return update()},
     snapshot,
     verify:pin=>authorize(pin),
-    configure:({pin,limit,newPin}={})=>authorize(pin,{limit,newPin}),
+    configure:(options={})=>{
+      const change={limit:options.limit,newPin:options.newPin}
+      for(const name of Object.keys(optionalChecks)){
+        if(options[name]!==undefined)change[name]=options[name]
+      }
+      return authorize(options.pin,change)
+    },
     dispose(){
       if(disposed)return
       disposed=true;started=false;clearTimeout(timer)

@@ -78,7 +78,7 @@ export function buyShip(s){
 }
 const defaultLimit=10, dailyCoins=50, gamePrize=10, prayerPrize=20, bonusEvery=5
 const hour=60*60*1000, growthTime=2*hour, cropLimit=5
-const fishingLimit=5
+export const fishingLimit=10
 const harvestLimits={apple:3,wood:3}
 export const xpLimit=100
 // Cumulative experience for levels 1–30. The steps grow as the island opens.
@@ -128,6 +128,7 @@ export function newGame(){
     profile:null,version:1,rangeVersion:2,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'50',coins:0,
     xp:0,xpDay:{date:today(),count:0},
     limit:defaultLimit,daily:newDay(),cropDay:{date:today(),count:0},fishingDay:{date:today(),count:0},
+    sandDay:{date:today(),count:0},
     mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
     pool:{cleared:0,board:null},sand:newSand(),mushroom:newMushroomProgress(),
     active:'dog',residents:['dog'],friends:{dog:member('dog')},
@@ -227,6 +228,10 @@ export function validate(state){
   if(!cropDay||Array.isArray(cropDay)||!validDate(cropDay.date)||
     !int(cropDay.count,cropLimit)||cropDay.count+state.daily.count>state.total)throw Error('菜园答题记录不完整')
   if(!Object.hasOwn(state,'fishingDay'))state.fishingDay={date:today(),count:0}
+  if(!Object.hasOwn(state,'sandDay'))state.sandDay={date:today(),count:0}
+  const sandDay=state.sandDay
+  if(!sandDay||Array.isArray(sandDay)||!validDate(sandDay.date)||!int(sandDay.count,clamRounds))
+    throw Error('挖蛤蜊次数不完整')
   const fishing=state.fishingDay
   // A rewarded catch shares one exercise with the daily quiz. A miss never
   // overlaps a paid answer, and a garden exercise never counts as fishing.
@@ -362,7 +367,7 @@ export function clearPool(s,board){
   s.friends[s.active].played++
   return {coins,xp,yarn:love(s,3)}
 }
-export const clamGoal=3,holes=6
+export const clamGoal=3,holes=6,clamRounds=20
 function nextSpot(open,rng){
   const choices=Array.from({length:holes},(_,j)=>j).filter(n=>!open.includes(n))
   return choices[Math.min(choices.length-1,Math.floor(rng()*choices.length))]
@@ -379,8 +384,13 @@ function rollCatch(rng){
   }
   return null // The remaining 194 slots are empty.
 }
+export function clamLeft(s){
+  currentDay(s)
+  return Math.max(0,clamRounds-s.sandDay.count)
+}
 export function digClam(s,id,rng=Math.random){
   const round=s.sand
+  if(!clamLeft(s))return null
   if(!int(id,holes-1)||round.open.includes(id))return null
   if(round.target!==id)return {kind:'wrong'}
   if(++round.taps<round.needed)return {kind:'digging'}
@@ -395,6 +405,7 @@ export function digClam(s,id,rng=Math.random){
     return {kind:item?'found':'miss',item}
   }
   s.sand=newSand(round.rounds+1,rng)
+  s.sandDay.count++
   give(s,'shell')
   s.friends[s.active].played++
   return {kind:'complete',item,shells:1,coins:pay(s,'games',gamePrize),xp:addXp(s,10),yarn:love(s,2)}
@@ -554,6 +565,7 @@ function currentDay(s){
   if(s.xpDay.date!==date)s.xpDay={date,count:0}
   if(s.cropDay.date!==date)s.cropDay={date,count:0}
   if(s.fishingDay.date!==date)s.fishingDay={date,count:0}
+  if(s.sandDay.date!==date)s.sandDay={date,count:0}
   if(s.mushroomDay.date!==date)s.mushroomDay={date,count:0}
   if(s.harvestToday.date!==date)s.harvestToday=newHarvest(date)
   if(s.blessing.date!==date)s.blessing.surprise=''

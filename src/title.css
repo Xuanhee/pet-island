@@ -210,18 +210,3 @@
   #welcome .welcome-brand.named {width:42dvh}
   #welcome .welcome-skip button {min-height:40px}
 }
-
-#welcome .welcome-version {
-  position:absolute;
-  bottom:var(--welcome-bottom);
-  left:max(var(--title-edge),env(safe-area-inset-left));
-  padding:.3em .75em;
-  border-radius:2em;
-  color:#634427;
-  background:#fff9e3ee;
-  border:2px solid #fffdf5;
-  font-size:clamp(13px,1.92vmin,22px);
-  font-weight:800;
-  box-shadow:0 2px 4px #803b1c30;
-  pointer-events:none;
-}

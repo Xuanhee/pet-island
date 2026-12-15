@@ -62,6 +62,12 @@
   border-color:#0c9989;box-shadow:0 3px #107b72,inset 0 0 0 2px #fff;
 }
 .family-change{min-height:44px;color:#09776b;text-decoration:underline;text-underline-offset:.25em}
+.family-tuning{display:grid;gap:11px;padding-top:var(--row-gap);border-top:2px dashed #efd39a}
+.family-tuning small{text-align:center}
+.family-tuning select,.family-tuning input{
+  width:9.4em;height:44px;padding:0 6px;letter-spacing:0;
+  font-size:16px;color:#0b776a;text-align:center;
+}
 .family-error{color:#b33818;text-align:center;font-size:.92em}
 .family-dialog button[type=submit],.family-rest button{
   min-height:50px;padding:5px 20px;

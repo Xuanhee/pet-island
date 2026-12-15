@@ -34,10 +34,12 @@ export function setMusicScene(id){
 
 function mix() {
   if (!context) return
-  const enabled = sound && !hidden()
-  fade(effectsBus, enabled ? (narration ? .46 : .73) : 0)
-  fade(musicBus, enabled && music ? (narration ? .18 : .52) : 0)
-  if (enabled && music) {
+  const awake = !hidden()
+  const effects = sound && awake
+  const score = music && awake
+  fade(effectsBus, effects ? (narration ? .46 : .73) : 0)
+  fade(musicBus, score ? (narration ? .18 : .52) : 0)
+  if (score) {
     if(!trackBus){
       const initial=musicScene==='intro'&&!musicTimer&&step===0
       trackBus=context.createGain()
@@ -59,7 +61,7 @@ function mix() {
 
 export function unlockAudio() {
   unlocked = true
-  if (!sound || hidden()) return
+  if ((!sound && !music) || hidden()) return
   try {
     if (!context) {
       const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
@@ -83,7 +85,7 @@ export function configureAudio(options = {}) {
   if (typeof options.sound === 'boolean') sound = options.sound
   if (typeof options.music === 'boolean') music = options.music
   if (!sound) hush()
-  else if (unlocked) unlockAudio()
+  if (unlocked && (sound || music)) unlockAudio()
   mix()
 }
 
@@ -290,6 +292,14 @@ export function play(name) {
 }
 
 export function playingAudio(){return context?.state==='running'}
+
+// True when the device can read Chinese without any network voice service.
+export function hasLocalVoice(){
+  try{
+    const synth=globalThis.speechSynthesis
+    return !!(synth?.getVoices&&localVoice(synth))
+  }catch{return false}
+}
 
 // Questions already contain Mandarin number words, including the full equation.
 export function lines(text){

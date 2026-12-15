@@ -1,8 +1,7 @@
-import {versionLabel} from './version.js'
 import {nameOf} from './profile.js'
 import {islandTime} from './daylight.js'
 import {icon} from './icons.js'
-import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,levels,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,fishingLeft,rewardLimits} from './game.js'
+import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,fishingLeft,fishingLimit} from './game.js'
 import {readQuestion} from './math.js'
 
 export const i=icon
@@ -344,16 +343,14 @@ export function makePanel(s,page,sub,q,which){
   }else if(page==='settings'){
     title='小岛设置';cls='options'
     const time=islandTime(Date.now(),s.morningAt)
-    const tabLevels=['plus','10','20','50','100'].map(k=>button('level:'+k,levels[k],'mode '+(s.level===k?'chosen':''))).join('')
-    read='这里可以选择题目难度，打开或关闭声音。'
+    read='这里可以打开或关闭声音。题目难度和每日奖励由家长后台设置。'
     const toggle=(key,label,val)=>button(key,label+'<span class="switch '+(val?'on':'')+'"></span>','toggle')
     body='<div class="island-manage">'+button('customize',i('player')+'我的形象')+button('parents',i('lock')+'家长后台')+'</div>'+
-    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><h3>数学难度</h3><div class="modes ranges">'+tabLevels+'</div><div class="allowance"><h3>每日奖励</h3>'+rewardLimits.map(n=>button('limit:'+n,n+' 题','mode '+(s.limit===n?'chosen':''))).join('')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录、答题、小游戏各 50 金币，共 150。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music&&s.sound)+'</div>'+
-    '<p class="rules">朗读需要设备上有可用的中文语音。</p>'+
+    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录、答题、小游戏各 50 金币，共 150。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
+    '<p class="rules">朗读需要设备上有可用的中文语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
     '<div class="details">完成 <b>'+s.total+'</b> 题　·　一次答对 <b>'+s.first+'</b> 题　·　收菜 <b>'+s.harvests+'</b> 次</div>'+
     row(big('recent','star','练习记录','small')+big('guide','map','怎么玩','small gold'))+
-    '<div class="save">'+button('backup','导出进度')+button('restore','导入进度')+'</div>'+
-    '<p class="rules">爪爪岛 · 公开版 '+versionLabel+'</p>'
+    '<div class="save">'+button('backup','导出进度')+button('restore','导入进度')+'</div>'
   }else if(page==='recent'){
     title='练习记录';emblem='star';back='settings'
     read='最近完成的十道题。'
@@ -364,9 +361,9 @@ export function makePanel(s,page,sub,q,which){
   }else if(page==='guide'){
     title='怎么玩';emblem='map';back='settings'
     const tips=[['math','点宝箱答题，每天前 '+s.limit+' 题有奖'],['garden','浇水后 2 小时成熟，点一块地答题，答对提前 1 小时，每天 5 题'],['home','点小屋门回家，喂食、换装'],['home','点一下摸摸伙伴，连点两下挑玩具','ball'],['home','饱食低于 40 会饿，低于 10 留在家','satiety'],['home','心情 7 天慢慢降到 0。心情为 0 会在家休息。喂食或陪玩就能恢复','mood'],['home','夜里点床，睡一觉就天亮啦','moon'],['shop','点店门进店，找机器人买东西'],['go:woods','点森林里的绿门，去树屋图书馆'],['go:woods','摇一摇橙色树，每天能捡 3 根木头','wood'],['go:garden','菜园旁的大苹果，每天能摘 3 个'],['kitchen','收菜、挖海鲜，进小屋做饭']]
-    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 5 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
+    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 10 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下，每天 20 轮'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
     read='点门才能进屋哦。点宝箱答题，点地图去探险吧！'
-    body='<div class="guide">'+tips.map(([k,t,ico])=>button(k,i(ico||({fishing:'fish','go:woods':'book','go:garden':'apple','go:pool':'duck','go:beach':'shovel','go:fountain':'fountain'}[k]||k))+t)).join('')+'</div>'
+    body='<div class="guide">'+tips.map(([k,t,ico])=>'<div class="guide-tip">'+i(ico||({fishing:'fish','go:woods':'book','go:garden':'apple','go:pool':'duck','go:beach':'shovel','go:fountain':'fountain'}[k]||k))+'<span>'+t+'</span></div>').join('')+'</div>'
   }
   const titlebar=(back?ib(back,'back','返回'):'')+'<h2>'+i(emblem)+title+'</h2><div class="tools">'+(wallet?button('math',coins(s.coins),'balance',day.left?'去答题赚金币':'去练习'):'')+ib('say','speak','读给我听','listen')+ib('exit','close','关闭','close')+'</div>'
   return {html:'<section role="dialog" aria-modal="true" aria-label="'+title+'" class="panel '+cls+'"><header>'+titlebar+'</header><div class="content">'+body+'</div></section>',read}
@@ -377,7 +374,7 @@ export function fishing(q,s){
   const bar='<div class="route catch-sum">'+i('fish')+math+ib('say','speak','再听一遍')+ib('exit','close','回小岛')+'</div>'
   const day=dailyStatus(s)
   const left=fishingLeft(s)
-  const daily='<div class="fish-daily">'+i('fish')+'还剩 '+left+' / 5<span>'+dailyText(day,q)+'</span></div>'
+  const daily='<div class="fish-daily">'+i('fish')+'还剩 '+left+' / '+fishingLimit+'<span>'+dailyText(day,q)+'</span></div>'
   const reward=q.reward?.miss?'小鱼游走啦':qty('fish','+1')+(q.reward?.rewarded?coins('+'+q.reward.coins)+(q.reward.bonus?qty('yarn','+1'):''):'')
   const actions=q.done?'<div class="catch-result">'+reward+(left?big('next','fish','再钓一次','small gold'):big('exit','outside','回小岛','small gold'))+'</div>':
     q.options.map((n,k)=>button('answer:'+n,'<span>'+n+'</span>','swimmer fish-'+k+(n===q.hint?' ruled-out':q.tried.includes(n)?' miss':''),'小鱼 '+n,q.tried.includes(n)||n===q.hint)).join('')

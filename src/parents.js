@@ -53,11 +53,26 @@ function limitFields(){
     '</div><small>设为 0 分钟会暂停游戏，每天最多 120 分钟。</small></div>'
 }
 
+const levelChoices=[['plus','10 以内加法'],['10','10 以内加减'],['20','20 以内加减'],['50','50 以内加减'],['100','100 以内加减']]
+const rewardChoices=[5,10,15]
+
+function adminFields(){
+  return '<div class="family-tuning">'+
+    '<label class="family-row" for="family-level">数学难度<select id="family-level">'+
+      levelChoices.map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('')+
+    '</select></label>'+
+    '<label class="family-row" for="family-rewards">每天有奖 '+
+      '<select id="family-rewards">'+rewardChoices.map(n=>'<option value="'+n+'">'+n+' 题</option>').join('')+'</select></label>'+
+    '<label class="family-row" for="family-exp">经验值 <input type="number" id="family-exp" inputmode="numeric" min="0" max="3000" step="1"></label>'+
+    '<label class="family-row" for="family-coins">金币 <input type="number" id="family-coins" inputmode="numeric" min="0" max="9999999" step="1"></label>'+
+    '<small>调整后立即同步到游戏存档，可以随时改回来。</small></div>'
+}
+
 function time(seconds){
   return Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒'
 }
 
-export function familyPanel(control){
+export function familyPanel(control,player){
   const rest=restPage()
   const admin=familyDialog('admin',
     '<header><h2 id="family-admin-title" tabindex="-1" autofocus>'+icon('lock')+'家长后台</h2>'+
@@ -124,7 +139,7 @@ export function familyPanel(control){
     form.innerHTML='<p>'+hint+'</p>'+
       (setup||verify?pinField('pin',setup?'设置密码':'家长密码'):'')+
       (setup?pinField('confirm','确认密码'):'')+
-      (setup||mode==='edit'?limitFields():'')+
+      (setup||mode==='edit'?limitFields()+adminFields():'')+
       (mode==='edit'?'<button type="button" class="family-change" aria-expanded="false">更改家长密码</button><div class="family-new"></div>':'')+
       '<div class="family-error" role="alert"></div>'+
       '<button type="submit">'+icon(verify?'lock':'check')+action+'</button>'
@@ -139,6 +154,15 @@ export function familyPanel(control){
     limit.onfocus=()=>limit.select()
     for(const button of presets)button.onclick=()=>{limit.value=button.dataset.minutes;highlight()}
     highlight()
+    const tuning=player?.read?.()
+    if(tuning){
+      const level=form.querySelector('#family-level'),rewards=form.querySelector('#family-rewards')
+      const exp=form.querySelector('#family-exp'),coins=form.querySelector('#family-coins')
+      if(level)level.value=tuning.level
+      if(rewards)rewards.value=String(tuning.rewards)
+      if(exp)exp.value=tuning.exp
+      if(coins)coins.value=tuning.coins
+    }
     const change=form.querySelector('.family-change')
     if(change)change.onclick=()=>{
       const expand=change.getAttribute('aria-expanded')!=='true'
@@ -191,14 +215,20 @@ export function familyPanel(control){
     if(confirm&&confirm.value!==(next?.value??pin))return error('两次输入的密码不同，请再试一次。',confirm)
     if(limit&&(!limit.validity.valid||!Number.isInteger(limit.valueAsNumber)))
       return error('请选择 0～120 之间的整数分钟。',limit)
+    const level=form.querySelector('#family-level'),rewards=form.querySelector('#family-rewards')
+    const exp=form.querySelector('#family-exp'),coins=form.querySelector('#family-coins')
+    for(const input of [exp,coins])
+      if(input&&(!input.validity.valid||!Number.isInteger(input.valueAsNumber)))
+        return error('经验值需要 0～3000，金币需要 0～9999999 的整数。',input)
     error('')
     busy=true
     closeButton.disabled=true
     for(const el of form.elements)el.disabled=true
+    const tuning=level?{level:level.value,rewards:Number(rewards.value),exp:exp.valueAsNumber,coins:coins.valueAsNumber}:null
     let result
     try{
       result=verifying?await control.verify(pin):
-        await control.configure({pin,limit:limit.valueAsNumber,newPin:next?.value})
+        await control.configure({pin,limit:limit.valueAsNumber,newPin:next?.value,...tuning})
     }catch{
       result={ok:false,error:'暂时无法保存，请稍后重试。'}
     }finally{
@@ -212,6 +242,7 @@ export function familyPanel(control){
       update(latest)
       return error(result.error,form.querySelector('#family-pin'))
     }
+    if(tuning)player?.write?.(tuning)
     if(verifying){
       if(changed(latest))return update(latest)
       verifiedPin=pin

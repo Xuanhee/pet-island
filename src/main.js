@@ -30,8 +30,8 @@ import {titleScreen} from './title.js'
 import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} from './atlas.js'
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
-import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,rewardLimits} from './game.js'
+import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice} from './sound.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 
 const $=sel=>document.querySelector(sel)
@@ -52,7 +52,35 @@ try{
 }catch{loaded=false}
 let locked=false,editor=null
 const playLimit=createPlayLimit({onChange:syncLimit})
-const family=familyPanel(playLimit)
+const family=familyPanel(playLimit,{read:tuning,write:applyTuning})
+
+function tuning(){
+  return {level:s.level,rewards:s.limit,exp:s.xp,coins:s.coins}
+}
+function applyTuning({level,rewards,exp,coins}){
+  const now=tuning()
+  if(now.level===level&&now.rewards===rewards&&now.exp===exp&&now.coins===coins)return
+  s.level=level
+  s.limit=rewards
+  s.xp=exp
+  s.xpDay.count=Math.min(s.xpDay.count,exp)
+  s.coins=coins
+  q=null
+  notifyChanged('家长已调整游戏数据','check')
+}
+function pullTuning(state){
+  if(state.level===null)return false
+  const next={level:state.level,rewards:state.rewards,exp:state.exp,coins:state.coins}
+  const now=tuning()
+  if(Object.entries(next).every(([k,v])=>now[k]===v))return false
+  s.level=next.level
+  s.limit=next.rewards
+  s.xp=next.exp
+  s.xpDay.count=Math.min(s.xpDay.count,next.exp)
+  s.coins=next.coins
+  q=null
+  return true
+}
 
 function applyProfile(){
   setAvatar(s.profile)
@@ -81,11 +109,16 @@ function syncLimit(state){
       hush()
       configureAudio({sound:false,music:false})
     }else{
-      configureAudio(opening?{sound:s.sound,music:true}:s)
+      configureAudio(opening?{sound:s.sound,music:s.music}:s)
       heartCue?.resume(performance.now())
     }
   }
   family.update(state)
+  if(pullTuning(state)){
+    q=null
+    if(world)commit()
+    else save()
+  }
 }
 
 function customize(first=false){
@@ -149,10 +182,15 @@ function save(){
     if(!waitingSave){setTimeout(()=>message('未能保存，请导出进度','bag',4500),250);waitingSave=true}
   }
 }
+let lastLandHtml=''
 function redraw(){
   lastMood=moodSignature()
   bar.innerHTML=hud(s)
-  land.innerHTML=floatingControls(s)
+  const controls=floatingControls(s)
+  if(controls!==lastLandHtml){
+    lastLandHtml=controls
+    land.innerHTML=controls
+  }
   land.querySelector('.floater.heart').hidden=true
   world.updateTrees(remainingHarvest(s,'apple'),remainingHarvest(s,'wood'))
   world.setPet(s.active,companion().outfit,canGoOut(companion()))
@@ -560,7 +598,8 @@ function onMove(project,p,moving,t,fish,pos,trailPoint,elf){
     alignLand(land.lastElementChild,pos,s,moving,night)
     alignNeighbors(land,project,pos,elf)
     const [cx,cz]=mathChest
-    const book=project(cx,1.82+.083*Math.sin(2.75*t),cz)
+    // The book rests on the chest lid: no idle bobbing, so it never drifts.
+    const book=project(cx,1.82,cz)
     book[1]=Math.min(book[1],project(cx,1,cz)[1]-25)
     position(land.firstElementChild,book)
     const h=land.children[1]
@@ -768,13 +807,13 @@ function run(value,confirmed=false){
   if(opening){
     if(act==='skip'){world.skip();return}
     if(act==='introSound'){
-      if(s.sound&&!playingAudio()){
+      if(s.music&&!playingAudio()){
         wakeAudio()
         return
       }
-      s.sound=!s.sound;save();redraw()
-      welcome.classList.toggle('quiet',!s.sound)
-      configureAudio({sound:s.sound,music:true});wakeAudio();return
+      s.music=!s.music;save();redraw()
+      welcome.classList.toggle('quiet',!s.music)
+      configureAudio({sound:s.sound,music:s.music});wakeAudio();return
     }
     if(act!=='enter'||!welcome.classList.contains('ready'))return
     syncLimit(playLimit.snapshot())
@@ -805,7 +844,11 @@ function run(value,confirmed=false){
     return
   }
   if(act==='fishing'&&!fishingLeft(s)){
-    message('今天钓满 5 次啦','fish',2500,'今天已经钓了五次鱼，明天再来吧！')
+    message('今天钓满 10 次啦','fish',2500,'今天已经钓了十次鱼，明天再来吧！')
+    return
+  }
+  if(act==='dig'&&!clamLeft(s)){
+    message('今天挖满 20 轮啦','shovel',2500,'今天已经挖了二十轮蛤蜊，明天再来吧！')
     return
   }
   if(!confirmed){
@@ -937,7 +980,6 @@ function run(value,confirmed=false){
     case 'go':travel(k);break
     case 'mist':if(!page)show('far','outside');break
     case 'skill':say(skillSpeech[Number(k)]);break
-    case 'limit':if(rewardLimits.includes(Number(k))){s.limit=Number(k);notifyChanged('每天 '+k+' 题有奖','gift')}break
     case 'waterAll':{
       const count=waterAll(s)
       if(count)watered()
@@ -985,15 +1027,13 @@ function run(value,confirmed=false){
       if(!s.sound){s.sound=true;configureAudio(s);commit()}
       say(read)
       break
-    case 'audio':case 'music':
+case 'audio':case 'music':
       if(act==='audio')s.sound=!s.sound
-      else if(s.sound)s.music=!s.music
-      else{s.sound=true;s.music=true}
+      else s.music=!s.music
       configureAudio(s);commit()
       if(page==='settings')show(page,'',false)
-      if(s.sound)play('open')
+      if(act==='audio'&&s.sound){play('open');checkVoice()}
       break
-    case 'level':s.level=k;q=null;notifyChanged('已选好难度','check');break
     case 'backup':backup();break
     case 'restore':loadSave();break
     case 'confirm':
@@ -1184,18 +1224,35 @@ function wakeAudio(ev){
   unlockAudio()
   if(opening){
     welcome.classList.remove('needsTap')
-    setTimeout(()=>welcome.classList.toggle('needsTap',opening&&s.sound&&!playingAudio()),260)
+    setTimeout(()=>welcome.classList.toggle('needsTap',opening&&s.music&&!playingAudio()),260)
   }
+  checkVoice()
+}
+
+// Only a hint: the game never picks a network voice, so stay silent and explain.
+let voiceChecked=false
+function checkVoice(){
+  if(voiceChecked||!s.sound)return
+  const synth=globalThis.speechSynthesis
+  if(!synth?.getVoices)return
+  const finish=()=>{
+    if(voiceChecked)return
+    voiceChecked=true
+    synth.removeEventListener?.('voiceschanged',finish)
+    if(!hasLocalVoice())message('这台设备没有中文语音，暂时听不到朗读','speak',4200)
+  }
+  synth.addEventListener?.('voiceschanged',finish)
+  setTimeout(finish,1600)
 }
 function start(){
   game.dataset.mode='intro'
   welcome.innerHTML=titleScreen(s.profile)
-  welcome.classList.toggle('quiet',!s.sound)
+  welcome.classList.toggle('quiet',!s.music)
   const onReady=()=>welcome.classList.add('ready')
   world=makeWorld({canvas:$('#scene'),onTap,onMove,onReady})
   world.setNight(night,true)
   rememberLevel();redraw()
-  configureAudio({sound:s.sound,music:true})
+  configureAudio({sound:s.sound,music:s.music})
   playLimit.pause()
   if(location.hash==='#parent')family.open()
   wakeAudio()
@@ -1225,7 +1282,7 @@ function start(){
       else if(page==='far')world.walkFar(ev.clientX,ev.clientY)
       else if(page===room&&room&&world.walkInside(ev.clientX,ev.clientY))play('tap')
     }
-    else if(ev.target===dialog)run('exit')
+    else if(ev.target===dialog&&page!=='guide')run('exit')
   })
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){heartCue?.pause(performance.now());gestures.cancel();nightSignal()}

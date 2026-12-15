@@ -1,6 +1,6 @@
 import './seaside.css'
 import {i,button,ib,big} from './views.js'
-import {give,canGoOut,canSkill,useSkill,penguinHint,names,animals,clearPool,poolHint,poolHintPrice,dailyStatus,digClam,clamGoal} from './game.js'
+import {give,canGoOut,canSkill,useSkill,penguinHint,names,animals,clearPool,poolHint,poolHintPrice,dailyStatus,digClam,clamGoal,clamLeft} from './game.js'
 import {clamSpots} from './beach.js'
 import {linkLevels,createBoard,removePair,findPair,isStuck,isCleared,shuffleBoard} from './link.js'
 import {play,say,hush} from './sound.js'
@@ -64,7 +64,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     const prize='<div class="sea-bonus">'+earned+(dig?i('shell')+'贝壳 +'+reward.shells:'')+
       (reward?.xp?i('heart')+'经验 +'+reward.xp:'')+(reward?.yarn?i('yarn')+'+1':'')+'</div>'
     const bonus=dig&&reward.shells===1&&canSkill(s,'dog')?button('dogShell',i('dog')+'寻宝 +1 '+i('satiety')+'−20','sea-tool dog-bonus'):''
-    const choices=dig?big('exit','house','回沙滩','small')+big('repeat','shovel','再挖一次','gold'):
+    const choices=dig?(clamLeft(s)?big('repeat','shovel','再挖一次','gold'):'')+big('exit','house','回沙滩','small'):
       big('stages','stages','选关','small')+(all?big('exit','duck','回泳池','gold'):big('startLevel:'+(board.level+1),'next','下一关','gold'))
     host.innerHTML='<div class="sea-curtain"><section class="sea-card won-card" role="dialog" aria-label="'+title+'">'+
       ib('exit','close','回小岛','close')+'<div class="sea-crown">'+i('star')+i(dig?'basket':canGoOut(s.friends[s.active])?s.active:'duck')+i('star')+'</div><h2>'+title+'</h2>'+catches+prize+bonus+
@@ -225,7 +225,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     get('.clam-count').innerHTML=Array.from({length:clamGoal},(_,k)=>{
       const item=finds[k],state=k>=total?'':item?'filled':'dry'
       return '<span class="'+state+'">'+i(item||(state?'bubbles':'shovel'))+'</span>'
-    }).join('')+'<b>'+total+' / '+clamGoal+'</b>'
+    }).join('')+'<b>'+total+' / '+clamGoal+'</b><b>今天还剩 '+clamLeft(s)+' 轮</b>'
     const digging=taps>0&&!finished
     const meter=Array.from({length:needed},(_,k)=>'<em class="'+(k<taps?'dug':'')+'"></em>').join('')
     get('.dig-tip').innerHTML=digging?i('shovel')+'<span class="scoop-meter">'+meter+'</span> '+taps+' / '+needed:
@@ -322,7 +322,10 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
       return
     }
     if(view==='pool'&&act==='penguinHint'){help(false,true);return}
-    if(view==='win'&&act==='repeat'&&mode==='dig'){digStart();return}
+    if(view==='win'&&act==='repeat'&&mode==='dig'){
+      if(!clamLeft(s)){say('今天的挖蛤蜊次数用完啦，明天再来吧！');return}
+      digStart();return
+    }
     if(view==='dig'&&act==='digHint'){digHint();return}
     if(view==='dig'&&act==='scoop'){scoop(n);return}
     if(mode!=='pool')return
