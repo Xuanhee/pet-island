@@ -1,6 +1,6 @@
 {
   "name": "paw-island",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "爪爪岛，和宠物一起探险、练算术的 3D 网页游戏",
   "scripts": {
     "test": "node --test",
