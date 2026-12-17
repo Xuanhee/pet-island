@@ -1,7 +1,7 @@
 import {nameOf} from './profile.js'
 import {islandTime} from './daylight.js'
 import {icon} from './icons.js'
-import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,fishingLeft,fishingLimit} from './game.js'
+import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,fishingLeft,fishingLimit,clamRounds} from './game.js'
 import {readQuestion} from './math.js'
 
 export const i=icon
@@ -357,11 +357,12 @@ export function makePanel(s,page,sub,q,which){
     body='<div class="record">'+(s.recent.length?s.recent.map(k=>'<div><b>'+k.a+' '+(k.op==='+'?'+':'−')+' '+k.b+' = '+k.answer+'</b><span>'+i(k.ok?'star':'heart')+(k.ok?'一次答对':k.miss?'小鱼游走了':'再试成功')+'</span></div>').join(''):'还没有答题记录')+'</div>'+row(big('math','math','去答题','gold'))
   }else if(page==='restore'){
     title='导入进度';emblem='bag';back='settings';cls='narrow'
+    read='替换当前游戏进度吗？导入以后，现在的进度就没有啦。'
     body='<div class="portrait">'+i('bag')+'</div><div class="greeting">替换当前游戏进度？</div><div class="details">'+sub+'</div>'+row(big('confirm','check','确认导入')+big('settings','back','取消','gold'))
   }else if(page==='guide'){
     title='怎么玩';emblem='map';back='settings'
     const tips=[['math','点宝箱答题，每天前 '+s.limit+' 题有奖'],['garden','浇水后 2 小时成熟，点一块地答题，答对提前 1 小时，每天 5 题'],['home','点小屋门回家，喂食、换装'],['home','点一下摸摸伙伴，连点两下挑玩具','ball'],['home','饱食低于 40 会饿，低于 10 留在家','satiety'],['home','心情 7 天慢慢降到 0。心情为 0 会在家休息。喂食或陪玩就能恢复','mood'],['home','夜里点床，睡一觉就天亮啦','moon'],['shop','点店门进店，找机器人买东西'],['go:woods','点森林里的绿门，去树屋图书馆'],['go:woods','摇一摇橙色树，每天能捡 3 根木头','wood'],['go:garden','菜园旁的大苹果，每天能摘 3 个'],['kitchen','收菜、挖海鲜，进小屋做饭']]
-    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 10 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下，每天 20 轮'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
+    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 10 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下，每天 '+clamRounds+' 轮'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
     read='点门才能进屋哦。点宝箱答题，点地图去探险吧！'
     body='<div class="guide">'+tips.map(([k,t,ico])=>'<div class="guide-tip">'+i(ico||({fishing:'fish','go:woods':'book','go:garden':'apple','go:pool':'duck','go:beach':'shovel','go:fountain':'fountain'}[k]||k))+'<span>'+t+'</span></div>').join('')+'</div>'
   }

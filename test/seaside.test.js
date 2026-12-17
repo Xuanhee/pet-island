@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  newGame, validate, clearPool, digClam, holes, clamGoal, answer, question,
+  newGame, validate, clearPool, digClam, holes, clamGoal, clamRounds, clamLeft, answer, question,
   adopt, dailyStatus, today, garden, ingredients, names, feed, login, poolHint, poolHintPrice, penguinHint
 } from '../src/game.js'
 import {createBoard, removePair, findPair, isCleared, isStuck, shuffleBoard} from '../src/link.js'
@@ -644,4 +644,24 @@ test('all six clam holes, including their rims, lie on dry sand reachable from t
       assert.ok(walkable(u,v),note)
     }
   }
+})
+
+test('a day allows exactly fifteen clam rounds and the sixteenth is refused',()=>{
+  assert.equal(clamRounds,15)
+  const s=newGame()
+  for(let n=1;n<=clamRounds;n++){
+    assert.equal(clamLeft(s),clamRounds-n+1)
+    assert.equal(digRound(s).kind,'complete')
+    assert.equal(s.sandDay.count,n)
+  }
+  assert.equal(clamLeft(s),0)
+  const before=structuredClone(s)
+  // A stale pit cannot start a sixteenth round, and nothing is spent.
+  assert.equal(digClam(s,s.sand.target,last),null)
+  assert.deepEqual(s,before)
+  // Reloading the same day keeps the exhausted counter instead of resetting it.
+  assert.equal(clamLeft(reload(s)),0)
+  // A new day restores the full allowance.
+  s.sandDay.date='2000-01-01'
+  assert.equal(clamLeft(s),clamRounds)
 })

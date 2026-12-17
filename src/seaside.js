@@ -205,6 +205,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     }
   }
   function digStart(){
+    if(!clamLeft(s)){say('今天的挖蛤蜊次数用完啦，明天再来吧！');return}
     view='dig';cancel();locked=false
     document.querySelector('#toast.upgrade')?.classList.remove('show')
     model={...s.sand,last:-1,since:2}
@@ -307,6 +308,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     }
   }
   function press(act,n){
+    if(act==='say'){say(instructions());return}
     if(view==='hint'){
       if(act==='payHint'||act==='cancelHint'){
         dismissPrice()
@@ -314,7 +316,6 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
       }
       return
     }
-    if(act==='say'){say(instructions());return}
     if(view==='win'&&mode==='dig'&&act==='dogShell'&&lastReward.shells===1&&useSkill(s,'dog')){
       lastReward.shells++
       give(s,'shell')

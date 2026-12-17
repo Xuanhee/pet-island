@@ -31,7 +31,7 @@ import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} fro
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
 import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,chestQuestion,setChestQuestion,rememberQuestion,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft} from './game.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,chestQuestion,setChestQuestion,rememberQuestion,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 
 const $=sel=>document.querySelector(sel)
@@ -139,7 +139,7 @@ function customize(first=false){
       redraw()
       show()
       world.celebrate()
-      message('新造型换好啦！','player')
+      message('新造型换好啦！','player',1900,'新造型换好啦，真好看！')
     }
   })
 }
@@ -154,7 +154,7 @@ function enterIsland(){
   show()
   play('open')
   if(loaded){claimLogin();save();updatePot(Date.now())}
-  else message('存档不可用，请检查浏览器存储','bag',4200)
+  else message('存档不可用，请检查浏览器存储','bag',4200,'存档读不出来，请让家长检查一下浏览器存储。')
 }
 
 function message(text,ico='',duration=1900,voice=''){
@@ -163,7 +163,9 @@ function message(text,ico='',duration=1900,voice=''){
   toast.classList.remove('upgrade')
   toast.innerHTML=(ico?i(ico):'')+'<b>'+text+'</b>'
   toast.classList.add('show')
-  if(voice)say(voice)
+  // Every toast is also read aloud, so a child who cannot read the short label
+  // still hears what just happened. Longer wordings pass their own voice line.
+  say(voice||text)
   toastTimer=setTimeout(()=>toast.classList.remove('show'),duration)
 }
 function burst(icon='star',count=15,x=innerWidth*.5,y=innerHeight*.49){
@@ -181,7 +183,7 @@ function save(){
   try{
     localStorage.setItem(key,JSON.stringify(s))
   }catch{
-    if(!waitingSave){setTimeout(()=>message('未能保存，请导出进度','bag',4500),250);waitingSave=true}
+    if(!waitingSave){setTimeout(()=>message('未能保存，请导出进度','bag',4500,'进度没能保存，请让家长帮你导出进度。'),250);waitingSave=true}
   }
 }
 let lastLandHtml=''
@@ -226,7 +228,7 @@ function commit(prelude){
   }else if(gained>0){
     queueMicrotask(()=>{
       if(toast.classList.contains('show'))toast.querySelector('b').append('　经验 +'+gained)
-      else if(!['pool','dig'].includes(page))message(nameOf(s)+'经验 +'+gained,'star',1350)
+      else if(!['pool','dig'].includes(page))message(nameOf(s)+'经验 +'+gained,'star',1350,'经验加'+gained+'，继续加油！')
     })
   }
 }
@@ -478,7 +480,8 @@ function patPet({id,place,x,y}){
     burst('heart',5,x,y)
   }
   if(page==='pets')show('pets',sub,false)
-  message(s.friends[id].name+'　爱心 +1'+(yarn?'　毛线 +1':''),'heart',1500)
+  message(s.friends[id].name+'　爱心 +1'+(yarn?'　毛线 +1':''),'heart',1500,
+    s.friends[id].name+'的爱心加一'+(yarn?'，还找到一团毛线！':'！'))
 }
 function drawToys(){
   const view=toyBox(s,playingWith,page!=='far')
@@ -506,7 +509,7 @@ function toyAction(act,k,confirmed){
   if(act==='exit'||act==='closeToys'){closeToys();return}
   if(act==='buyToys'){
     closeToys()
-    if(page==='store'){aisle='play';message('点机器人买玩具','robot');return}
+    if(page==='store'){aisle='play';message('点机器人买玩具','robot',1900,'点一下机器人，就能买玩具啦！');return}
     run('shop:play')
     return
   }
@@ -647,7 +650,7 @@ function claimLogin(){
   const coins=login(s)
   if(!coins)return
   commit()
-  play('collect');message('今天来玩  +'+coins,'coin',2500,'欢迎回来！送你五十个金币！')
+  play('collect');message('今天来玩  +'+coins,'coin',2500,'欢迎回来！送你'+coins+'个金币！')
 }
 function trailStage(index){
   page='trail';trailIndex=index
@@ -743,7 +746,8 @@ function pickTree(id){
     lastPick=performance.now()
     commit();play(fruit?'grow':'collect')
     const n=remainingHarvest(s,id)
-    message(names[id]+' +1　'+(n?'还剩 '+n:'明天再来'),id,2050,fruit?'摘到一个苹果！':'捡到一根木头！')
+    message(names[id]+' +1　'+(n?'还剩 '+n:'明天再来'),id,2050,
+      fruit?'摘到一个苹果！'+(n?'今天还能摘'+n+'个。':'今天的苹果都摘完啦。'):'捡到一根木头！'+(n?'今天还能捡'+n+'根。':'今天的木头都捡完啦。'))
     const [x,y]=world.project(tree.tree[0],1.94,tree.tree[1])
     burst('star',6,x,y)
   },true)
@@ -869,7 +873,7 @@ function run(value,confirmed=false){
     return
   }
   if(act==='dig'&&!clamLeft(s)){
-    message('今天挖满 20 轮啦','shovel',2500,'今天已经挖了二十轮蛤蜊，明天再来吧！')
+    message('今天挖满 '+clamRounds+' 轮啦','shovel',2500,'今天已经挖了'+clamRounds+'轮蛤蜊，明天再来吧！')
     return
   }
   if(!confirmed){
@@ -1036,7 +1040,7 @@ function run(value,confirmed=false){
     case 'rest':
       if(page!=='home')break
       if(night&&confirmed){bedtime();break}
-      message('休息一下吧！','bed',1650)
+      message('休息一下吧！','bed',1650,'在床上休息一下吧！')
       play('love')
       break
     case 'snuggle':
@@ -1059,7 +1063,7 @@ case 'audio':case 'music':
     case 'backup':backup();break
     case 'restore':loadSave();break
     case 'confirm':
-      if(restore){restore.profile??=s.profile;s=restore;applyProfile();loaded=true;q=null;night=islandTime(Date.now(),s.morningAt).night;world.setNight(night,true);configureAudio(s);rememberLevel();commit();show();message('欢迎回来！','gift');claimLogin();updatePot(Date.now())}
+      if(restore){restore.profile??=s.profile;s=restore;applyProfile();loaded=true;q=null;night=islandTime(Date.now(),s.morningAt).night;world.setNight(night,true);configureAudio(s);rememberLevel();commit();show();message('欢迎回来！','gift',1900,'欢迎回来！');claimLogin();updatePot(Date.now())}
       break
     case 'count':{
       const el=dialog.querySelector('[data-act="count:'+k+'"]')
@@ -1120,7 +1124,7 @@ case 'audio':case 'music':
     }
     case 'saveName':{
       const name=$('#name')?.value.trim()
-      if(!name||!/^([\p{L}\p{N}· ]){1,6}$/u.test(name)){message('用 1 到 6 个字或数字','paw');break}
+      if(!name||!/^([\p{L}\p{N}· ]){1,6}$/u.test(name)){message('用 1 到 6 个字或数字','paw',2200,'名字要用一到六个字或者数字哦。');break}
       companion().name=name;commit();show('pets');break
     }
     case 'love':

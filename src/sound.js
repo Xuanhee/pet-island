@@ -1,4 +1,6 @@
 import {hasMusicScene,scoreStep} from './musicScore.js'
+import {speechChain} from './locale.js'
+import {clipUrl} from './clips.js'
 let sound = true, music = false, unlocked = false
 let context, effectsBus, musicBus, musicTimer
 let musicScene='intro',trackBus=null
@@ -293,7 +295,7 @@ export function play(name) {
 
 export function playingAudio(){return context?.state==='running'}
 
-// True when the device can read Chinese without any network voice service.
+// True when the device can read the island's language without a network voice.
 export function hasLocalVoice(){
   try{
     const synth=globalThis.speechSynthesis
@@ -307,10 +309,16 @@ export function lines(text){
   return typeof text==='string'&&text.trim()?[text.trim()]:[]
 }
 
+// A voice must be installed on the device so a line never depends on the
+// network. The language chain lets an English island read English while its
+// untranslated prompts still fall back to Chinese.
 function localVoice(synth){
-  const voices=synth.getVoices().filter(v=>
-    v.localService===true&&/^(zh|cmn)([-_]|$)/i.test(v.lang))
-  return voices.find(v=>/^(zh|cmn)[-_](cn|hans)([-_]|$)/i.test(v.lang))||voices[0]
+  const voices=synth.getVoices().filter(v=>v.localService===true)
+  for(const {lang,region} of speechChain){
+    const matches=voices.filter(v=>lang.test(v.lang))
+    if(matches.length)return matches.find(v=>region.test(v.lang))||matches[0]
+  }
+  return null
 }
 
 // Devices without a Chinese reader still answer each prompt with a short
@@ -325,13 +333,45 @@ function voiceCue(){
   note(effectsBus,t+.17,1174,.22,.045,'sine')
 }
 
+// One decoded recording is kept so a repeated line starts without a fetch.
+// The first play of a clip falls through to the device reader while the audio
+// decodes in the background, so no tap is ever silent waiting on a download.
+const decoded=new Map()
+function playClip(url){
+  if(!context||context.state!=='running')return false
+  try{
+    const buffer=decoded.get(url)
+    if(buffer){
+      const source=context.createBufferSource()
+      source.buffer=buffer
+      source.connect(effectsBus)
+      const current={clip:source}
+      narration=current
+      mix()
+      source.onended=()=>{
+        if(narration!==current)return
+        narration=null
+        mix()
+      }
+      source.start()
+      return true
+    }
+    globalThis.fetch?.(url).then(res=>res.ok?res.arrayBuffer():null).then(data=>
+      data?context.decodeAudioData(data):null).then(audio=>{
+        if(audio)decoded.set(url,audio)
+      }).catch(()=>{})
+    return false
+  }catch{return false}
+}
+
 export function hush(){
   stopWaiting?.()
   if(!narration)return
   const old=narration
   narration=null
   clearTimeout(old.timer)
-  try{old.synth.cancel()}catch{}
+  try{old.synth?.cancel()}catch{}
+  try{old.clip?.stop()}catch{}
   mix()
 }
 
@@ -342,6 +382,12 @@ export async function say(text){
   if(!context||context.state!=='running')unlockAudio()
   if(phrase==='海之歌'){play('seaSong');return}
   hush()
+  // A recording always wins: it carries the island's language and needs no
+  // speech engine. Devices without one still hear every line.
+  try{
+    const url=clipUrl(phrase)
+    if(url&&playClip(url))return
+  }catch{hush()}
 
   // Never let the platform choose its default voice: it may be a network service.
   // Some browsers publish the voice list asynchronously after the first tap.
@@ -354,7 +400,6 @@ export async function say(text){
       stopWaiting?.()
       const utterance=new Utterance(phrase)
       utterance.voice=voice
-      if(utterance.voice!==voice)return false
       utterance.lang=voice.lang
       utterance.rate=.91
       utterance.volume=.94
@@ -371,6 +416,8 @@ export async function say(text){
       current.timer=setTimeout(()=>{
         if(narration===current)hush()
       },Math.max(9000,phrase.length*700))
+      // A queue left paused by an interrupted line swallows new utterances.
+      try{if(synth.paused)synth.resume()}catch{}
       synth.speak(utterance)
       return true
     }

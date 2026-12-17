@@ -272,6 +272,9 @@ export function validate(state){
   if(!Object.hasOwn(state,'fishingDay'))state.fishingDay={date:today(),count:0}
   if(!Object.hasOwn(state,'sandDay'))state.sandDay={date:today(),count:0}
   const sandDay=state.sandDay
+  // Saves made under the older twenty-round limit keep their day's progress.
+  if(sandDay&&!Array.isArray(sandDay)&&Number.isInteger(sandDay.count)&&sandDay.count>clamRounds)
+    sandDay.count=clamRounds
   if(!sandDay||Array.isArray(sandDay)||!validDate(sandDay.date)||!int(sandDay.count,clamRounds))
     throw Error('挖蛤蜊次数不完整')
   const fishing=state.fishingDay
@@ -409,7 +412,7 @@ export function clearPool(s,board){
   s.friends[s.active].played++
   return {coins,xp,yarn:love(s,3)}
 }
-export const clamGoal=3,holes=6,clamRounds=20
+export const clamGoal=3,holes=6,clamRounds=15
 function nextSpot(open,rng){
   const choices=Array.from({length:holes},(_,j)=>j).filter(n=>!open.includes(n))
   return choices[Math.min(choices.length-1,Math.floor(rng()*choices.length))]
