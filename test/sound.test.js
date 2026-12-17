@@ -282,16 +282,70 @@ test('the first tap primes speech with a real silent syllable, not an empty line
   const env=audioHarness(t)
   const {synth}=env
   const {primeVoice}=await import('../src/sound.js?prime')
-  primeVoice()
+  primeVoice(true)
   assert.equal(synth.calls.length,1,'the primer must reach the engine')
   const primer=synth.calls[0]
   assert.ok(primer.text.trim().length>0,'iOS drops an empty utterance without opening the channel')
   assert.equal(primer.volume,0,'the primer stays inaudible')
   assert.equal(primer.lang,'zh-CN')
   // Priming is idempotent: later taps must not stack silent utterances.
-  primeVoice()
-  primeVoice()
+  primeVoice(true)
+  primeVoice(true)
   assert.equal(synth.calls.length,1)
+})
+
+test('a load-time call warms the voice list without spending the first tap',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice}=await import('../src/sound.js?warm')
+  // start() runs before any gesture. The engine would discard a primer here,
+  // so nothing may be spoken and, above all, nothing may latch.
+  primeVoice()
+  assert.equal(synth.calls.length,0,'no primer outside a gesture')
+  // The first real tap must still get a working primer.
+  primeVoice(true)
+  assert.equal(synth.calls.length,1,'the tap still primes after a load-time call')
+  assert.ok(synth.calls[0].text.trim().length>0)
+})
+
+test('one tap that fires pointerdown and touchend primes only once',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice}=await import('../src/sound.js?debounce')
+  primeVoice(true)
+  primeVoice(true)
+  primeVoice(true)
+  assert.equal(synth.calls.length,1,'a doubled event must not queue extra silent lines')
+})
+
+test('a swallowed primer is retried on the next tap, capped so it cannot pile up',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice,say}=await import('../src/sound.js?retry')
+  // The tap debounce reads the wall clock, so pin it before the first call.
+  t.mock.timers.enable({apis:['Date'],now:0})
+  // Nothing ever reports onstart, so the channel is never confirmed.
+  primeVoice(true)
+  assert.equal(synth.calls.length,1)
+  // Waiting out the tap debounce lets the next tap try again.
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,2,'an unconfirmed primer is retried')
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,3)
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,3,'retries stop so a voiceless device stays quiet')
+  // A spoken line confirms the channel and ends priming for good.
+  synth.voices=[{lang:'zh-CN',localService:true}]
+  await say('我们去沙滩挖蛤蜊吧！')
+  const line=synth.calls.at(-1)
+  assert.ok(line.text.includes('蛤蜊'))
+  line.onstart()
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,4,'a confirmed channel stops priming')
 })
 
 test('a phone that publishes its voice list late still reads the prompt',async t=>{

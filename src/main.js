@@ -1267,8 +1267,10 @@ function wakeAudio(ev){
   if(locked)return
   if(opening&&ev?.target?.closest?.('[data-act="introSound"]'))return
   unlockAudio()
-  // iOS keeps speech locked until a real tap has spoken once.
-  primeVoice()
+  // iOS keeps speech locked until a real tap has spoken once. A load-time call
+  // must not prime: the engine discards it, and latching there would burn the
+  // one chance the first tap gives us.
+  primeVoice(!!ev)
   if(opening){
     welcome.classList.remove('needsTap')
     setTimeout(()=>welcome.classList.toggle('needsTap',opening&&s.music&&!playingAudio()),260)

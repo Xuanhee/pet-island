@@ -1093,7 +1093,10 @@ test('one correct garden answer saves exactly an hour on one plot and records th
 })
 
 test('dry, empty, ripe, replaced and already accelerated plots reject stale garden questions', t => {
-  let now=Date.now()
+  // Anchor at local noon: the case advances the clock by an hour, and a real
+  // wall clock would cross midnight and reset the daily garden count mid-test.
+  const noon=new Date(); noon.setHours(12,0,0,0)
+  let now=noon.getTime()
   t.mock.method(Date,'now',()=>now)
   const s=newGame()
   for (const i of [null,'0',-1,0,1,2,2.5,3]) rejected(s,()=>cropQuestion(s,i),null)

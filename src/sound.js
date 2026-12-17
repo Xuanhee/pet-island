@@ -329,15 +329,29 @@ function localVoice(synth){
 // dropped by iOS without touching the engine, so the primer speaks one real
 // syllable at zero volume: it is inaudible, yet it opens the speech channel for
 // every later prompt that arrives from a timer or a callback.
-let voicePrimed=false
-export function primeVoice(){
-  if(voicePrimed)return
+//
+// The primer only works inside a gesture. A load-time call therefore warms the
+// voice list but must not latch anything: latching there spends the single
+// chance the first tap gives us, and every later prompt is swallowed in
+// silence while the engine still reports success. Until a spoken line has
+// actually started, each tap re-primes, capped so a device with no reader
+// cannot pile up silent utterances.
+let voiceConfirmed=false,primeTries=0,lastPrime=-Infinity
+export function primeVoice(tapped=false){
+  if(voiceConfirmed||primeTries>=3)return
   try{
     const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance
     if(!synth?.speak||!Utterance)return
-    voicePrimed=true
-    // Reading the list here also starts the async voice load on Android.
+    // Reading the list is safe outside a gesture and starts the async voice
+    // load on Android, so it runs even when the primer has to wait for a tap.
     synth.getVoices?.()
+    if(!tapped)return
+    // One tap fires pointerdown and touchend; priming twice would queue two
+    // silent lines ahead of the first real prompt and burn the retry budget.
+    const now=Date.now()
+    if(now-lastPrime<800)return
+    lastPrime=now
+    primeTries++
     const lang=speechChain[0]?.id||'zh-CN'
     // The primer must be written in the language it declares, or some engines
     // skip it as unreadable and the channel never opens.
@@ -432,6 +446,10 @@ export async function say(text){
       utterance.rate=.91
       utterance.volume=.94
       const current={synth,utterance}
+      // A started line proves the channel is open, so later taps stop priming.
+      // Phones drop a blocked utterance without firing onstart, which is exactly
+      // how a swallowed prompt stays distinguishable from a spoken one.
+      utterance.onstart=()=>{voiceConfirmed=true}
       utterance.onend=utterance.onerror=()=>{
         if(narration!==current)return
         clearTimeout(current.timer)
