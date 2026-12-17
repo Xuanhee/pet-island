@@ -33,7 +33,7 @@ test('a miss spends one cast, closes that question and records a mistake without
 
 test('ten selections are shared by all pets, survive reloads and include both hits and misses',()=>{
   let s=newGame()
-s.coins=150
+s.coins=100
   assert.ok(adopt(s,'cat'))
   for(let i=0;i<10;i++){
     assert.equal(fishingLeft(s),10-i)

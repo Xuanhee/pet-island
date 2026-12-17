@@ -8,11 +8,11 @@ export const key='paw-island.community.v1'
 export const homeLimit=6
 export const animals={
   dog:{species:'黑色小狗',name:'豆豆',price:0,fav:'corn',voice:'bark',heartY:1.76},
-  cat:{species:'小橘猫',name:'橘子',price:150,fav:'fish',voice:'meow',heartY:2},
-  bunny:{species:'小白兔',name:'糯米',price:150,fav:'carrot',voice:'jump',heartY:2.38},
-  fox:{species:'小狐狸',name:'枫糖',price:150,fav:'berry',voice:'fox',heartY:2},
-  parrot:{species:'小鹦鹉',name:'啾啾',price:150,fav:'apple',voice:'parrot',heartY:1.92},
-  penguin:{species:'小企鹅',name:'团团',price:150,fav:'fish',voice:'penguin',heartY:1.82}
+  cat:{species:'小橘猫',name:'橘子',price:100,fav:'fish',voice:'meow',heartY:2},
+  bunny:{species:'小白兔',name:'糯米',price:100,fav:'carrot',voice:'jump',heartY:2.38},
+  fox:{species:'小狐狸',name:'枫糖',price:100,fav:'berry',voice:'fox',heartY:2},
+  parrot:{species:'小鹦鹉',name:'啾啾',price:100,fav:'apple',voice:'parrot',heartY:1.92},
+  penguin:{species:'小企鹅',name:'团团',price:100,fav:'fish',voice:'penguin',heartY:1.82}
 }
 // One draw per completed pit. Integer weights keep even the rarest catch exact.
 const shoreWeights={clam:600,crab:80,moonShell:80,razor:40,kingRazor:5,octopus:1}
@@ -218,13 +218,9 @@ export function validate(state){
   const firstInHistory=state.recent.filter(q=>q.ok).length
   if(firstInHistory>state.first||state.recent.length-firstInHistory>state.total-state.first)throw Error('练习记录不完整')
   if(!Object.hasOwn(state,'chestQuestion'))state.chestQuestion=null
-  const chest=state.chestQuestion
-  if(chest!==null&&(!expression(chest)||!Array.isArray(chest.options)||chest.options.length!==3||
-    !chest.options.every(n=>int(n,100))||new Set(chest.options).size!==3||
-    !chest.options.includes(chest.op==='+'?chest.a+chest.b:chest.a-chest.b)||
-    !Array.isArray(chest.tried)||chest.tried.length>2||
-    !chest.tried.every(n=>chest.options.includes(n))||new Set(chest.tried).size!==chest.tried.length||
-    (chest.hint!==null&&!chest.options.includes(chest.hint))))throw Error('宝箱题目不完整')
+  // Older saves kept the chest question so it could be resumed. Questions are
+  // now dealt fresh on every visit, so the stale field is simply dropped.
+  if(state.chestQuestion!==null)state.chestQuestion=null
   if(!Object.hasOwn(state,'morningAt'))state.morningAt=0
   if(!int(state.morningAt,8e15))throw Error('小岛时间不完整')
   if(!Object.hasOwn(state,'ownsShip'))state.ownsShip=false
@@ -551,26 +547,12 @@ export function gather(s,id){
   return 1
 }
 const currentQuestions=new WeakMap()
+// The chest quiz deals fresh numbers every time it is opened, so a question the
+// child got wrong is not handed back unchanged when they return.
 export function question(s){
   const q={...nextQuestion(s.level,s.last),tried:[],hint:null,done:false}
   currentQuestions.set(s,{q,date:today()})
   return q
-}
-// The chest quiz is the only question the child may leave and come back to,
-// so its exact numbers survive a reload instead of being dealt again.
-export function chestQuestion(s){
-  const c=s.chestQuestion
-  if(!c)return null
-  return {a:c.a,b:c.b,op:c.op,options:[...c.options],tried:[...c.tried],hint:c.hint,done:false,
-    answer:c.op==='+'?c.a+c.b:c.a-c.b}
-}
-export function setChestQuestion(s,q){
-  s.chestQuestion=q?{a:q.a,b:q.b,op:q.op,options:[...q.options],tried:[...(q.tried??[])],hint:q.hint??null}:null
-}
-// A restored chest question must also rejoin the live question registry so
-// hints and answer validation keep working after a reload.
-export function rememberQuestion(s,q){
-  currentQuestions.set(s,{q,date:today()})
 }
 export function fishingLeft(s){
   currentDay(s)
@@ -633,8 +615,8 @@ function currentDay(s){
   if(s.blessing.date!==date)s.blessing.surprise=''
   return s.daily
 }
-function pay(s,source,amount,day=currentDay(s)){
-  const coins=Math.min(amount,dailyCoins-day[source])
+function pay(s,source,amount,day=currentDay(s),cap=dailyCoins){
+  const coins=Math.min(amount,cap-day[source])
   day[source]+=coins
   s.coins+=coins
   return coins
@@ -677,8 +659,14 @@ export function sellTreasure(s,id){
 }
 export function dailyStatus(s){
   const {count:used,login,math,games,freeHint}=currentDay(s),limit=s.limit
-  const left=Math.max(0,Math.min(limit-used,dailyCoins-math))
+  const left=Math.max(0,Math.min(limit-used,Math.floor((dailyCoins-math)/mathPrize)))
   return {used,limit,left,maximum:dailyCoins,login,math,games,total:login+math+games,freeHint}
+}
+// Each row of the rewards panel fills exactly when that source has paid all it
+// can today, so a shorter practice day still shows a full arithmetic row.
+export function dailyCaps(s){
+  const mathCap=Math.max(currentDay(s).math,Math.min(dailyCoins,s.limit*mathPrize))
+  return {login:dailyCoins,math:mathCap,games:dailyCoins}
 }
 function recordAnswer(s,q,n,singleTry=false){
   if(!q||q.done||n===q.hint||!Array.isArray(q.options)||!q.options.includes(n)||

@@ -299,7 +299,9 @@ export function playingAudio(){return context?.state==='running'}
 export function hasLocalVoice(){
   try{
     const synth=globalThis.speechSynthesis
-    return !!(synth?.getVoices&&localVoice(synth))
+    if(!synth?.getVoices)return false
+    return synth.getVoices().some(v=>v.localService!==false&&
+      speechChain.some(({lang})=>lang.test(v.lang)))
   }catch{return false}
 }
 
@@ -310,15 +312,30 @@ export function lines(text){
 }
 
 // A voice must be installed on the device so a line never depends on the
-// network. The language chain lets an English island read English while its
-// untranslated prompts still fall back to Chinese.
+// network. Mobile Safari never fills in localService, so only an explicit
+// false marks a network voice; treating a missing flag as remote silences
+// every phone.
 function localVoice(synth){
-  const voices=synth.getVoices().filter(v=>v.localService===true)
+  const voices=synth.getVoices().filter(v=>v.localService!==false)
   for(const {lang,region} of speechChain){
     const matches=voices.filter(v=>lang.test(v.lang))
-    if(matches.length)return matches.find(v=>region.test(v.lang))||matches[0]
+    if(matches.length)return matches.find(v=>v.localService===true&&region.test(v.lang))
+      ||matches.find(v=>v.localService===true)||matches.find(v=>region.test(v.lang))||matches[0]
   }
   return null
+}
+
+// Phones only allow speech that starts inside a real tap. The first tap speaks
+// an empty line, so later prompts still play from timers and callbacks.
+let voicePrimed=false
+export function primeVoice(){
+  if(voicePrimed)return
+  try{
+    const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance
+    if(!synth?.speak||!Utterance)return
+    voicePrimed=true
+    synth.speak(new Utterance(''))
+  }catch{}
 }
 
 // Devices without a Chinese reader still answer each prompt with a short

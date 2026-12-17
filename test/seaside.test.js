@@ -171,7 +171,7 @@ test('invalid, finished and stuck boards never spend a free or a paid hint',()=>
 
 test('the penguin gives one extra hint per board, separate from daily and paid hints',()=>{
   let s=newGame()
-  s.coins=200
+  s.coins=150
   const board=s.pool.board=createBoard(1,first)
   unchanged(s,()=>penguinHint(s,board))
   assert.ok(adopt(s,'penguin'))
@@ -226,7 +226,7 @@ test('one free hint is shared across pets and stages, then each valid hint needs
   s.pool.board=createBoard(2,last)
   s=reload(s)
   assert.equal(login(s),40)
-  s.coins=150
+  s.coins=100
   assert.ok(adopt(s,'cat'))
   assert.equal(dailyStatus(s).freeHint,false)
   unchanged(s,()=>poolHint(s,s.pool.board),{kind:'poor'})

@@ -30,8 +30,8 @@ import {titleScreen} from './title.js'
 import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} from './atlas.js'
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
-import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,chestQuestion,setChestQuestion,rememberQuestion,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds} from './game.js'
+import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice,primeVoice} from './sound.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 
 const $=sel=>document.querySelector(sel)
@@ -235,12 +235,10 @@ function commit(prelude){
 function rewardSpeech(line){
   return q.done&&q.reward?.rewarded&&!dailyStatus(s).left?[line,'算术金币领完啦，明天再来吧！']:line
 }
-// The chest quiz is resumable: the same numbers come back after leaving the page.
+// A fresh chest question is dealt every time the panel opens, so a wrong answer
+// is never handed back unchanged next visit.
 function chestQuiz(){
-  const kept=chestQuestion(s)
-  const q=kept||question(s)
-  rememberQuestion(s,q)
-  setChestQuestion(s,q)
+  const q=question(s)
   save()
   return q
 }
@@ -1014,7 +1012,6 @@ function run(value,confirmed=false){
       if(!q||q.tried.length||!['math','fishing','cropQuiz'].includes(page))break
       const n=hint(s,q)
       if(n==null)break
-      if(page==='math')setChestQuestion(s,q)
       commit()
       const el=game.querySelector('[data-act="answer:'+n+'"]')
       if(el){el.classList.add('ruled-out');el.disabled=true}
@@ -1083,7 +1080,6 @@ case 'audio':case 'music':
       if(result===null)break
       if(result){
         q.reward=result
-        if(page==='math')setChestQuestion(s,q.done?null:q)
         if(!result.miss)world.celebrate()
         commit();show(page)
         if(result.miss)play('retry')
@@ -1250,6 +1246,8 @@ function wakeAudio(ev){
   if(locked)return
   if(opening&&ev?.target?.closest?.('[data-act="introSound"]'))return
   unlockAudio()
+  // iOS keeps speech locked until a real tap has spoken once.
+  primeVoice()
   if(opening){
     welcome.classList.remove('needsTap')
     setTimeout(()=>welcome.classList.toggle('needsTap',opening&&s.music&&!playingAudio()),260)

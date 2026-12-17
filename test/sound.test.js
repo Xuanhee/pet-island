@@ -136,7 +136,7 @@ test('only local Chinese voices read complete prompts and old callbacks cannot i
 test('missing local voices leave effects available without a network request or default voice',async t=>{
   const env=audioHarness(t)
   const {synth}=env
-  synth.voices=[{lang:'zh-CN',localService:false},{lang:'zh-CN'},{lang:'fr',localService:true}]
+  synth.voices=[{lang:'zh-CN',localService:false},{lang:'zh-Hans',localService:false},{lang:'fr',localService:true}]
   const fetch=t.mock.method(globalThis,'fetch',async ()=>{})
   const {unlockAudio,play,say}=await import('../src/sound.js?no-reader')
   unlockAudio()

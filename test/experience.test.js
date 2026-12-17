@@ -60,11 +60,11 @@ test('existing fox keeps its custom name, progress and clothes when birds join',
   const old=structuredClone(s.friends.fox)
   assert.ok(adopt(s,'parrot'))
   assert.ok(adopt(s,'penguin'))
-  assert.equal(s.coins,550)
+  assert.equal(s.coins,700)
   const loaded=validate(JSON.parse(JSON.stringify(s)))
   assert.ok(adopt(loaded,'fox'))
   assert.deepEqual(loaded.friends.fox,old)
-  assert.equal(loaded.coins,550)
+  assert.equal(loaded.coins,700)
   assert.equal(loaded.xp,29)
   assert.equal(loaded.friends.parrot.fullness,80)
   assert.equal(loaded.friends.penguin.fullness,80)
@@ -232,7 +232,7 @@ test('daily overview and spoken rewards agree with amounts for each practice len
     }
     const info=makePanel(s,'rewards')
     assert.equal(dailyStatus(s).total,40+2*limit)
-    assert.ok(info.html.includes((40+2*limit)+' / 120'))
+    assert.ok(info.html.includes((40+2*limit)+' / '+(80+2*limit)))
     checkSpeech(info.read)
   }
 })

@@ -1,7 +1,7 @@
 import {nameOf} from './profile.js'
 import {islandTime} from './daylight.js'
 import {icon} from './icons.js'
-import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,fishingLeft,fishingLimit,clamRounds} from './game.js'
+import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,dailyCaps,fishingLeft,fishingLimit,clamRounds} from './game.js'
 import {readQuestion} from './math.js'
 
 export const i=icon
@@ -291,12 +291,16 @@ export function makePanel(s,page,sub,q,which){
   }else if(page==='rewards'){
     title='每日奖励';emblem='coin';cls='earnings'
     read='每天来玩，做算术，玩小游戏，都能得到金币！'
-    const progress=[['house','登录',day.login],['math','答题',day.math],['duck','小游戏',day.games]]
-    body='<div class="cash-total">'+i('coin')+day.total+' / '+day.maximum*3+'</div>'+progress.map(([ico,label,value])=>
-      '<div class="cash-line">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*100/day.maximum+'%"></em></span><strong>'+value+' / '+day.maximum+'</strong></div>').join('')+
+    const caps=dailyCaps(s)
+    const progress=[['house','登录',day.login,caps.login],['math','答题',day.math,caps.math],['duck','小游戏',day.games,caps.games]]
+    const full=(value,cap)=>value>=cap
+    body='<div class="cash-total">'+i('coin')+day.total+' / '+(caps.login+caps.math+caps.games)+'</div>'+
+      progress.map(([ico,label,value,cap])=>
+      '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*100/cap+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
       '<p class="cash-note">宝箱和钓鱼共用额度，消消乐和挖蛤蜊每轮 10 枚。<br>祈福、卖宝藏的金币另算。</p>'+
-      row(big('math','math','答题','small gold')+big('go:pool','duck','消消乐','small')+big('go:beach','shovel','挖蛤蜊','small')+
-        big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small gold'))
+      row(big('math','math','答题','small gold')+big('fishing','fish','钓鱼','small gold')+big('go:pool','duck','消消乐','small gold')+
+        big('go:beach','shovel','挖蛤蜊','small gold')+
+        big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small '+(s.blessing.date===today()?'full':'sky')))
   }else if(page==='basket'){
     title='食材篮';cls='pantry'
     read='这是你的食材篮。点一点，听听它叫什么吧！'
@@ -346,7 +350,7 @@ export function makePanel(s,page,sub,q,which){
     read='这里可以打开或关闭声音。题目难度和每日奖励由家长后台设置。'
     const toggle=(key,label,val)=>button(key,label+'<span class="switch '+(val?'on':'')+'"></span>','toggle')
     body='<div class="island-manage">'+button('customize',i('player')+'我的形象')+button('parents',i('lock')+'家长后台')+'</div>'+
-    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录、答题、小游戏各 '+day.maximum+' 金币，共 '+day.maximum*3+'。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
+    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录和小游戏各 '+day.maximum+' 金币，答题按每天 '+day.limit+' 题各 2 金币。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
     '<p class="rules">朗读需要设备上有可用的中文语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
     '<div class="details">完成 <b>'+s.total+'</b> 题　·　一次答对 <b>'+s.first+'</b> 题　·　收菜 <b>'+s.harvests+'</b> 次</div>'+
     row(big('recent','star','练习记录','small')+big('guide','map','怎么玩','small gold'))+
