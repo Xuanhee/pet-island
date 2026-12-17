@@ -29,3 +29,6 @@ release/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local agent workspace data
+.workbuddy/
