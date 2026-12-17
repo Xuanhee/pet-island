@@ -277,3 +277,48 @@ test('intro, crossfades, ducking, mute, visibility and scene reuse share one aud
   assert.equal(env.instances.length,1)
   env.finish()
 })
+
+test('the first tap primes speech with a real silent syllable, not an empty line',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice}=await import('../src/sound.js?prime')
+  primeVoice()
+  assert.equal(synth.calls.length,1,'the primer must reach the engine')
+  const primer=synth.calls[0]
+  assert.ok(primer.text.trim().length>0,'iOS drops an empty utterance without opening the channel')
+  assert.equal(primer.volume,0,'the primer stays inaudible')
+  assert.equal(primer.lang,'zh-CN')
+  // Priming is idempotent: later taps must not stack silent utterances.
+  primeVoice()
+  primeVoice()
+  assert.equal(synth.calls.length,1)
+})
+
+test('a phone that publishes its voice list late still reads the prompt',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {say}=await import('../src/sound.js?poll')
+  synth.voices=[]
+  await say('我们去沙滩挖蛤蜊吧！')
+  assert.equal(synth.calls.length,0,'nothing to read yet')
+  // The event never fires; only the poll can discover the voice.
+  synth.voices=[{lang:'zh-CN',localService:true}]
+  env.tick()
+  assert.deepEqual(synth.calls.map(u=>u.text),['我们去沙滩挖蛤蜊吧！'])
+  // The poll stops once the prompt has been delivered.
+  env.tick()
+  assert.equal(synth.calls.length,1)
+})
+
+test('a phone with no Chinese reader still gets the fallback cue, once',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {say}=await import('../src/sound.js?cue')
+  synth.voices=[]
+  await say('该睡觉啦！')
+  for(let i=0;i<20;i++)env.tick()
+  env.finish()
+  assert.equal(synth.calls.length,0)
+  assert.equal(env.instances.length,1,'the cue needs a live audio context')
+  assert.ok(env.instances[0].osc.length>0,'a two-note cue replaces the missing voice')
+})

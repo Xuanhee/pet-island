@@ -67,11 +67,14 @@ export function settleFullness(p,now=Date.now(),playMs=0){
   if(lost>0)p.fullness=Math.max(0,p.fullness-lost)
   return p.fullness
 }
+// Real time starves every partner, but only the one actually being played with
+// pays the play-time cost. Otherwise a game played with the dog would empty the
+// cat at home for no reason the child can see.
 export function drainFullness(s,now=Date.now(),playMs=0){
   let lost=0
-  for(const p of Object.values(s.friends)){
+  for(const [id,p] of Object.entries(s.friends)){
     const before=p.fullness
-    settleFullness(p,now,playMs)
+    settleFullness(p,now,id===s.active?playMs:0)
     lost+=before-p.fullness
   }
   return lost

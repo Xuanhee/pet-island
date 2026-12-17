@@ -325,8 +325,10 @@ function localVoice(synth){
   return null
 }
 
-// Phones only allow speech that starts inside a real tap. The first tap speaks
-// an empty line, so later prompts still play from timers and callbacks.
+// Phones only allow speech that starts inside a real tap. An empty utterance is
+// dropped by iOS without touching the engine, so the primer speaks one real
+// syllable at zero volume: it is inaudible, yet it opens the speech channel for
+// every later prompt that arrives from a timer or a callback.
 let voicePrimed=false
 export function primeVoice(){
   if(voicePrimed)return
@@ -334,7 +336,16 @@ export function primeVoice(){
     const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance
     if(!synth?.speak||!Utterance)return
     voicePrimed=true
-    synth.speak(new Utterance(''))
+    // Reading the list here also starts the async voice load on Android.
+    synth.getVoices?.()
+    const lang=speechChain[0]?.id||'zh-CN'
+    // The primer must be written in the language it declares, or some engines
+    // skip it as unreadable and the channel never opens.
+    const primer=new Utterance(lang==='en'?'a':'啊')
+    primer.volume=0
+    primer.rate=2
+    primer.lang=lang
+    synth.speak(primer)
   }catch{}
 }
 
@@ -440,18 +451,28 @@ export async function say(text){
     }
     if(attempt())return
     if(!synth.addEventListener){voiceCue();return}
+    // Android and iOS both publish the voice list after the page loads, and the
+    // event is unreliable on phones: one may never fire, another fires before
+    // any voice is usable. So poll the list as well and keep trying for longer
+    // than the old single 1.4 s window.
     const ready=()=>{
       if(stopWaiting!==cancel||!sound||hidden())return
-      try{attempt()}catch{hush()}
+      try{if(attempt())cancel(false)}catch{hush()}
     }
     const cancel=expired=>{
       if(stopWaiting!==cancel)return
       stopWaiting=null
       clearTimeout(timeout)
+      clearInterval(poll)
       synth.removeEventListener('voiceschanged',ready)
       if(expired)voiceCue()
     }
-    const timeout=setTimeout(()=>cancel(true),1400)
+    let polls=0
+    const poll=setInterval(()=>{
+      if(++polls>16)return
+      ready()
+    },250)
+    const timeout=setTimeout(()=>cancel(true),4200)
     stopWaiting=cancel
     synth.addEventListener('voiceschanged',ready)
   }catch{hush()}

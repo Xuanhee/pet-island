@@ -294,13 +294,21 @@ export function makePanel(s,page,sub,q,which){
     const caps=dailyCaps(s)
     const progress=[['house','登录',day.login,caps.login],['math','答题',day.math,caps.math],['duck','小游戏',day.games,caps.games]]
     const full=(value,cap)=>value>=cap
+    // Every entry point earns from one of two shared purses: the chest quiz and
+    // fishing both draw the arithmetic allowance, the pool and clam digging both
+    // draw the games allowance. A button turns blue once its own purse is empty,
+    // so the colour always answers "can I still earn coins here today?".
+    // "spent" is deliberately not called "full": on the progress rows above,
+    // "full" means the row is complete, which is the opposite of a dry purse.
+    const purse=source=>source==='math'?full(day.math,caps.math):full(day.games,caps.games)
+    const tone=source=>'small '+(purse(source)?'spent':'gold')
     body='<div class="cash-total">'+i('coin')+day.total+' / '+(caps.login+caps.math+caps.games)+'</div>'+
       progress.map(([ico,label,value,cap])=>
       '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*100/cap+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
       '<p class="cash-note">宝箱和钓鱼共用额度，消消乐和挖蛤蜊每轮 10 枚。<br>祈福、卖宝藏的金币另算。</p>'+
-      row(big('math','math','答题','small gold')+big('fishing','fish','钓鱼','small gold')+big('go:pool','duck','消消乐','small gold')+
-        big('go:beach','shovel','挖蛤蜊','small gold')+
-        big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small '+(s.blessing.date===today()?'full':'sky')))
+      row(big('math','math','答题',tone('math'))+big('fishing','fish','钓鱼',tone('math'))+big('go:pool','duck','消消乐',tone('games'))+
+        big('go:beach','shovel','挖蛤蜊',tone('games'))+
+        big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small '+(s.blessing.date===today()?'spent':'gold')))
   }else if(page==='basket'){
     title='食材篮';cls='pantry'
     read='这是你的食材篮。点一点，听听它叫什么吧！'

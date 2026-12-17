@@ -31,7 +31,7 @@ import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} fro
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
 import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice,primeVoice} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds} from './game.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds,drainFullness} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 
 const $=sel=>document.querySelector(sel)
@@ -450,6 +450,17 @@ function onTap(act,e){
   run(act)
 }
 let playingWith='',toyRead='',sleeping=false,lastMood=''
+// Only time actually spent in front of the game counts as play. The clock is
+// sampled on every tick, so a tab left open in the background or a phone that
+// was locked overnight adds nothing to the play-time budget.
+let fullnessAt=0,playMs=0
+function trackPlay(now){
+  if(!fullnessAt||opening||!loaded){fullnessAt=now;return}
+  const delta=now-fullnessAt
+  fullnessAt=now
+  // A suspended tab or a stalled frame must never be billed as minutes of play.
+  if(delta>0&&delta<4000)playMs+=delta
+}
 const gestures=petTouch(patPet,openToys)
 function available(id){
   return (page==='home'||page==='pets')?s.residents.includes(id)
@@ -1221,6 +1232,16 @@ function updatePot(now){
 function tick(){
   if(locked)return
   const now=Date.now()
+  trackPlay(now)
+  // Fullness is settled on the same beat as the mood clock: real time always
+  // starves the partners, and the partner being played with pays the extra
+  // play-time cost. The play budget is handed over once and then reset, so a
+  // single millisecond is never billed twice.
+  if(!opening&&loaded){
+    const lost=drainFullness(s,now,playMs)
+    playMs=0
+    if(lost>0){save();redraw()}
+  }
   updateLight()
   checkMoods()
   if(!opening&&loaded&&(s.daily.date!==today()||!s.daily.login)){

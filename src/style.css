@@ -89,7 +89,7 @@ h2 .icon{height:1.65em;width:1.65em;filter:drop-shadow(0 2px 0 #dcaa5c4a)}
 .big .icon{width:1.6em;height:1.6em;filter:drop-shadow(0 2px #744d3225)}
 .big.gold{background:linear-gradient(#ffe164,#ffbb31);box-shadow:0 5px #d38322,inset 0 3px #fff09f;color:#75391c;text-shadow:0 1px #fff2aa}
 .big.sky{background:linear-gradient(#8fd8ff,#3aa6e8);box-shadow:0 5px #1f7fb8,inset 0 3px #cdeeff;text-shadow:0 2px #1a6f9e99}
-.big.full{background:linear-gradient(#ffe164,#ffbb31);box-shadow:0 5px #d38322,inset 0 3px #fff09f;color:#75391c;text-shadow:0 1px #fff2aa}
+.big.spent{background:linear-gradient(#8fd8ff,#3aa6e8);box-shadow:0 5px #1f7fb8,inset 0 3px #cdeeff;text-shadow:0 2px #1a6f9e99}
 .big.small{font-size:18px;padding:9px 17px;min-height:48px}
 .grid,.modes{display:grid;gap:14px}
 .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
