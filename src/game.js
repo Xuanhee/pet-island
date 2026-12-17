@@ -5,14 +5,14 @@ import {validBoard,validLegacyBoard,linkLevels,isCleared,findPair} from './link.
 
 // Keep the release slot stable across updates. Trial saves stay in their original slot.
 export const key='paw-island.community.v1'
-export const homeLimit=5
+export const homeLimit=6
 export const animals={
   dog:{species:'黑色小狗',name:'豆豆',price:0,fav:'corn',voice:'bark',heartY:1.76},
-  cat:{species:'小橘猫',name:'橘子',price:45,fav:'fish',voice:'meow',heartY:2},
-  bunny:{species:'小白兔',name:'糯米',price:75,fav:'carrot',voice:'jump',heartY:2.38},
-  fox:{species:'小狐狸',name:'枫糖',price:110,fav:'berry',voice:'fox',heartY:2},
-  parrot:{species:'小鹦鹉',name:'啾啾',price:60,fav:'apple',voice:'parrot',heartY:1.92},
-  penguin:{species:'小企鹅',name:'团团',price:90,fav:'fish',voice:'penguin',heartY:1.82}
+  cat:{species:'小橘猫',name:'橘子',price:150,fav:'fish',voice:'meow',heartY:2},
+  bunny:{species:'小白兔',name:'糯米',price:150,fav:'carrot',voice:'jump',heartY:2.38},
+  fox:{species:'小狐狸',name:'枫糖',price:150,fav:'berry',voice:'fox',heartY:2},
+  parrot:{species:'小鹦鹉',name:'啾啾',price:150,fav:'apple',voice:'parrot',heartY:1.92},
+  penguin:{species:'小企鹅',name:'团团',price:150,fav:'fish',voice:'penguin',heartY:1.82}
 }
 // One draw per completed pit. Integer weights keep even the rarest catch exact.
 const shoreWeights={clam:600,crab:80,moonShell:80,razor:40,kingRazor:5,octopus:1}
@@ -49,6 +49,33 @@ export const foodMood=5
 // Save a deadline per pet. A partial point survives closing the game and
 // refills extend the exact remaining time, never the rounded display value.
 const fullMoodTime=7*24*60*60*1000, moodStep=fullMoodTime/100
+// Fullness drains on the same seven-day curve in real time and loses one extra
+// point every 30 seconds of actual play, so ten minutes of play costs 20 points.
+// Both budgets stack; leftover milliseconds are kept so rounding never eats a point.
+const fullnessStep=moodStep, playDecayMs=30*1000
+export function settleFullness(p,now=Date.now(),playMs=0){
+  const at=Number.isSafeInteger(p.fullnessAt)?p.fullnessAt:now
+  const realMs=Math.max(0,now-at)
+  const realPoints=Math.floor(realMs/fullnessStep)
+  if(realPoints>0)p.fullnessAt=at+realPoints*fullnessStep
+  else if(now<at)p.fullnessAt=now
+  const played=(Number.isSafeInteger(p.fullnessPlay)?p.fullnessPlay:0)+
+    (Number.isFinite(playMs)&&playMs>0?Math.min(Math.floor(playMs),playDecayMs):0)
+  const playPoints=Math.floor(played/playDecayMs)
+  p.fullnessPlay=played-playPoints*playDecayMs
+  const lost=realPoints+playPoints
+  if(lost>0)p.fullness=Math.max(0,p.fullness-lost)
+  return p.fullness
+}
+export function drainFullness(s,now=Date.now(),playMs=0){
+  let lost=0
+  for(const p of Object.values(s.friends)){
+    const before=p.fullness
+    settleFullness(p,now,playMs)
+    lost+=before-p.fullness
+  }
+  return lost
+}
 export function moodValue(p,now=Date.now()){
   return Math.ceil(Math.max(0,Math.min(100,(p.moodUntil-now)/moodStep)))
 }
@@ -65,7 +92,7 @@ export const cost={
   ball:260,duck:280,frisbee:300,scarf:950,flower:975,bow:1000,cape:1025,bee:1050
 }
 export const levels={plus:'10 以内加法','10':'10 以内加减','20':'20 以内加减','50':'50 以内加减','100':'100 以内加减'}
-export const rewardLimits=[5,10,15]
+export const rewardLimits=[5,10,15,20]
 export const poolHintPrice=50
 export const invitationCost=10
 export const mushroomLimit=2
@@ -76,7 +103,7 @@ export function buyShip(s){
   s.ownsShip=true
   return true
 }
-const defaultLimit=10, dailyCoins=50, gamePrize=10, prayerPrize=20, bonusEvery=5
+const defaultLimit=10, dailyCoins=40, gamePrize=10, prayerPrize=20, bonusEvery=5, mathPrize=2
 const hour=60*60*1000, growthTime=2*hour, cropLimit=5
 export const fishingLimit=10
 const harvestLimits={apple:3,wood:3}
@@ -119,10 +146,13 @@ export function canSkill(s,id,now=Date.now()){
 }
 export function useSkill(s,id,now=Date.now()){
   if(!canSkill(s,id,now))return false
-  s.friends[id].fullness-=skillCost
+  const p=s.friends[id]
+  settleFullness(p,now)
+  if(p.fullness<skillCost)return false
+  p.fullness-=skillCost
   return true
 }
-function member(id){return {name:animals[id].name,affection:25,fullness:80,moodUntil:Date.now()+fullMoodTime,outfit:'none',fed:0,played:0}}
+function member(id){return {name:animals[id].name,affection:25,fullness:80,moodUntil:Date.now()+fullMoodTime,outfit:'none',fed:0,played:0,fullnessAt:Date.now(),fullnessPlay:0}}
 export function newGame(){
   return {
     profile:null,version:1,rangeVersion:2,morningAt:0,ownsShip:false,reefStars:0,sound:true,music:true,level:'50',coins:0,
@@ -134,7 +164,7 @@ export function newGame(){
     active:'dog',residents:['dog'],friends:{dog:member('dog')},
     plots:[{kind:'carrot',end:1},{kind:'berry',end:1},null],
     bag:{corn:1,apple:1,yarn:1},cooking:null,
-    total:0,first:0,harvests:0,rounds:0,today:'',taken:[],recent:[],
+    total:0,first:0,harvests:0,rounds:0,today:'',taken:[],recent:[],chestQuestion:null,
     last:null
   }
 }
@@ -175,6 +205,8 @@ export function validate(state){
       /^[\p{L}\p{N}· ]{1,6}$/u.test(p.name)&&int(p.affection)&&int(p.fed)&&int(p.played)&&
       (!Object.hasOwn(p,'xp')||int(p.xp))&&
       (!Object.hasOwn(p,'fullness')||int(p.fullness,100))&&
+      (!Object.hasOwn(p,'fullnessAt')||int(p.fullnessAt,Number.MAX_SAFE_INTEGER))&&
+      (!Object.hasOwn(p,'fullnessPlay')||int(p.fullnessPlay,playDecayMs-1))&&
       (!Object.hasOwn(p,'moodUntil')||int(p.moodUntil,Number.MAX_SAFE_INTEGER))&&
       (p.outfit==='none'||(gear.includes(p.outfit)&&state.bag[p.outfit])))||
     !Array.isArray(state.taken)||state.taken.length>2||new Set(state.taken).size!==state.taken.length||
@@ -185,6 +217,14 @@ export function validate(state){
       (!Object.hasOwn(q,'miss')||typeof q.miss==='boolean'&&!(q.miss&&q.ok))))throw Error('存档不完整')
   const firstInHistory=state.recent.filter(q=>q.ok).length
   if(firstInHistory>state.first||state.recent.length-firstInHistory>state.total-state.first)throw Error('练习记录不完整')
+  if(!Object.hasOwn(state,'chestQuestion'))state.chestQuestion=null
+  const chest=state.chestQuestion
+  if(chest!==null&&(!expression(chest)||!Array.isArray(chest.options)||chest.options.length!==3||
+    !chest.options.every(n=>int(n,100))||new Set(chest.options).size!==3||
+    !chest.options.includes(chest.op==='+'?chest.a+chest.b:chest.a-chest.b)||
+    !Array.isArray(chest.tried)||chest.tried.length>2||
+    !chest.tried.every(n=>chest.options.includes(n))||new Set(chest.tried).size!==chest.tried.length||
+    (chest.hint!==null&&!chest.options.includes(chest.hint))))throw Error('宝箱题目不完整')
   if(!Object.hasOwn(state,'morningAt'))state.morningAt=0
   if(!int(state.morningAt,8e15))throw Error('小岛时间不完整')
   if(!Object.hasOwn(state,'ownsShip'))state.ownsShip=false
@@ -210,6 +250,8 @@ export function validate(state){
     delete pet.xp
     if(!Object.hasOwn(pet,'fullness'))pet.fullness=80
     if(!Object.hasOwn(pet,'moodUntil'))pet.moodUntil=Date.now()+fullMoodTime
+    if(!Object.hasOwn(pet,'fullnessAt'))pet.fullnessAt=Date.now()
+    if(!Object.hasOwn(pet,'fullnessPlay'))pet.fullnessPlay=0
   }
   if(state.rangeVersion!==2){
     if(state.level==='20')state.level='50'
@@ -466,6 +508,7 @@ export function feed(s,item,now=Date.now()){
   const pet=s.friends[s.active]
   give(s,item,-1)
   pet.fed++
+  settleFullness(pet,now)
   pet.fullness=Math.min(100,pet.fullness+foodFullness[item])
   restoreMood(pet,foodMood,now)
   addXp(s,10)
@@ -509,6 +552,22 @@ export function question(s){
   const q={...nextQuestion(s.level,s.last),tried:[],hint:null,done:false}
   currentQuestions.set(s,{q,date:today()})
   return q
+}
+// The chest quiz is the only question the child may leave and come back to,
+// so its exact numbers survive a reload instead of being dealt again.
+export function chestQuestion(s){
+  const c=s.chestQuestion
+  if(!c)return null
+  return {a:c.a,b:c.b,op:c.op,options:[...c.options],tried:[...c.tried],hint:c.hint,done:false,
+    answer:c.op==='+'?c.a+c.b:c.a-c.b}
+}
+export function setChestQuestion(s,q){
+  s.chestQuestion=q?{a:q.a,b:q.b,op:q.op,options:[...q.options],tried:[...(q.tried??[])],hint:q.hint??null}:null
+}
+// A restored chest question must also rejoin the live question registry so
+// hints and answer validation keep working after a reload.
+export function rememberQuestion(s,q){
+  currentQuestions.set(s,{q,date:today()})
 }
 export function fishingLeft(s){
   currentDay(s)
@@ -643,13 +702,11 @@ export function answer(s,q,n){
   return mathReward(s)
 }
 function mathReward(s){
-  const {used,limit,left,math}=dailyStatus(s)
+  const {left}=dailyStatus(s)
   if(!left)return {coins:0,bonus:false,rewarded:false}
-  // Spread fractional shares across the quiz. After a limit change only the
-  // unspent coins are divided among the remaining rewarded questions.
-  const share=n=>Math.floor(dailyCoins*n/limit)
-  const amount=math===share(used)?share(used+1)-math:Math.round((dailyCoins-math)/left)
-  const coins=pay(s,'math',amount,s.daily)
+  // Every rewarded question pays the same small amount, so a longer quiz simply
+  // spreads the same daily allowance over more questions.
+  const coins=pay(s,'math',mathPrize,s.daily)
   s.daily.count++
   const bonus=s.daily.count%bonusEvery===0
   if(bonus)give(s,'yarn')

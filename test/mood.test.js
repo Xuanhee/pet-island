@@ -50,7 +50,7 @@ test('old pets start at full mood exactly once and an expired timestamp stays ex
 
 test('no species can spend fullness or leave home at zero mood, and food cheers it up',()=>{
   const s=newGame()
-  s.coins=500
+  s.coins=1000
   for(const id of Object.keys(animals)){
     adopt(s,id)
     const p=s.friends[id]

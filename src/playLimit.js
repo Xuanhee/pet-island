@@ -7,13 +7,15 @@ const minute=60000
 const iterations=100000
 const validLimit=n=>Number.isInteger(n)&&n>=0&&n<=maxMinutes
 const levelKeys=['plus','10','20','50','100']
-const rewardOptions=[5,10,15]
+const rewardOptions=[5,10,15,20]
 const maxXp=3000
 const maxCoins=9999999
+const maxTickets=9999
 const validLevel=v=>levelKeys.includes(v)
 const validRewards=n=>rewardOptions.includes(n)
 const validXp=n=>Number.isInteger(n)&&n>=0&&n<=maxXp
 const validCoins=n=>Number.isInteger(n)&&n>=0&&n<=maxCoins
+const validTickets=n=>Number.isInteger(n)&&n>=0&&n<=maxTickets
 const validPin=s=>typeof s==='string'&&/^[0-9]{4,6}$/.test(s)
 const error=msg=>({ok:false,error:msg})
 const storageError='请允许浏览器保存本地数据，再重新打开游戏。'
@@ -76,7 +78,7 @@ async function derive(crypto,pin,salt){
   return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,256)))
 }
 
-const optionalChecks={level:validLevel,rewards:validRewards,exp:validXp,coins:validCoins}
+const optionalChecks={level:validLevel,rewards:validRewards,exp:validXp,coins:validCoins,tickets:validTickets}
 
 function settings(raw){
   if(raw===null)return {limit:maxMinutes}
@@ -148,13 +150,13 @@ export function createPlayLimit({
       const serialized=JSON.stringify({day,ranges})
       if(serialized!==raw)db.setItem(clockKey,serialized)
       cursor=started&&shown()&&remainingMs>0?time:null
-      const {level,rewards,exp,coins}=config
+      const {level,rewards,exp,coins,tickets}=config
       return {day,limit,usedMs,remainingMs,locked:!remainingMs,hasPin:!!config.digest,storageOk:true,
-        level:level??null,rewards:rewards??null,exp:exp??null,coins:coins??null}
+        level:level??null,rewards:rewards??null,exp:exp??null,coins:coins??null,tickets:tickets??null}
     }catch{
       cursor=null
       return {day,limit:0,usedMs:0,remainingMs:0,locked:true,hasPin:true,storageOk:false,
-        level:null,rewards:null,exp:null,coins:null}
+        level:null,rewards:null,exp:null,coins:null,tickets:null}
     }
   }
 

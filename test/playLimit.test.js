@@ -82,7 +82,7 @@ test('120-minute maximum is enforced without any parent setup, even after a relo
   d.advance(121*min)
   assert.deepEqual(c.snapshot(),{
     day:'2026-1-10',limit:120,remainingMs:0,usedMs:120*min,locked:true,hasPin:false,storageOk:true,
-    level:null,rewards:null,exp:null,coins:null
+    level:null,rewards:null,exp:null,coins:null,tickets:null
   })
   c.dispose()
   assert.equal(d.tab().start().locked,true)
@@ -159,7 +159,7 @@ test('midnight uses local calendar boundaries and does not reset a zero budget o
   d.advance(2200)
   assert.deepEqual(c.snapshot(),{
     day:'2027-1-1',limit:22,usedMs:1300,remainingMs:22*min-1300,locked:false,hasPin:true,storageOk:true,
-    level:null,rewards:null,exp:null,coins:null
+    level:null,rewards:null,exp:null,coins:null,tickets:null
   })
   assert.ok((await c.configure({pin,limit:0})).ok)
   d.advance(24*60*min)
@@ -211,8 +211,12 @@ test('parent settings can also carry difficulty, reward count, experience and co
   assert.equal(saved.exp,120)
   for(const level of ['30','',null,1])
     assert.equal((await c.configure({pin,limit:30,level})).ok,false)
-  for(const rewards of [0,7,20,'10',null])
+  for(const rewards of [0,7,25,'10',null])
     assert.equal((await c.configure({pin,limit:30,rewards})).ok,false)
+  for(const tickets of [-1,1.5,'9',null,10000])
+    assert.equal((await c.configure({pin,limit:30,tickets})).ok,false)
+  assert.ok((await c.configure({pin,limit:30,tickets:5})).ok)
+  assert.equal(c.snapshot().tickets,5)
   for(const exp of [-1,1.5,'10',null,1000000])
     assert.equal((await c.configure({pin,limit:30,exp})).ok,false)
   for(const coins of [-5,2.5,'9',null,10000000])

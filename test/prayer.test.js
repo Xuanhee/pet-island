@@ -24,7 +24,7 @@ test('old saves receive an unused blessing without changing earned coins or prev
   assert.deepEqual(restored, s)
   assert.equal(catchButterfly(restored), '')
   assert.deepEqual(pray(restored,rolls(0,.1)), {coins:20,food:'',surprise:''})
-  assert.equal(restored.coins,70)
+  assert.equal(restored.coins,60)
   assert.deepEqual(restored.daily,s.daily)
   assert.equal(catchButterfly(restored), '')
   assert.deepEqual(reload(restored),restored)
@@ -75,6 +75,7 @@ test('the butterfly treasure table has the requested seven exact weights and pri
 test('changing pets or reloading cannot repeat a prayer or collect a pending butterfly twice', () => {
   let s = newGame()
   login(s)
+  s.coins=150
   s.bag.diamond = 1
   assert.deepEqual(pray(s,rolls(.5,0,last,last)),{coins:0,food:'octopus',surprise:'diamond'})
   assert.equal(s.bag.diamond,1)
@@ -142,7 +143,7 @@ test('invalid sales cannot consume other items or credit coins', () => {
   assert.deepEqual(s,old)
 })
 
-test('prayer and treasure sales are paid in full even after the 150 daily coins are exhausted', () => {
+test('prayer and treasure sales are paid in full even after the daily coin allowance is exhausted', () => {
   const s = newGame()
   login(s)
   for (let i=0;i<10;i++) {
@@ -154,14 +155,14 @@ test('prayer and treasure sales are paid in full even after the 150 daily coins 
     for (let j=0;j<24&&s.sand.rounds===round;j++) digClam(s,s.sand.target,()=>0)
   }
   const day = dailyStatus(s)
-  assert.equal(s.coins,150)
-  assert.equal(day.total,150)
+  assert.equal(s.coins,100)
+  assert.equal(day.total,100)
   assert.deepEqual(pray(s,rolls(0,0,last)),{coins:20,food:'',surprise:'diamond'})
-  assert.equal(s.coins,170)
+  assert.equal(s.coins,120)
   assert.equal(sellTreasure(s,'diamond'),0)
   assert.equal(catchButterfly(s),'diamond')
   assert.equal(sellTreasure(s,'diamond'),200)
-  assert.equal(s.coins,370)
+  assert.equal(s.coins,320)
   assert.deepEqual(dailyStatus(reload(s)),day)
 })
 

@@ -54,7 +54,7 @@ function limitFields(){
 }
 
 const levelChoices=[['plus','10 以内加法'],['10','10 以内加减'],['20','20 以内加减'],['50','50 以内加减'],['100','100 以内加减']]
-const rewardChoices=[5,10,15]
+const rewardChoices=[5,10,15,20]
 
 function adminFields(){
   return '<div class="family-tuning">'+
@@ -65,6 +65,7 @@ function adminFields(){
       '<select id="family-rewards">'+rewardChoices.map(n=>'<option value="'+n+'">'+n+' 题</option>').join('')+'</select></label>'+
     '<label class="family-row" for="family-exp">经验值 <input type="number" id="family-exp" inputmode="numeric" min="0" max="3000" step="1"></label>'+
     '<label class="family-row" for="family-coins">金币 <input type="number" id="family-coins" inputmode="numeric" min="0" max="9999999" step="1"></label>'+
+    '<label class="family-row" for="family-tickets">邀请券 <input type="number" id="family-tickets" inputmode="numeric" min="0" max="9999" step="1"></label>'+
     '<small>调整后立即同步到游戏存档，可以随时改回来。</small></div>'
 }
 
@@ -158,10 +159,12 @@ export function familyPanel(control,player){
     if(tuning){
       const level=form.querySelector('#family-level'),rewards=form.querySelector('#family-rewards')
       const exp=form.querySelector('#family-exp'),coins=form.querySelector('#family-coins')
+      const tickets=form.querySelector('#family-tickets')
       if(level)level.value=tuning.level
       if(rewards)rewards.value=String(tuning.rewards)
       if(exp)exp.value=tuning.exp
       if(coins)coins.value=tuning.coins
+      if(tickets)tickets.value=tuning.tickets
     }
     const change=form.querySelector('.family-change')
     if(change)change.onclick=()=>{
@@ -217,14 +220,15 @@ export function familyPanel(control,player){
       return error('请选择 0～120 之间的整数分钟。',limit)
     const level=form.querySelector('#family-level'),rewards=form.querySelector('#family-rewards')
     const exp=form.querySelector('#family-exp'),coins=form.querySelector('#family-coins')
-    for(const input of [exp,coins])
+    const tickets=form.querySelector('#family-tickets')
+    for(const input of [exp,coins,tickets])
       if(input&&(!input.validity.valid||!Number.isInteger(input.valueAsNumber)))
-        return error('经验值需要 0～3000，金币需要 0～9999999 的整数。',input)
+        return error('经验值需要 0～3000，金币需要 0～9999999，邀请券需要 0～9999 的整数。',input)
     error('')
     busy=true
     closeButton.disabled=true
     for(const el of form.elements)el.disabled=true
-    const tuning=level?{level:level.value,rewards:Number(rewards.value),exp:exp.valueAsNumber,coins:coins.valueAsNumber}:null
+    const tuning=level?{level:level.value,rewards:Number(rewards.value),exp:exp.valueAsNumber,coins:coins.valueAsNumber,tickets:tickets.valueAsNumber}:null
     let result
     try{
       result=verifying?await control.verify(pin):

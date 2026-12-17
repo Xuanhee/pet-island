@@ -31,7 +31,7 @@ import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} fro
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
 import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft} from './game.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,chestQuestion,setChestQuestion,rememberQuestion,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 
 const $=sel=>document.querySelector(sel)
@@ -55,22 +55,23 @@ const playLimit=createPlayLimit({onChange:syncLimit})
 const family=familyPanel(playLimit,{read:tuning,write:applyTuning})
 
 function tuning(){
-  return {level:s.level,rewards:s.limit,exp:s.xp,coins:s.coins}
+  return {level:s.level,rewards:s.limit,exp:s.xp,coins:s.coins,tickets:s.mushroom.tickets}
 }
-function applyTuning({level,rewards,exp,coins}){
+function applyTuning({level,rewards,exp,coins,tickets}){
   const now=tuning()
-  if(now.level===level&&now.rewards===rewards&&now.exp===exp&&now.coins===coins)return
+  if(now.level===level&&now.rewards===rewards&&now.exp===exp&&now.coins===coins&&now.tickets===tickets)return
   s.level=level
   s.limit=rewards
   s.xp=exp
   s.xpDay.count=Math.min(s.xpDay.count,exp)
   s.coins=coins
+  s.mushroom.tickets=tickets
   q=null
   notifyChanged('家长已调整游戏数据','check')
 }
 function pullTuning(state){
   if(state.level===null)return false
-  const next={level:state.level,rewards:state.rewards,exp:state.exp,coins:state.coins}
+  const next={level:state.level,rewards:state.rewards,exp:state.exp,coins:state.coins,tickets:state.tickets}
   const now=tuning()
   if(Object.entries(next).every(([k,v])=>now[k]===v))return false
   s.level=next.level
@@ -78,6 +79,7 @@ function pullTuning(state){
   s.xp=next.exp
   s.xpDay.count=Math.min(s.xpDay.count,next.exp)
   s.coins=next.coins
+  s.mushroom.tickets=next.tickets
   q=null
   return true
 }
@@ -183,6 +185,15 @@ function save(){
   }
 }
 let lastLandHtml=''
+// The chest book sits on the lid and never bobs, so its screen position is
+// purely a projection. Recomputing it here keeps a rebuilt landmark layer
+// from showing the book at the origin for one frame.
+function bookPoint(){
+  const [cx,cz]=mathChest
+  const point=world.project(cx,1.82,cz)
+  point[1]=Math.min(point[1],world.project(cx,1,cz)[1]-25)
+  return point
+}
 function redraw(){
   lastMood=moodSignature()
   bar.innerHTML=hud(s)
@@ -190,6 +201,7 @@ function redraw(){
   if(controls!==lastLandHtml){
     lastLandHtml=controls
     land.innerHTML=controls
+    position(land.firstElementChild,bookPoint())
   }
   land.querySelector('.floater.heart').hidden=true
   world.updateTrees(remainingHarvest(s,'apple'),remainingHarvest(s,'wood'))
@@ -220,6 +232,15 @@ function commit(prelude){
 }
 function rewardSpeech(line){
   return q.done&&q.reward?.rewarded&&!dailyStatus(s).left?[line,'算术金币领完啦，明天再来吧！']:line
+}
+// The chest quiz is resumable: the same numbers come back after leaving the page.
+function chestQuiz(){
+  const kept=chestQuestion(s)
+  const q=kept||question(s)
+  rememberQuestion(s,q)
+  setChestQuestion(s,q)
+  save()
+  return q
 }
 function show(pageName='',section='',speak=true){
   nightSignal()
@@ -358,7 +379,7 @@ function show(pageName='',section='',speak=true){
     }
     return
   }
-  if(page==='math'&&(!q||current!=='math'))q=question(s)
+  if(page==='math'&&(!q||current!=='math'))q=chestQuiz()
   const view=['exchange','mushrooms','mushroomResult'].includes(page)
     ?grovePanel(s,page,page==='mushroomResult'?groveResult:null,night):makePanel(s,page,sub,q,which)
   read=page==='math'?rewardSpeech(view.read):view.read
@@ -989,6 +1010,7 @@ function run(value,confirmed=false){
       if(!q||q.tried.length||!['math','fishing','cropQuiz'].includes(page))break
       const n=hint(s,q)
       if(n==null)break
+      if(page==='math')setChestQuestion(s,q)
       commit()
       const el=game.querySelector('[data-act="answer:'+n+'"]')
       if(el){el.classList.add('ruled-out');el.disabled=true}
@@ -1057,6 +1079,7 @@ case 'audio':case 'music':
       if(result===null)break
       if(result){
         q.reward=result
+        if(page==='math')setChestQuestion(s,q.done?null:q)
         if(!result.miss)world.celebrate()
         commit();show(page)
         if(result.miss)play('retry')
@@ -1074,7 +1097,8 @@ case 'audio':case 'music':
       break
     }
     case 'next':
-      if(page==='math'||page==='fishing'&&fishingLeft(s)){q=question(s);show(page)}
+      if(page==='math'){q=chestQuiz();show(page)}
+      else if(page==='fishing'&&fishingLeft(s)){q=question(s);show(page)}
       break
     case 'buy':{
       const can=cans.includes(k)
@@ -1239,7 +1263,7 @@ function checkVoice(){
     if(voiceChecked)return
     voiceChecked=true
     synth.removeEventListener?.('voiceschanged',finish)
-    if(!hasLocalVoice())message('这台设备没有中文语音，暂时听不到朗读','speak',4200)
+    if(!hasLocalVoice())message('这台设备没有中文语音，会用提示音提示新内容','speak',4200)
   }
   synth.addEventListener?.('voiceschanged',finish)
   setTimeout(finish,1600)

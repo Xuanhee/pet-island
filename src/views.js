@@ -197,7 +197,7 @@ export function makePanel(s,page,sub,q,which){
   }else if(page==='friends'){
     title='我的伙伴';emblem='paw';back='home';wallet=true;cls='friend-book'
     const away=Object.keys(s.friends).find(id=>!s.residents.includes(id))
-    read=away?'家里可以住五只伙伴。点一下，就能换伙伴啦！':'点喜欢的伙伴，带它回家吧。'
+    read=away?'家里可以住六只伙伴。点一下，就能换伙伴啦！':'点喜欢的伙伴，带它回家吧。'
     body=grid(Object.entries(animals).map(([id,v])=>{
       const old=s.friends[id],name=old?.name||v.name,active=a===id
       const sad=old&&!moodValue(old),low=old&&hungry(old)
@@ -292,8 +292,8 @@ export function makePanel(s,page,sub,q,which){
     title='每日奖励';emblem='coin';cls='earnings'
     read='每天来玩，做算术，玩小游戏，都能得到金币！'
     const progress=[['house','登录',day.login],['math','答题',day.math],['duck','小游戏',day.games]]
-    body='<div class="cash-total">'+i('coin')+day.total+' / 150</div>'+progress.map(([ico,label,value])=>
-      '<div class="cash-line">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*2+'%"></em></span><strong>'+value+' / 50</strong></div>').join('')+
+    body='<div class="cash-total">'+i('coin')+day.total+' / '+day.maximum*3+'</div>'+progress.map(([ico,label,value])=>
+      '<div class="cash-line">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*100/day.maximum+'%"></em></span><strong>'+value+' / '+day.maximum+'</strong></div>').join('')+
       '<p class="cash-note">宝箱和钓鱼共用额度，消消乐和挖蛤蜊每轮 10 枚。<br>祈福、卖宝藏的金币另算。</p>'+
       row(big('math','math','答题','small gold')+big('go:pool','duck','消消乐','small')+big('go:beach','shovel','挖蛤蜊','small')+
         big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small gold'))
@@ -346,7 +346,7 @@ export function makePanel(s,page,sub,q,which){
     read='这里可以打开或关闭声音。题目难度和每日奖励由家长后台设置。'
     const toggle=(key,label,val)=>button(key,label+'<span class="switch '+(val?'on':'')+'"></span>','toggle')
     body='<div class="island-manage">'+button('customize',i('player')+'我的形象')+button('parents',i('lock')+'家长后台')+'</div>'+
-    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录、答题、小游戏各 50 金币，共 150。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
+    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录、答题、小游戏各 '+day.maximum+' 金币，共 '+day.maximum*3+'。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
     '<p class="rules">朗读需要设备上有可用的中文语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
     '<div class="details">完成 <b>'+s.total+'</b> 题　·　一次答对 <b>'+s.first+'</b> 题　·　收菜 <b>'+s.harvests+'</b> 次</div>'+
     row(big('recent','star','练习记录','small')+big('guide','map','怎么玩','small gold'))+

@@ -66,7 +66,7 @@
 .family-tuning small{text-align:center}
 .family-tuning select,.family-tuning input{
   width:9.4em;height:44px;padding:0 6px;letter-spacing:0;
-  font-size:16px;color:#0b776a;text-align:center;
+  font-size:16px;font-weight:800;color:#0b776a;text-align:center;
 }
 .family-error{color:#b33818;text-align:center;font-size:.92em}
 .family-dialog button[type=submit],.family-rest button{

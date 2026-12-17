@@ -313,6 +313,18 @@ function localVoice(synth){
   return voices.find(v=>/^(zh|cmn)[-_](cn|hans)([-_]|$)/i.test(v.lang))||voices[0]
 }
 
+// Devices without a Chinese reader still answer each prompt with a short
+// two-note cue, so the child always hears that new text appeared.
+let lastCue=-1
+function voiceCue(){
+  if(!sound||hidden()||!context||context.state!=='running')return
+  const t=context.currentTime
+  if(t-lastCue<.9)return
+  lastCue=t
+  note(effectsBus,t,880,.16,.05,'sine')
+  note(effectsBus,t+.17,1174,.22,.045,'sine')
+}
+
 export function hush(){
   stopWaiting?.()
   if(!narration)return
@@ -335,7 +347,7 @@ export async function say(text){
   // Some browsers publish the voice list asynchronously after the first tap.
   try{
     const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance
-    if(!synth?.getVoices||!Utterance)return
+    if(!synth?.getVoices||!Utterance){voiceCue();return}
     function attempt(){
       const voice=localVoice(synth)
       if(!voice)return false
@@ -362,18 +374,20 @@ export async function say(text){
       synth.speak(utterance)
       return true
     }
-    if(attempt()||!synth.addEventListener)return
+    if(attempt())return
+    if(!synth.addEventListener){voiceCue();return}
     const ready=()=>{
       if(stopWaiting!==cancel||!sound||hidden())return
       try{attempt()}catch{hush()}
     }
-    const cancel=()=>{
+    const cancel=expired=>{
       if(stopWaiting!==cancel)return
       stopWaiting=null
       clearTimeout(timeout)
       synth.removeEventListener('voiceschanged',ready)
+      if(expired)voiceCue()
     }
-    const timeout=setTimeout(cancel,1400)
+    const timeout=setTimeout(()=>cancel(true),1400)
     stopWaiting=cancel
     synth.addEventListener('voiceschanged',ready)
   }catch{hush()}

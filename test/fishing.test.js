@@ -33,7 +33,7 @@ test('a miss spends one cast, closes that question and records a mistake without
 
 test('ten selections are shared by all pets, survive reloads and include both hits and misses',()=>{
   let s=newGame()
-  s.coins=45
+s.coins=150
   assert.ok(adopt(s,'cat'))
   for(let i=0;i<10;i++){
     assert.equal(fishingLeft(s),10-i)
@@ -41,14 +41,14 @@ test('ten selections are shared by all pets, survive reloads and include both hi
     const q=question(s)
     const hit=i%2===0
     const result=answerFishing(s,q,hit?q.answer:wrong(q))
-    assert.deepEqual(result,hit?{miss:false,coins:5,bonus:i===8,rewarded:true}:{miss:true})
+    assert.deepEqual(result,hit?{miss:false,coins:2,bonus:i===8,rewarded:true}:{miss:true})
     assert.equal(answerFishing(s,q,q.answer),null)
     s=reload(s)
   }
   assert.equal(s.total,10)
   assert.equal(s.first,5)
   assert.equal(s.xp,25)
-  assert.equal(s.coins,25)
+  assert.equal(s.coins,10)
   assert.equal(s.bag.fish,5)
   assert.equal(dailyStatus(s).used,5)
   assert.equal(fishingLeft(s),0)
@@ -56,7 +56,7 @@ test('ten selections are shared by all pets, survive reloads and include both hi
   for(const k of sixth.options)assert.equal(answerFishing(s,sixth,k),null)
   assert.equal(sixth.done,false)
   assert.deepEqual(s,before)
-  assert.equal(solve(s).coins,5)
+  assert.equal(solve(s).coins,2)
 })
 
 test('ordinary questions and crop quizzes never spend casts, paid catches share quiz bonuses and free catches still grant fish',()=>{
@@ -69,13 +69,13 @@ test('ordinary questions and crop quizzes never spend casts, paid catches share 
   assert.equal(answerFishing(s,crop,crop.answer),null)
   assert.ok(answerCrop(s,crop,crop.answer))
   assert.equal(fishingLeft(s),10)
-  assert.deepEqual(solve(s,answerFishing),{miss:false,rewarded:true,coins:10,bonus:true})
+  assert.deepEqual(solve(s,answerFishing),{miss:false,rewarded:true,coins:2,bonus:true})
   assert.equal(s.bag.yarn,2)
   assert.equal(dailyStatus(s).left,0)
   for(let i=0;i<4;i++){
     assert.deepEqual(solve(s,answerFishing),{miss:false,rewarded:false,coins:0,bonus:false})
   }
-  assert.equal(s.coins,50)
+  assert.equal(s.coins,10)
   assert.equal(s.bag.fish,5)
   assert.equal(s.bag.yarn,2)
   assert.equal(s.total,10)
@@ -88,7 +88,7 @@ test('ordinary questions and crop quizzes never spend casts, paid catches share 
 
 test('unselected, superseded, invalid and ruled-out options do not use the fishing allowance',()=>{
   const s=newGame()
-  s.coins=45
+  s.coins=150
   assert.ok(adopt(s,'cat'))
   const before=structuredClone(s)
   const old=question(s),q=question(s)
@@ -126,7 +126,7 @@ test('a new local date refreshes casts and rejects yesterday’s unselected ques
   assert.equal(answerFishing(s,late,late.answer),null)
   assert.equal(fishingLeft(s),10)
   assert.deepEqual(s.fishingDay,{date:'2028-2-29',count:0})
-  assert.equal(solve(s,answerFishing).coins,5)
+  assert.equal(solve(s,answerFishing).coins,2)
   assert.equal(s.bag.fish,11)
   assert.equal(s.daily.count,1)
   assert.deepEqual(reload(s),s)

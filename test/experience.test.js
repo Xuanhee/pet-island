@@ -52,7 +52,7 @@ test('the adoption page names each species, previews the pet and reads its price
 
 test('existing fox keeps its custom name, progress and clothes when birds join',()=>{
   const s=newGame()
-  s.coins=400
+  s.coins=1000
   adopt(s,'fox')
   s.bag.flower=1
   s.xp=29
@@ -60,11 +60,11 @@ test('existing fox keeps its custom name, progress and clothes when birds join',
   const old=structuredClone(s.friends.fox)
   assert.ok(adopt(s,'parrot'))
   assert.ok(adopt(s,'penguin'))
-  assert.equal(s.coins,140)
+  assert.equal(s.coins,550)
   const loaded=validate(JSON.parse(JSON.stringify(s)))
   assert.ok(adopt(loaded,'fox'))
   assert.deepEqual(loaded.friends.fox,old)
-  assert.equal(loaded.coins,140)
+  assert.equal(loaded.coins,550)
   assert.equal(loaded.xp,29)
   assert.equal(loaded.friends.parrot.fullness,80)
   assert.equal(loaded.friends.penguin.fullness,80)
@@ -114,8 +114,8 @@ for(const limit of [5,10,15])test('final reward and practice state are distinct 
     }
   }
   assert.equal(pond.bag.fish,2)
-  assert.equal(pond.coins,50)
-  assert.equal(s.coins,50)
+  assert.equal(pond.coins,2*limit)
+  assert.equal(s.coins,2*limit)
   for(const [page,sub] of [['shop','food'],['friends',''],['garden','']]){
     const {html}=makePanel(s,page,sub)
     assert.ok(!html.includes('赚金币')&&!html.includes('答题催熟'))
@@ -160,15 +160,15 @@ test('indoor cooking, storage and clothes have the correct actions and Mandarin 
   for(const clip of ['欢迎回家！点一点伙伴，和它一起玩吧！','这次没挖到，没关系！','找一找，哪个沙坑在冒小泡泡？点它，挖五到八下吧！','三个沙坑都挖完啦！送你一枚贝壳！'])checkSpeech(clip)
 })
 
-test('the sixth adopted friend can be called back by name',()=>{
+test('all six friends live at home so the panel offers no swap',()=>{
   const s=newGame()
   s.coins=1000
   for(const id of Object.keys(animals))adopt(s,id)
   const {read,html}=makePanel(s,'friends')
   checkSpeech(read)
-  assert.equal(html.match(/叫回家<\/span>/g)?.length,1)
+  assert.equal(html.match(/叫回家<\/span>/g),null)
   assert.ok(html.includes('choose:parrot'))
-  assert.ok(html.includes('叫啾啾回家'))
+  assert.ok(html.includes('choose:penguin'))
 })
 
 test('care tabs show mood and fullness while play starts directly on the pet',()=>{
@@ -231,8 +231,8 @@ test('daily overview and spoken rewards agree with amounts for each practice len
       checkSpeech(makePanel(s,'math','',q).read)
     }
     const info=makePanel(s,'rewards')
-    assert.equal(dailyStatus(s).total,100)
-    assert.ok(info.html.includes('100 / 150'))
+    assert.equal(dailyStatus(s).total,40+2*limit)
+    assert.ok(info.html.includes((40+2*limit)+' / 120'))
     checkSpeech(info.read)
   }
 })

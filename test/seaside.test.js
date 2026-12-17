@@ -164,14 +164,14 @@ test('invalid, finished and stuck boards never spend a free or a paid hint',()=>
   for (const bad of junk) unchanged(s,()=>poolHint(s,bad))
   assert.ok(dailyStatus(s).freeHint)
   assert.deepEqual(poolHint(s,board),{kind:'hint',pair:findPair(board),coins:0})
-  assert.equal(login(s),50)
+  assert.equal(login(s),40)
   assert.equal(dailyStatus(s).freeHint,false)
   for (const bad of junk) unchanged(s,()=>poolHint(s,bad,true))
 })
 
 test('the penguin gives one extra hint per board, separate from daily and paid hints',()=>{
   let s=newGame()
-  s.coins=140
+  s.coins=200
   const board=s.pool.board=createBoard(1,first)
   unchanged(s,()=>penguinHint(s,board))
   assert.ok(adopt(s,'penguin'))
@@ -197,7 +197,7 @@ test('the penguin gives one extra hint per board, separate from daily and paid h
 
 test('blocked, stale and locked boards cannot spend the penguin’s fullness',()=>{
   const s=newGame()
-  s.coins=90
+  s.coins=200
   assert.ok(adopt(s,'penguin'))
   for(const invalid of [null,{},blockedBoard(),finish(createBoard(1)),createBoard(2)]){
     unchanged(s,()=>penguinHint(s,invalid))
@@ -225,7 +225,8 @@ test('one free hint is shared across pets and stages, then each valid hint needs
   assert.ok(clearPool(s,finish(board)))
   s.pool.board=createBoard(2,last)
   s=reload(s)
-  assert.equal(login(s),50)
+  assert.equal(login(s),40)
+  s.coins=150
   assert.ok(adopt(s,'cat'))
   assert.equal(dailyStatus(s).freeHint,false)
   unchanged(s,()=>poolHint(s,s.pool.board),{kind:'poor'})
@@ -256,6 +257,7 @@ test('a pending paid hint is free across local midnight, without a second free u
   const s=newGame()
   const board=s.pool.board=createBoard(1,first)
   login(s)
+  s.coins=50
   assert.equal(poolHint(s,board).coins,0)
   unchanged(s,()=>poolHint(s,board),{kind:'confirm'})
   now+=1000
@@ -303,7 +305,7 @@ test('thirty first clears respect the XP cap while affection and yarn continue',
     const beforeYarn=s.bag.yarn, beforeLove=s.friends.dog.affection
     const yarn=(beforeLove%10)+3>=10
     const board=finish(s.pool.board)
-    assert.deepEqual(clearPool(s,board),{coins:level<=5?10:0,xp:level<=10?10:0,yarn})
+    assert.deepEqual(clearPool(s,board),{coins:level<=4?10:0,xp:level<=10?10:0,yarn})
     assert.equal(s.bag.yarn,beforeYarn+Number(yarn))
     assert.deepEqual(s.pool,{cleared:level,board:null})
     assert.equal(s.friends.dog.played,level)
@@ -312,7 +314,7 @@ test('thirty first clears respect the XP cap while affection and yarn continue',
     unchanged(s,()=>clearPool(s,board))
     s=reload(s)
   }
-  assert.equal(s.coins,50)
+  assert.equal(s.coins,40)
   assert.equal(s.bag.yarn,10)
   assert.equal(s.daily.count,0)
   unchanged(s,()=>clearPool(s,finish(createBoard(30))))
@@ -424,7 +426,7 @@ test('three distinct pits complete a round and grant a crafting shell even after
 
 test('only the active companion gets the seaside play credit',()=>{
   const s=newGame()
-  s.coins=45
+  s.coins=150
   const dog=structuredClone(s.friends.dog)
   assert.ok(adopt(s,'cat'))
   s.pool.board=createBoard(1,first)
@@ -458,7 +460,7 @@ test('seaside rewards stay separate from the arithmetic cap before and after it 
     }
     if(level===1){
       assert.equal(dailyStatus(s).left,1)
-      assert.deepEqual(solve(s),{coins:10,bonus:true,rewarded:true})
+      assert.deepEqual(solve(s),{coins:2,bonus:true,rewarded:true})
     }else{
       assert.equal(dailyStatus(s).left,0)
       assert.deepEqual(solve(s),{coins:0,bonus:false,rewarded:false})
@@ -466,14 +468,14 @@ test('seaside rewards stay separate from the arithmetic cap before and after it 
     assert.equal(s.plots[2].end,now+7200000)
     unchanged(s,()=>garden(s,2,'pick'),false)
   }
-  assert.equal(s.coins,90)
+  assert.equal(s.coins,50)
 })
 
-test('replays and completed digs share 50 coins, with a combined daily maximum of 150',t=>{
+test('replays and completed digs share the game allowance, with a combined daily maximum of 40',t=>{
   let now=new Date(2028,5,30,23,59,59).getTime()
   t.mock.method(Date,'now',()=>now)
   let s=newGame()
-  assert.equal(login(s),50)
+  assert.equal(login(s),40)
   for(let i=0;i<12;i++)solve(s)
   s.pool.board=createBoard(1,first)
   assert.equal(clearPool(s,finish(s.pool.board)).coins,10)
@@ -484,9 +486,9 @@ test('replays and completed digs share 50 coins, with a combined daily maximum o
   assert.equal(clearPool(s,finish(createBoard(1))).coins,10)
   digPit(s)
   digPit(s)
-  assert.equal(s.coins,140)
-  assert.equal(digPit(s).coins,10)
-  assert.equal(s.coins,150)
+  assert.equal(s.coins,100)
+  assert.equal(digPit(s).coins,0)
+  assert.equal(s.coins,100)
   const overCap=finish(createBoard(1))
   unchanged(s,()=>clearPool(s,overCap))
   assert.equal(s.xp,100)
@@ -494,17 +496,17 @@ test('replays and completed digs share 50 coins, with a combined daily maximum o
   assert.equal(digRound(s).coins,0)
   assert.equal(s.bag.clam,clams+3)
   assert.equal(s.xp,100)
-  assert.deepEqual(dailyStatus(s),{used:10,limit:10,left:0,maximum:50,login:50,math:50,games:50,total:150,freeHint:true})
-  assert.equal(s.coins,150)
+assert.deepEqual(dailyStatus(s),{used:10,limit:10,left:0,maximum:40,login:40,math:20,games:40,total:100,freeHint:true})
+  assert.equal(s.coins,100)
   s=reload(s)
   now+=1000
   unchanged(s,()=>clearPool(s,overCap))
   assert.deepEqual(clearPool(s,finish(createBoard(1))),{coins:10,xp:10,yarn:false})
-  assert.equal(s.coins,160)
-  assert.deepEqual(dailyStatus(s),{used:0,limit:10,left:10,maximum:50,login:0,math:0,games:10,total:10,freeHint:true})
-  assert.equal(login(s),50)
-  assert.equal(solve(s).coins,5)
-  assert.equal(s.coins,215)
+  assert.equal(s.coins,110)
+  assert.deepEqual(dailyStatus(s),{used:0,limit:10,left:10,maximum:40,login:0,math:0,games:10,total:10,freeHint:true})
+  assert.equal(login(s),40)
+  assert.equal(solve(s).coins,2)
+  assert.equal(s.coins,152)
   assert.deepEqual(reload(s),s)
 })
 
@@ -523,22 +525,22 @@ test('a replay still grants experience after the game coin limit and clips the f
   assert.deepEqual(reload(s),s)
 })
 
-test('paid hints do not reopen daily reward allowances after all 150 coins are collected',()=>{
+test('paid hints do not reopen daily reward allowances after the daily coins are collected',()=>{
   const s=newGame()
   login(s)
   for(let j=0;j<10;j++)solve(s)
   for(let j=0;j<5;j++)digRound(s)
   const board=s.pool.board=createBoard(1,first)
-  assert.equal(s.coins,150)
+  assert.equal(s.coins,100)
   assert.equal(poolHint(s,board).coins,0)
   const ledger=dailyStatus(s)
-  assert.equal(ledger.total,150)
+  assert.equal(ledger.total,100)
   assert.equal(poolHint(s,board,true).coins,50)
-  assert.equal(s.coins,100)
+  assert.equal(s.coins,50)
   assert.equal(login(s),0)
   assert.equal(solve(s).coins,0)
   assert.equal(clearPool(s,finish(board)).coins,0)
-  assert.equal(s.coins,100)
+  assert.equal(s.coins,50)
   assert.deepEqual(dailyStatus(reload(s)),ledger)
 })
 
