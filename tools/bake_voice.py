@@ -34,6 +34,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -146,9 +147,51 @@ def composed_lines() -> list[str]:
     return sorted(lines)
 
 
+def word_lines(lang: str = 'zh-CN') -> list[str]:
+    """The spoken form of every word the island can name.
+
+    Touch-to-hear is the most-used line in the game: a child taps a clam and
+    hears "一只蛤蜊". Those lines were never in the audit manifest, because the
+    manifest only tracks narration that reaches say(), while word cards go
+    through speakSeq(). The result was that the most frequent speech in the game
+    was the one thing still read by the device voice, which is exactly the
+    robotic tone a recording is meant to remove.
+
+    The lexicon is the single source of truth, so it is read through Node rather
+    than parsed here: the spoken form is not always the written one ("一条小鱼"
+    carries a measure word the spelling does not), and only the module knows how
+    to resolve that. Reading it through Node also means this list cannot drift
+    from what the game actually says.
+
+    Only Chinese is baked. English words need an English voice, and the English
+    word column ships as a reserved feature rather than a finished one, so
+    adding a second voice here would be a decision the island has not made yet.
+    """
+    script = (
+        'import("./src/lexicon.js").then(m=>{'
+        'const out=[];'
+        'for(const id of m.wordIds){const s=m.wordSay(id,' + json.dumps(lang) + ');if(s)out.push(s)}'
+        'process.stdout.write(JSON.stringify([...new Set(out)]))'
+        '})'
+    )
+    try:
+        result = subprocess.run(
+            ['node', '--input-type=module', '-e', script],
+            cwd=ROOT, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if result.returncode != 0:
+        print(f'  词卡读取失败：{result.stderr.strip()[:120]}', flush=True)
+        return []
+    try:
+        return [line for line in json.loads(result.stdout) if line.strip()]
+    except json.JSONDecodeError:
+        return []
+
+
 def wanted_lines() -> list[str]:
     seen, out = set(), []
-    for line in manifest_lines() + scanned_lines() + composed_lines():
+    for line in manifest_lines() + scanned_lines() + composed_lines() + word_lines():
         text = line.strip()
         if not text or text in seen or len(text) > 120:
             continue
