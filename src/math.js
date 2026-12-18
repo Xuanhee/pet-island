@@ -73,14 +73,37 @@ export function nextQuestion(level = '50', previous = null, rng = Math.random) {
   return {a, b, op, answer, options: choices(answer, limit, pick)}
 }
 
-function spoken(n) {
-  const digit = '零一二三四五六七八九'
-  if (n < 10) return digit[n]
+const zhDigit = '零一二三四五六七八九'
+function spokenZh(n) {
+  if (n < 10) return zhDigit[n]
   if (n === 100) return '一百'
   const tens = Math.floor(n / 10)
-  return (tens === 1 ? '' : digit[tens]) + '十' + (n % 10 ? digit[n % 10] : '')
+  return (tens === 1 ? '' : zhDigit[tens]) + '十' + (n % 10 ? zhDigit[n % 10] : '')
 }
 
-export function readQuestion({a, b, op}) {
-  return spoken(a) + (op === '+' ? '加上' : '减去') + spoken(b) + '，等于几？'
+// English counts in words up to one hundred, which is the widest level here.
+// "twenty-one" keeps the hyphen a reader pauses on, so a child hears two words
+// rather than a run-together number.
+const enOnes = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const enTens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
+function spokenEn(n) {
+  if (n < 20) return enOnes[n]
+  if (n === 100) return 'one hundred'
+  const tens = Math.floor(n / 10), rest = n % 10
+  return enTens[tens] + (rest ? '-' + enOnes[rest] : '')
+}
+
+export function spoken(n, lang = 'zh-CN') {
+  return lang === 'en' ? spokenEn(n) : spokenZh(n)
+}
+
+// The question is written in the language that will read it, never translated
+// word by word: English puts the operator between the numbers as a word and
+// asks "how much", Chinese asks "等于几".
+export function readQuestion({a, b, op}, lang = 'zh-CN') {
+  if (lang === 'en') {
+    return spokenEn(a) + (op === '+' ? ' plus ' : ' minus ') + spokenEn(b) + ', how much?'
+  }
+  return spokenZh(a) + (op === '+' ? '加上' : '减去') + spokenZh(b) + '，等于几？'
 }

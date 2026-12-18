@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {normalizeLocale,locale,clipChain,speechChain} from '../src/locale.js'
-import {clipKey,clipUrl,hasClips} from '../src/clips.js'
+import {clipKey,clipUrl,hasClips,cutLine} from '../src/clips.js'
 
 test('narration picks a language from the document and falls back to Chinese',()=>{
   assert.equal(normalizeLocale('zh-Hans'),'zh-CN')
@@ -30,4 +30,31 @@ test('a line without a recording resolves to nothing instead of a broken request
   assert.equal(hasClips(),false)
   assert.equal(clipUrl('要开始答题吗？'),null)
   assert.equal(clipUrl(''),null)
+})
+
+// A whole question is never recorded, because its numbers change every round.
+// Its pieces are, so the line is cut into recordings that spell it exactly.
+test('a runtime question is cut into the fewest recorded pieces',()=>{
+  const baked=new Set(['十二','七','加上','减去','，等于几？','零','一百','九十九','十','二'])
+  const has=text=>baked.has(text)
+  assert.deepEqual(cutLine('十二加上七，等于几？',has),['十二','加上','七','，等于几？'])
+  assert.deepEqual(cutLine('一百减去九十九，等于几？',has),['一百','减去','九十九','，等于几？'])
+})
+
+test('a whole recording is used as one piece instead of being cut',()=>{
+  const baked=new Set(['十二加上七，等于几？','十二','加上','七','，等于几？'])
+  assert.deepEqual(cutLine('十二加上七，等于几？',text=>baked.has(text)),['十二加上七，等于几？'])
+})
+
+// The cut must never take "十" out of "十二" when "二" has no recording: that
+// leaves a piece the game cannot say, and the sentence stops being sayable.
+test('a cut never leaves a piece that has no recording',()=>{
+  const baked=new Set(['十','，等于几？'])
+  assert.equal(cutLine('十二，等于几？',text=>baked.has(text)),null)
+  assert.deepEqual(cutLine('十，等于几？',text=>baked.has(text)),['十','，等于几？'])
+})
+
+test('a line with any unrecorded part falls back to one voice for the whole line',()=>{
+  assert.equal(cutLine('完全没录音的句子。',()=>false),null)
+  assert.equal(cutLine('',()=>true),null)
 })

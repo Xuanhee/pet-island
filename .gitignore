@@ -25,6 +25,8 @@ release/
 *.json
 !package.json
 !package-lock.json
+# The narration manifest is the input the voice baker reads, not local config.
+!tools/narration.manifest.json
 .DS_Store
 Thumbs.db
 .idea/

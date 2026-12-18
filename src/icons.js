@@ -149,8 +149,73 @@ const artwork = {
     r(12,39,76,54,13,'honey','94512a',4)+gleam('M22 53Q22 48 32 48H45',4)+dot(50,62,10,'855031')+line('M50 65V77','855031',10)
 }
 
+// Places that a child can tap on the island. Each one is drawn from the same
+// four primitives as everything else, so a new landmark never needs a new
+// drawing language: a tower is a stack of rects, a windmill is a rotating cross.
+artwork.lighthouse=r(26,44,48,45,7,'milk','a85f31',4)+
+  r(20,36,60,11,5,'red','8f3a24',3.5)+
+  line('M24 41H76','fff6d6',3)+
+  p('M28 36L72 36L64 23L36 23Z','red','8f3a24',3.5)+
+  r(30,10,40,14,6,'milk','a85f31',3)+r(35,13,30,8,4,'sunshine','e79a1e',2.5)+
+  line('M26 8L18 2M74 8L82 2','ffd34c',5)+
+  e(46,62,5,7,'ffdf73','c47a1a',2.5)+e(54,62,5,7,'ffdf73','c47a1a',2.5)+
+  r(24,84,52,9,5,'shell','a85f31',3)
+artwork.mill=p('M28 92V38H72V92Z','shell','a36634',4)+
+  p('M22 42L50 6L78 42Z','red','96401f',4)+
+  line('M50 44V90M50 52H72','d8a06a',3)+
+  r(42,62,17,30,6,'lagoon','92572b',3)+
+  Array.from({length:4},(_,i)=>rot(i*90,r(46,34,52,8,3,'milk','a85f31',3),50,40)).join('')+
+  dot(50,40,6,'honey','a85f31',3)
+artwork.harbor=line('M8 92H92','c9925a',7)+
+  r(6,60,26,9,3,'wood','8d502b',3)+r(34,60,40,9,3,'wood','8d502b',3)+
+  line('M12 60V44M12 44H4','9a4e34',4)+
+  line('M66 60V20','733624',5)+p('M67 20L92 26L67 36Z','red','98401d',3)+
+  e(18,80,5,5,'sky','1b92b0',2.5)+dot(18,80,2,'fffdf1')+
+  line('M14 88Q18 82 22 88M22 88Q26 82 30 88','73eeff',3)
+artwork.scarecrow=line('M50 92V26','9a4e34',6)+line('M14 44H86','9a4e34',6)+
+  p('M50 56C36 56 30 66 30 78Q30 92 50 92Q70 92 70 78C70 66 64 56 50 56Z','sky','2f6d9c',4)+
+  p('M50 52C40 52 36 58 36 64Q36 72 50 72Q64 72 64 64C64 58 60 52 50 52Z','shell','a36634',3.5)+
+  dot(44,60,2.6,'39302c')+dot(56,60,2.6,'39302c')+
+  line('M44 66Q50 70 56 66','a36634',2.5)+
+  p('M26 20L50 4L74 20L66 24L50 14L34 24Z','sunshine','c07a1c',3.5)+
+  line('M24 8L6 2M76 8L94 2','ffd34c',5)+
+  e(24,28,7,5,'sunshine','c07a1c',2.5)+e(76,28,7,5,'sunshine','c07a1c',2.5)
+artwork.tree=p('M26 92V56H74V92Z','wood','7d3f22',4)+
+  dot(50,40,40,'clover','2f7a3a',4)+dot(50,36,36,'lime','4f9b39',3)+
+  dot(24,24,12,'mint')+dot(64,20,10,'mint')+
+  line('M18 88H34M66 88H82','8d502b',3)+
+  dot(66,52,4,'red','b03a24',2)+dot(72,60,3.5,'red','b03a24',2)
+artwork.beach=p('M4 92Q4 62 50 62Q96 62 96 92Z','sunshine','c98b2c',4)+
+  line('M4 92Q4 66 50 66Q96 66 96 92','ffe9a6',4)+
+  line('M24 66V18','9a4e34',4)+
+  p('M24 18Q6 22 4 44Q24 46 24 18Z','red','a83d24',3)+
+  p('M24 18Q42 22 44 44Q24 46 24 18Z','milk','c99a4a',3)+
+  dot(70,74,4,'shell','c98b2c',2)+dot(84,80,3,'shell','c98b2c',2)
+artwork.wave=line('M6 62Q20 34 34 62Q48 90 62 62','2583b2',9)+
+  line('M6 62Q20 34 34 62Q48 90 62 62','73eeff',4)+
+  line('M6 80Q20 52 34 80Q48 92 62 80','1b92b0',7)+
+  line('M6 80Q20 52 34 80Q48 92 62 80','a7ffea',3)+
+  dot(48,26,4,'salt','1b92b0',2.5)+dot(66,18,3,'salt','1b92b0',2.5)
+artwork.library=p('M6 92V40H94V92Z','shell','a36634',4)+
+  p('M0 44L50 8L100 44Z','jade','147569',4)+
+  r(16,54,26,32,6,'milk','a36634',3)+r(20,58,18,24,4,'lagoon','92572b',2.5)+
+  line('M24 58V82M34 58V82','92572b',2.5)+
+  r(58,54,26,32,6,'milk','a36634',3)+r(62,58,18,24,4,'lagoon','92572b',2.5)+
+  line('M66 58V82M76 58V82','92572b',2.5)+
+  dot(50,34,7,'sunshine','c07a1c',3)+line('M50 27V41M43 34H57','92572b',3)
+
+// Words whose picture is another word's picture. A verb reads as the tool that
+// performs it, and a place reads as the building a child already knows, so the
+// island never grows a second drawing of the same idea.
+const PICTURE = {
+  cottage:'house', petstore:'paw', forest:'tree', woods:'tree', ocean:'wave',
+  dig:'shovel', fishAction:'fish', cook:'kitchen', harvest:'basket', feed:'apple',
+  play:'ball', pray:'fountain', beach:'beach', harbor:'harbor'
+}
+
 let counter = 0
 export function icon(name) {
+  if (Object.hasOwn(PICTURE, name)) name = PICTURE[name]
   if(name==='player')return avatarIcon()
   if (!Object.hasOwn(artwork, name)) name = 'paw'
   const prefix = 'paw' + (++counter) + '-'

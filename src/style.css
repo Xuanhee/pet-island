@@ -31,6 +31,8 @@ button>*{pointer-events:none}
 .circle .icon{width:69%;height:69%}
 .circle{display:inline-flex}
 .controls .icon{width:72%;height:72%}
+.wordbook-btn{position:relative}
+.word-count{position:absolute;top:-3px;right:-3px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:100px;background:#e2871f;color:#fff;font-size:12px;font-weight:900;box-shadow:0 2px #ad5d13}
 .profile,.wallet{border-radius:999px;position:relative}
 .profile{height:calc(var(--hud)*1.16);margin-left:calc(var(--hud)*.16);padding:0 calc(var(--hud)*.36) 0 calc(var(--hud)*1.34)}
 .avatar{width:calc(var(--hud)*1.41);height:calc(var(--hud)*1.41);display:grid;place-items:center;border-radius:50%;position:absolute;left:calc(var(--hud)*-.25);top:50%;transform:translateY(-50%);background:linear-gradient(#ffdf73,#ffb344);border:4px solid #fff9dd;box-shadow:0 3px 0 #deb36c,inset 0 3px 3px #ca792d66}
@@ -179,6 +181,9 @@ input{display:block;font:inherit;font-size:24px;color:var(--brown);background:#f
 .quiz .big{min-width:163px;height:62px}
 .options h3{margin:3px 0 12px;font-size:20px}
 .modes{grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+/* The study language sits on its own row: two choices plus a caption do not
+   fit the two-column grid the sound switches use. */
+.modes .mode-label{grid-column:1/-1;font-size:16px;color:#8a5227;font-weight:800}
 .mode,.toggle,.guide button{background:#fffef2;border:2px solid #f7df9f;box-shadow:0 3px #eed49b;padding:12px}
 .mode.chosen{border-color:#24bd97}
 .toggle{justify-content:space-between}
@@ -336,3 +341,20 @@ input{display:block;font:inherit;font-size:24px;color:var(--brown);background:#f
 .captain-offer .price{font-size:1em}
 .swimmer:not([style]){visibility:hidden}
 .training .skills+.details{margin-top:16px}
+/* The word book is a shelf of names, so it stays quiet: no numbers, no
+   progress bars, only the thing and the word the child just learned. */
+.wordbook-total{display:flex;align-items:baseline;justify-content:center;gap:5px;margin:4px 0 15px;color:#8a5227}
+.wordbook-total .icon{width:30px;height:30px}
+.wordbook-total b{font-size:31px;line-height:1;color:#e2871f}
+.wordbook-total span{font-size:17px}
+.word-grid{gap:11px}
+.word-card{padding:8px 4px 9px;cursor:pointer}
+.word-card .art{width:clamp(48px,7.4vmin,64px)}
+.word-card strong{font-size:16px}
+.word-card .under{min-height:27px;font-size:15px;padding:3px 9px;gap:3px;background:#e8f7d8;color:#3d6b23}
+.word-card .under .icon{width:19px;height:19px}
+.wordbook-empty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:26px 10px;color:#a97a4c}
+.wordbook-empty .icon{width:clamp(78px,13vmin,104px);height:clamp(78px,13vmin,104px);opacity:.72}
+.wordbook-empty b{font-size:21px;color:#8a5227}
+.wordbook-empty span{font-size:16px}
+@media(max-width:375px){.word-card strong{font-size:15px}.word-card .art{width:46px}}

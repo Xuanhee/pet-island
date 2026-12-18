@@ -30,9 +30,12 @@ import {titleScreen} from './title.js'
 import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} from './atlas.js'
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
-import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice,primeVoice} from './sound.js'
+import {play,say,speakSeq,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice,primeVoice} from './sound.js'
 import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds,drainFullness} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
+import {touchWord,sayWord,wordSegments,knows} from './touchWord.js'
+import {readBook,allWords} from './wordbook.js'
+import {setStudy} from './locale.js'
 
 const $=sel=>document.querySelector(sel)
 const game=$('#game'),dialog=$('#dialog'),bar=$('#hud'),action=$('#action'),land=$('#landmarks')
@@ -447,7 +450,19 @@ function onTap(act,e){
   if(page||world.playing||opening)return
   if(act==='girl'){world.celebrate();play('jump');say(dailyStatus(s).left?'你好呀！点宝箱，一起来赚金币吧。':'点地图，选择你想去的地方。');return}
   if(act==='walk'){going=false;toDoor='';play('tap');return}
+  // A landmark names itself the first time a child touches it and then stays
+  // quiet, so walking past the fountain never turns into a lesson. The check
+  // runs before the action so the tap still does what it did before.
+  if(LANDMARK_WORDS[act]&&touchWord(s,LANDMARK_WORDS[act],{firstOnly:true}))return
   run(act)
+}
+// Only the places that are a thing rather than a way in. A door, a gate or a
+// chest leads somewhere and already speaks its own line; naming it would double
+// up on the same tap.
+const LANDMARK_WORDS={
+  fountain:'fountain',girl:'',pool:'play',field:'garden',mermaid:'ocean',
+  mushrooms:'forest',lighthouse:'lighthouse',scarecrow:'scarecrow',
+  fishing:'fishAction',dig:'dig',math:'',map:'',gift:'',shop:'shop'
 }
 let playingWith='',toyRead='',sleeping=false,lastMood=''
 // Only time actually spent in front of the game counts as play. The clock is
@@ -996,9 +1011,11 @@ function run(value,confirmed=false){
       if(room==='home')show('cabinet')
       break
     case 'gem':
+      // A treasure in the cabinet is named the same way anything else is: the
+      // word in the study language, filed into the book on the first tap.
       if(page==='cabinet'&&Object.hasOwn(treasureValues,k)){
         if(s.bag[k])show('sell',k)
-        else say(names[k]+'。')
+        else touchWord(s,k)
       }
       break
     case 'sell':
@@ -1055,8 +1072,29 @@ function run(value,confirmed=false){
       world.celebrate();play('love');burst('heart',9)
       break
     case 'ingredient':
-      if(page==='basket'&&ingredients.includes(k)){play('bubble');say(names[k]+'。')}
+      if(page==='basket'&&ingredients.includes(k)){play('bubble');touchWord(s,k)}
       break
+    case 'word':
+      // Re-hearing a word from the book is the same act as tapping it on the
+      // island, minus the filing: the child is reviewing, not discovering.
+      if(page==='wordbook'&&knows(s,k)){play('bubble');sayWord(k)}
+      break
+    case 'sayAll':{
+      if(page!=='wordbook')break
+      const ids=allWords(readBook(s))
+      if(!ids.length)break
+      speakSeq(ids.flatMap(id=>wordSegments(id)))
+      break
+    }
+    case 'learn':{
+      // Switching the language of every future tap only takes effect on a
+      // reload: the panels and the word book were built with the old study
+      // language, and half a screen in each language reads as a bug. The
+      // choice is written first so the reload lands on it.
+      if(page!=='settings')break
+      setStudy(k);location.reload()
+      break
+    }
     case 'say':
       if(!s.sound){s.sound=true;configureAudio(s);commit()}
       say(read)

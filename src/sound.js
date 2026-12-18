@@ -1,6 +1,6 @@
 import {hasMusicScene,scoreStep} from './musicScore.js'
-import {speechChain} from './locale.js'
-import {clipUrl} from './clips.js'
+import {speechChain,chainOf,locale} from './locale.js'
+import {clipUrl,clipPieces,clipUrls} from './clips.js'
 let sound = true, music = false, unlocked = false
 let context, effectsBus, musicBus, musicTimer
 let musicScene='intro',trackBus=null
@@ -76,6 +76,11 @@ export function unlockAudio() {
       musicBus.connect(ctx.destination)
       context = ctx
       mix()
+      // The first tap is the earliest moment a recording can be fetched and
+      // decoded: the audio context now exists, and the child is already
+      // interacting. Warming here means the first prompt of the session is
+      // spoken in the child voice instead of the device reader.
+      warmClips(clipUrls())
     }
     if (context.state === 'suspended' || context.state === 'interrupted') {
       context.resume()?.catch(() => {})
@@ -305,7 +310,8 @@ export function hasLocalVoice(){
   }catch{return false}
 }
 
-// Questions already contain Mandarin number words, including the full equation.
+// Questions already contain the number words of their own language, including
+// the full equation, so a line is never assembled from digits here.
 export function lines(text){
   if(Array.isArray(text))return text.flatMap(lines)
   return typeof text==='string'&&text.trim()?[text.trim()]:[]
@@ -315,9 +321,14 @@ export function lines(text){
 // network. Mobile Safari never fills in localService, so only an explicit
 // false marks a network voice; treating a missing flag as remote silences
 // every phone.
-function localVoice(synth){
+//
+// The chain is the set of languages allowed to read this line. English is
+// never read by a Mandarin voice: a wrong-language voice is not a fallback,
+// it is a different sentence, so a missing English voice stays silent and
+// lets the cue tone report that new text appeared.
+function localVoice(synth,chain=speechChain){
   const voices=synth.getVoices().filter(v=>v.localService!==false)
-  for(const {lang,region} of speechChain){
+  for(const {lang,region} of chain){
     const matches=voices.filter(v=>lang.test(v.lang))
     if(matches.length)return matches.find(v=>v.localService===true&&region.test(v.lang))
       ||matches.find(v=>v.localService===true)||matches.find(v=>region.test(v.lang))||matches[0]
@@ -376,68 +387,237 @@ function voiceCue(){
 }
 
 // One decoded recording is kept so a repeated line starts without a fetch.
-// The first play of a clip falls through to the device reader while the audio
-// decodes in the background, so no tap is ever silent waiting on a download.
 const decoded=new Map()
-function playClip(url){
+// A sentence that only exists at runtime ("十二加上七，等于几？") is baked as
+// its pieces, because the whole line is assembled from number words. The queue
+// plays those pieces back to back with no gap, so a child hears one sentence
+// rather than four clips. Only a sentence whose every piece has a recording
+// takes this path; one missing piece falls back to the device reader, which
+// still says the whole thing correctly.
+// A decode that is already running for this url is not started twice: a line
+// repeated while its first play is still downloading would otherwise stack
+// identical requests.
+const decoding=new Map()
+function prefetchClip(url){
+  if(decoded.has(url)||decoding.has(url))return null
+  const job=globalThis.fetch?.(url).then(res=>res.ok?res.arrayBuffer():null).then(data=>
+    data?context?.decodeAudioData(data):null).then(audio=>{
+    if(audio)decoded.set(url,audio)
+    return audio||null
+  }).catch(()=>null).finally(()=>decoding.delete(url))
+  if(job)decoding.set(url,job)
+  return job
+}
+
+// The cache starts empty, so the first time any line is spoken the recording is
+// still downloading and the child hears the device reader instead: exactly the
+// robotic voice the recordings exist to replace. Warming the cache at the first
+// tap removes that window. It runs in the background, a few clips at a time, and
+// never blocks a tap.
+//
+// Order matters as much as the work itself. The first lines a session speaks are
+// short prompts, so they are fetched first; a clip the game is about to need
+// jumps the queue through warmClip().
+let warming=null
+const warmQueue=[]
+export function warmClips(urls){
+  for(const url of urls||[]){
+    if(!decoded.has(url)&&!decoding.has(url)&&!warmQueue.includes(url))warmQueue.push(url)
+  }
+  if(warming||!warmQueue.length)return
+  // Three at a time: a phone decodes on one thread, and a wider burst only makes
+  // the first needed clip wait behind clips nobody has asked for yet.
+  warming=(async()=>{
+    while(warmQueue.length){
+      const batch=warmQueue.splice(0,3)
+      await Promise.all(batch.map(prefetchClip))
+    }
+    warming=null
+  })()
+}
+
+function warmClip(url){
+  if(decoded.has(url)||decoding.has(url))return
+  // A needed clip goes to the front, so a tap during the warm-up is not queued
+  // behind the whole set.
+  warmQueue.unshift(url)
+  warmClips([])
+}
+
+// Playback is held for a moment rather than handed to the device reader: a line
+// whose recording is a few hundred milliseconds away should arrive in the child
+// voice slightly late, not immediately in the robotic one. The wait is bounded,
+// so a recording that never arrives still ends the line with a cue instead of
+// leaving the game silent and the narration queue stuck.
+const CLIP_WAIT=1400
+function playClips(urls,onDone,onFail){
   if(!context||context.state!=='running')return false
-  try{
-    const buffer=decoded.get(url)
-    if(buffer){
-      const source=context.createBufferSource()
-      source.buffer=buffer
-      source.connect(effectsBus)
-      const current={clip:source}
+  const start=()=>{
+    // Read the cache at the moment of playing, not when the line was asked
+    // for: a sentence that had to wait for its recordings must use the ones
+    // that arrived during the wait, and a decode that failed leaves a hole
+    // that must stop the line rather than start it half-silent.
+    const buffers=urls.map(url=>decoded.get(url))
+    if(buffers.some(buffer=>!buffer))return false
+    try{
+      const sources=buffers.map(buffer=>{
+        const source=context.createBufferSource()
+        source.buffer=buffer
+        source.connect(effectsBus)
+        return source
+      })
+      const current={clips:sources}
       narration=current
       mix()
-      source.onended=()=>{
+      let index=0
+      const next=()=>{
         if(narration!==current)return
-        narration=null
-        mix()
+        if(index>=sources.length){
+          narration=null
+          mix()
+          onDone?.()
+          return
+        }
+        const source=sources[index++]
+        source.onended=next
+        source.start()
       }
-      source.start()
+      next()
       return true
-    }
-    globalThis.fetch?.(url).then(res=>res.ok?res.arrayBuffer():null).then(data=>
-      data?context.decodeAudioData(data):null).then(audio=>{
-        if(audio)decoded.set(url,audio)
-      }).catch(()=>{})
-    return false
-  }catch{return false}
+    }catch{return false}
+  }
+  if(urls.every(url=>decoded.has(url)))return start()
+  // Every piece is loading or about to be: wait for them instead of speaking the
+  // line in the wrong voice. warmClip() puts them at the head of the queue, so a
+  // tap during the warm-up is served before clips nobody has asked for.
+  for(const url of urls)if(!decoded.has(url))warmClip(url)
+  const current={pending:true}
+  narration=current
+  mix()
+  let settled=false
+  const finish=played=>{
+    if(settled||narration!==current)return
+    settled=true
+    clearTimeout(current.timer)
+    narration=null
+    mix()
+    // A decode that failed or ran out of time hands the line back to the caller,
+    // which reads it with the device voice. Staying silent would be worse: the
+    // child tapped something and must hear an answer.
+    if(played&&start())return
+    if(onFail)onFail()
+    else{voiceCue();onDone?.()}
+  }
+  current.timer=setTimeout(()=>finish(false),CLIP_WAIT)
+  // All pieces, not just the first: a sentence started on a half-decoded set
+  // would stop after the piece that happened to be ready.
+  Promise.all(urls.map(url=>decoded.has(url)?null:prefetchClip(url)||decoding.get(url)))
+    .then(()=>finish(true))
+  return true
+}
+
+// A queue of short segments, each with its own language. It exists because a
+// tapped thing is named and then explained: "a clam." then "你找到了蛤蜊！".
+// Both must be heard, and the second is written in the island's language while
+// the first is written in the language being learned, so they cannot be joined
+// into one string and read by one voice.
+let sequence=null
+function finishSequence(){
+  const done=sequence
+  sequence=null
+  done?.onDone?.()
+}
+function nextInSequence(){
+  const seq=sequence
+  if(!seq)return
+  seq.index++
+  if(seq.index>=seq.items.length){finishSequence();return}
+  speakOne(seq.items[seq.index])
 }
 
 export function hush(){
   stopWaiting?.()
+  sequence=null
   if(!narration)return
   const old=narration
   narration=null
   clearTimeout(old.timer)
   try{old.synth?.cancel()}catch{}
-  try{old.clip?.stop()}catch{}
+  // A line being played is a chain of sources, one per recording, and only the
+  // one currently sounding is running. Stopping just the first would leave the
+  // rest of the sentence queued: the new prompt would then be drowned out by
+  // the tail of the old one.
+  try{for(const source of old.clips||[])source.stop()}catch{}
   mix()
 }
 
-export async function say(text){
-  if(!sound||hidden())return
-  const phrase=lines(text).join(' ')
-  if(!phrase)return
+// Speak several lines in order, each in its own language. Consecutive lines in
+// the same language are joined into one utterance, because a reader that is
+// stopped and restarted between two halves of a sentence stumbles; only a
+// change of language starts a new segment. A line with no recording and no
+// voice for its language is skipped rather than read by the wrong voice.
+export function speakSeq(segments,onDone){
+  const raw=(segments||[])
+    .map(seg=>typeof seg==='string'?{text:seg}:seg)
+    .filter(seg=>seg&&typeof seg.text==='string'&&seg.text.trim())
+  const items=[]
+  for(const seg of raw){
+    const text=seg.text.trim()
+    const last=items[items.length-1]
+    if(last&&last.lang===seg.lang)last.text+=' '+text
+    else items.push({text,lang:seg.lang})
+  }
+  if(!items.length)return false
+  if(!sound||hidden())return false
   if(!context||context.state!=='running')unlockAudio()
-  if(phrase==='海之歌'){play('seaSong');return}
   hush()
+  sequence={items,index:0,onDone}
+  speakOne(items[0])
+  return true
+}
+
+export async function say(text,lang){
+  return speakSeq(lines(text).map(t=>({text:t,lang})))
+}
+
+function speakOne(segment){
+  const phrase=segment.text
+  const lang=segment.lang
+  if(phrase==='海之歌'){play('seaSong');nextInSequence();return}
   // A recording always wins: it carries the island's language and needs no
   // speech engine. Devices without one still hear every line.
+  //
+  // A line built at runtime has no recording of its own, but its pieces do:
+  // "十二加上七，等于几？" is four clips played back to back, so the question is
+  // still read in the child voice instead of the tablet's robotic one.
+  //
+  // playClips() waits for a recording that is still decoding rather than falling
+  // through to the reader, and only gives up after CLIP_WAIT. When it gives up,
+  // the reader takes over: a late line in the child voice is worth a short wait,
+  // but a line that never arrives must still be spoken.
   try{
-    const url=clipUrl(phrase)
-    if(url&&playClip(url))return
-  }catch{hush()}
+    const pieces=clipPieces(phrase,lang)
+    if(pieces){
+      const urls=pieces.map(piece=>clipUrl(piece,lang))
+      // onFail returns the line to the reader below, so a recording that never
+      // arrives is still spoken rather than replaced by a cue tone.
+      if(playClips(urls,nextInSequence,()=>readAloud(phrase,lang)))return
+    }
+  }catch{}
 
-  // Never let the platform choose its default voice: it may be a network service.
-  // Some browsers publish the voice list asynchronously after the first tap.
+  readAloud(phrase,lang)
+}
+
+// The device reader, used only when no recording exists or its decode failed.
+// Never let the platform choose its default voice: it may be a network service.
+// Some browsers publish the voice list asynchronously after the first tap.
+function readAloud(phrase,lang){
+  const chain=lang?chainOf(lang).voices:speechChain
   try{
     const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance
-    if(!synth?.getVoices||!Utterance){voiceCue();return}
+    if(!synth?.getVoices||!Utterance){voiceCue();nextInSequence();return}
     function attempt(){
-      const voice=localVoice(synth)
+      const voice=localVoice(synth,chain)
       if(!voice)return false
       stopWaiting?.()
       const utterance=new Utterance(phrase)
@@ -455,6 +635,7 @@ export async function say(text){
         clearTimeout(current.timer)
         narration=null
         mix()
+        nextInSequence()
       }
       narration=current
       mix()
@@ -468,7 +649,7 @@ export async function say(text){
       return true
     }
     if(attempt())return
-    if(!synth.addEventListener){voiceCue();return}
+    if(!synth.addEventListener){voiceCue();nextInSequence();return}
     // Android and iOS both publish the voice list after the page loads, and the
     // event is unreliable on phones: one may never fire, another fires before
     // any voice is usable. So poll the list as well and keep trying for longer
@@ -483,7 +664,7 @@ export async function say(text){
       clearTimeout(timeout)
       clearInterval(poll)
       synth.removeEventListener('voiceschanged',ready)
-      if(expired)voiceCue()
+      if(expired){voiceCue();nextInSequence()}
     }
     let polls=0
     const poll=setInterval(()=>{

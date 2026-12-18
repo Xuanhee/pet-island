@@ -2,6 +2,7 @@ import {normalizeProfile} from './profile.js'
 import {nextQuestion} from './math.js'
 import {mushroomLevels} from './mushroom.js'
 import {validBoard,validLegacyBoard,linkLevels,isCleared,findPair} from './link.js'
+import {wordIds,hasWord} from './lexicon.js'
 
 // Keep the release slot stable across updates. Trial saves stay in their original slot.
 export const key='paw-island.community.v1'
@@ -168,6 +169,7 @@ export function newGame(){
     plots:[{kind:'carrot',end:1},{kind:'berry',end:1},null],
     bag:{corn:1,apple:1,yarn:1},cooking:null,
     total:0,first:0,harvests:0,rounds:0,today:'',taken:[],recent:[],chestQuestion:null,
+    book:{ids:[],first:{}},
     last:null
   }
 }
@@ -338,6 +340,23 @@ export function validate(state){
     !int(sand.needed,8)||sand.needed<5||!int(sand.taps,sand.needed-1))throw Error('沙滩进度不完整')
   // Imported progress never controls family settings or the local clock.
   state.profile=normalizeProfile(state.profile)
+  // The word book is a record of what a child has touched, so it is repaired
+  // rather than rejected: a save written before the book existed opens with an
+  // empty one, and an id that has since been renamed is dropped instead of
+  // blocking the whole island. Nothing here can grant coins or skip a level.
+  if(!Object.hasOwn(state,'book'))state.book={ids:[],first:{}}
+  const book=state.book
+  if(!book||Array.isArray(book)||typeof book!=='object')state.book={ids:[],first:{}}
+  else{
+    const ids=Array.isArray(book.ids)?book.ids.filter(id=>typeof id==='string'&&hasWord(id)):[]
+    book.ids=[...new Set(ids)]
+    const first={}
+    for(const id of book.ids){
+      const at=book.first?.[id]
+      first[id]=Number.isInteger(at)&&at>=0&&at<=Number.MAX_SAFE_INTEGER?at:0
+    }
+    book.first=first
+  }
   const fields=newGame()
   for(const k of Object.keys(state))if(!Object.hasOwn(fields,k))delete state[k]
   return state

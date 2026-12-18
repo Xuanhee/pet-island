@@ -3,6 +3,9 @@ import {islandTime} from './daylight.js'
 import {icon} from './icons.js'
 import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,dailyCaps,fishingLeft,fishingLimit,clamRounds} from './game.js'
 import {readQuestion} from './math.js'
+import {readBook,allWords,progress,label} from './wordbook.js'
+import {study, studyChoices} from './locale.js'
+import {wordMeaning} from './touchWord.js'
 
 export const i=icon
 export function button(act,content,cls='',label='',disabled=false){
@@ -78,7 +81,8 @@ export function hud(s){
   const r=playerRank(s)
   const profile=button('levels','<span class="avatar">'+i('player')+levelTag(r.level)+'</span><span class="identity"><b>'+nameOf(s)+'</b><span class="xp-track"><span style="width:'+r.progress*100+'%"></span></span></span>','profile',nameOf(s)+'，'+r.level+'级，查看经验和新地区')
   const wallet=button('math',i('coin')+'<b>'+s.coins+'</b><span>'+i('plus')+'</span>','wallet','金币 '+s.coins+'，去答题')
-  const controls=ib('audio',s.sound?'sound':'mute',s.sound?'静音':'打开声音')+ib('settings','settings','设置')
+  const count=bookCount(s)
+  const controls=button('wordbook',i('book')+(count?'<b class="word-count">'+count+'</b>':''),'circle wordbook-btn','我的单词本')+ib('audio',s.sound?'sound':'mute',s.sound?'静音':'打开声音')+ib('settings','settings','设置')
   const nav=[['home','回家'],['garden','菜园'],['math','答题'],['shop','商店'],['rewards','奖励'],['map','探险']]
   const bar=nav.map(([name,text])=>button(name,'<span>'+i(name==='home'?'house':name==='rewards'?'gift':name)+'</span><b>'+text+'</b>','dock-item dock-'+name,text)).join('')
   const p=pet(s)
@@ -89,6 +93,12 @@ export function hud(s){
 }
 
 export const cookingLine='锅里正在做饭，等一会儿就好啦！'
+// The badge on the word-book button: a child who has never tapped anything
+// should not see a zero, so an empty book stays quiet.
+function bookCount(s){
+  const n=progress(readBook(s)).known
+  return n>0?n:0
+}
 export function cookingBar(cook,now=Date.now()){
   const {id,start,end}=cook,amount=Math.max(0,Math.min(1,(now-start)/(end-start)))
   return '<div class="pot-progress">'+i(id)+'<div><div><b>'+names[id]+'</b><span data-pot-left>'+Math.ceil((1-amount)*(end-start)/1000)+' 秒</span></div>'+
@@ -352,13 +362,33 @@ export function makePanel(s,page,sub,q,which){
     const has=s.today===today()
     read=has?'明天还有礼物。':'给你准备了一份小礼物，打开看看吧。'
     body='<div class="portrait">'+i(has?'check':'gift')+'</div><div class="greeting">'+(has?'明天再来哟':'今天的礼物')+'</div>'+row(has?big('exit','check','好呀'):big('claim','gift','拆开','gold'))
+  }else if(page==='wordbook'){
+    // The word book is the visible half of touch-to-hear: every thing the child
+    // has named, in the order the lexicon groups them, with the count so far.
+    // Tapping a card says the word again rather than opening a lesson.
+    const book=readBook(s),found=allWords(book),total=progress(book)
+    title='我的单词本';emblem='book';cls='wordbook'
+    const empty=!found.length
+    read=empty?'点一点岛上的东西，听到的词就会收到这里来。':'你已经认识 '+total.known+' 个词啦。点一个，再听一遍。'
+    const cells=found.map(id=>{
+      const meaning=wordMeaning(id)
+      return card('word:'+id,id,label(id,study),meaning?i('speak')+meaning:'',  'word-card')
+    }).join('')
+    body=(empty?'<div class="wordbook-empty">'+i('book')+'<b>还没有单词</b><span>去岛上点一点吧</span></div>':
+      '<div class="wordbook-total">'+i('book')+'<b>'+total.known+'</b><span>/ '+total.total+'</span></div>'+
+      grid(cells,3,'word-grid'))+
+      row(big('exit','close','合上','small')+(found.length?big('sayAll','speak','全部听一遍','gold small'):''))
   }else if(page==='settings'){
     title='小岛设置';cls='options'
     const time=islandTime(Date.now(),s.morningAt)
     read='这里可以打开或关闭声音。题目难度和每日奖励由家长后台设置。'
     const toggle=(key,label,val)=>button(key,label+'<span class="switch '+(val?'on':'')+'"></span>','toggle')
+    // The study language is the one setting that changes what a tap sounds
+    // like, so it sits with the sound switches rather than in the parent panel.
+    const learn=studyChoices.map(c=>button('learn:'+c.id,c.label+(c.id===study?'<span class="switch on"></span>':'<span class="switch"></span>'),'toggle')).join('')
     body='<div class="island-manage">'+button('customize',i('player')+'我的形象')+button('parents',i('lock')+'家长后台')+'</div>'+
     '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录和小游戏各 '+day.maximum+' 金币，答题按每天 '+day.limit+' 题各 2 金币。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
+    '<div class="modes"><span class="mode-label">点东西时读</span>'+learn+'</div>'+
     '<p class="rules">朗读需要设备上有可用的中文语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
     '<div class="details">完成 <b>'+s.total+'</b> 题　·　一次答对 <b>'+s.first+'</b> 题　·　收菜 <b>'+s.harvests+'</b> 次</div>'+
     row(big('recent','star','练习记录','small')+big('guide','map','怎么玩','small gold'))+

@@ -23,6 +23,7 @@
 | 昵称与标题 | [profile.js](./src/profile.js)、[title.js](./src/title.js) |
 | 角色外观与模型 | [avatar.js](./src/avatar.js)、[avatarEditor.js](./src/avatarEditor.js)、[characters.js](./src/characters.js) |
 | 家长设置与每日计时 | [parents.js](./src/parents.js)、[playLimit.js](./src/playLimit.js) |
+| 语音朗读与童声录音 | [sound.js](./src/sound.js)、[clips.js](./src/clips.js)、[语音资源说明](./src/audio/README.md) |
 | 图标与应用清单 | [public 目录](./public/) |
 
 ## 本地开发与测试
@@ -35,6 +36,12 @@ npm test
 ```
 
 调试场景或界面时，可用 `npm run dev` 启动本地开发服务器。进度、家长设置和计时数据保存在浏览器本地。请使用测试数据，分享代码或反馈问题时请勿附带个人存档、密码或密钥。
+
+## 语音录音
+
+岛上的旁白是随包发布的童声录音（`src/audio/zh-CN/`，340 条，约 5 MB），运行时不联网、不调用任何语音接口。录音由 `tools/bake_voice.py` 离线生成，音色参数和重新烘焙的方法见 [语音资源说明](./src/audio/README.md)。
+
+句子在运行时也会拼：算术题的题干由数字词组合而成，`src/clips.js` 会把这类句子切成最少的几段已有录音再依次播放，所以孩子听到的始终是一个声音。
 
 ## 许可与再分发
 
