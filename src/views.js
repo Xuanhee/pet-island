@@ -4,8 +4,7 @@ import {icon} from './icons.js'
 import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,dailyCaps,fishingLeft,fishingLimit,clamRounds} from './game.js'
 import {readQuestion} from './math.js'
 import {readBook,allWords,progress,label} from './wordbook.js'
-import {study, studyChoices} from './locale.js'
-import {wordMeaning} from './touchWord.js'
+import {study, studyChoices, locale} from './locale.js'
 
 export const i=icon
 export function button(act,content,cls='',label='',disabled=false){
@@ -25,7 +24,7 @@ export const skillSpeech=[
   '小兔会浇水。它能给所有的种子一起浇水！',
   '小狐狸会帮忙收菜。请它帮忙，能多收一个果实。',
   '小鹦鹉会加时间。采蘑菇的时候，可以多玩五秒！',
-  '小企鹅会找朋友。每一盘消消乐，都能多提示一次！'
+  '小企鹅会找朋友。每一盘连连看，都能多提示一次！'
 ]
 const levelTag=n=>'<span class="rank-tag">'+i('star')+n+'级</span>'
 function experience(r,detail=false){
@@ -123,8 +122,8 @@ export function makePanel(s,page,sub,q,which){
       (!s.ownsShip?'<div class="details">我有 '+s.coins+' 枚金币'+(ready?'':' · 还差 '+(shipPrice-s.coins)+' 枚')+'</div>':'')+
       row(big('exit','back',start?'取消':'慢慢攒','small')+start)
   }else if(page==='poolAsk'){
-    title='泳池消消乐';emblem='duck';cls='narrow pool-invite'
-    read='要玩泳池消消乐吗？'
+    title='泳池连连看';emblem='duck';cls='narrow pool-invite'
+    read='要玩泳池连连看吗？'
     body='<div class="invite-art">'+i('duck')+i('bubbles')+i('duck')+'</div>'+
       '<div class="greeting">'+read+'</div>'+
       row(big('exit','back','先不玩','small')+big('playPool','check','玩','gold'))
@@ -315,8 +314,8 @@ export function makePanel(s,page,sub,q,which){
     body='<div class="cash-total">'+i('coin')+day.total+' / '+(caps.login+caps.math+caps.games)+'</div>'+
       progress.map(([ico,label,value,cap])=>
       '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*100/cap+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
-      '<p class="cash-note">宝箱和钓鱼共用额度，消消乐和挖蛤蜊每轮 10 枚。<br>祈福、卖宝藏的金币另算。</p>'+
-      row(big('math','math','答题',tone('math'))+big('fishing','fish','钓鱼',tone('math'))+big('go:pool','duck','消消乐',tone('games'))+
+      '<p class="cash-note">宝箱和钓鱼共用额度，连连看和挖蛤蜊每轮 10 枚。<br>祈福、卖宝藏的金币另算。</p>'+
+      row(big('math','math','答题',tone('math'))+big('fishing','fish','钓鱼',tone('math'))+big('go:pool','duck','连连看',tone('games'))+
         big('go:beach','shovel','挖蛤蜊',tone('games'))+
         big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small '+(s.blessing.date===today()?'spent':'gold')))
   }else if(page==='basket'){
@@ -370,10 +369,11 @@ export function makePanel(s,page,sub,q,which){
     title='我的单词本';emblem='book';cls='wordbook'
     const empty=!found.length
     read=empty?'点一点岛上的东西，听到的词就会收到这里来。':'你已经认识 '+total.known+' 个词啦。点一个，再听一遍。'
-    const cells=found.map(id=>{
-      const meaning=wordMeaning(id)
-      return card('word:'+id,id,label(id,study),meaning?i('speak')+meaning:'',  'word-card')
-    }).join('')
+    // The card says the same name the island says when the thing is tapped, and
+    // carries the study spelling as a small trailing badge. Putting the English
+    // on top and glossing it below inverted the design: the sound leads, the
+    // spelling follows, and the child reads the word they already know.
+    const cells=found.map(id=>card('word:'+id,id,label(id,locale),'','word-card',study===locale?'':label(id,study))).join('')
     body=(empty?'<div class="wordbook-empty">'+i('book')+'<b>还没有单词</b><span>去岛上点一点吧</span></div>':
       '<div class="wordbook-total">'+i('book')+'<b>'+total.known+'</b><span>/ '+total.total+'</span></div>'+
       grid(cells,3,'word-grid'))+
@@ -404,7 +404,7 @@ export function makePanel(s,page,sub,q,which){
   }else if(page==='guide'){
     title='怎么玩';emblem='map';back='settings'
     const tips=[['math','点宝箱答题，每天前 '+s.limit+' 题有奖'],['garden','浇水后 2 小时成熟，点一块地答题，答对提前 1 小时，每天 5 题'],['home','点小屋门回家，喂食、换装'],['home','点一下摸摸伙伴，连点两下挑玩具','ball'],['home','饱食低于 40 会饿，低于 10 留在家','satiety'],['home','心情 7 天慢慢降到 0。心情为 0 会在家休息。喂食或陪玩就能恢复','mood'],['home','夜里点床，睡一觉就天亮啦','moon'],['shop','点店门进店，找机器人买东西'],['go:woods','点森林里的绿门，去树屋图书馆'],['go:woods','摇一摇橙色树，每天能捡 3 根木头','wood'],['go:garden','菜园旁的大苹果，每天能摘 3 个'],['kitchen','收菜、挖海鲜，进小屋做饭']]
-    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 10 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下，每天 '+clamRounds+' 轮'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
+    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 10 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池连连看 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下，每天 '+clamRounds+' 轮'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'])
     read='点门才能进屋哦。点宝箱答题，点地图去探险吧！'
     body='<div class="guide">'+tips.map(([k,t,ico])=>'<div class="guide-tip">'+i(ico||({fishing:'fish','go:woods':'book','go:garden':'apple','go:pool':'duck','go:beach':'shovel','go:fountain':'fountain'}[k]||k))+'<span>'+t+'</span></div>').join('')+'</div>'
   }

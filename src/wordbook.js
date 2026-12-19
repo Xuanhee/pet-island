@@ -5,7 +5,7 @@
 //
 // It stores ids only, never text: the spelling of a word can be corrected or
 // translated later without touching a save file.
-import { wordIds, hasWord, wordText } from './lexicon.js'
+import { bookIds, inBook, hasWord, wordText } from './lexicon.js'
 
 // A save may carry a word book from an older build whose ids have since been
 // renamed. Unknown ids are dropped on read rather than kept as blanks.
@@ -46,13 +46,19 @@ export function recentWords(book, limit = 12) {
 
 // A stable order for the full list: the order the lexicon declares, which groups
 // catch beside catch and meal beside meal instead of scattering them by date.
+// Only words the island can actually file are listed, so the book never opens
+// on a card the child could not have found.
 export function allWords(book) {
   const known = new Set(book.ids)
-  return wordIds.filter(id => known.has(id))
+  return bookIds.filter(id => known.has(id))
 }
 
+// The count under the title. `total` is the number of words a child can reach
+// by tapping, not the size of the lexicon: a denominator that never fills is a
+// promise the island cannot keep, and it reads as a bug rather than a target.
 export function progress(book) {
-  return { known: book.ids.length, total: wordIds.length }
+  const known = book.ids.filter(inBook).length
+  return { known, total: bookIds.length }
 }
 
 // The label a button shows. Falls back to the id so a missing entry is visible

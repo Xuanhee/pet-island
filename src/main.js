@@ -3,6 +3,7 @@ import {setAvatar} from './avatar.js'
 import {openAvatarEditor} from './avatarEditor.js'
 import {createPlayLimit} from './playLimit.js'
 import {familyPanel} from './parents.js'
+import {createTuningSync, tuningFields} from './tuning.js'
 import './levels.css'
 import './friends.css'
 import './travel.css'
@@ -60,29 +61,28 @@ const family=familyPanel(playLimit,{read:tuning,write:applyTuning})
 function tuning(){
   return {level:s.level,rewards:s.limit,exp:s.xp,coins:s.coins,tickets:s.mushroom.tickets}
 }
-function applyTuning({level,rewards,exp,coins,tickets}){
+const tuningSync=createTuningSync()
+function applyTuning(values){
+  tuningSync.note(values)
   const now=tuning()
-  if(now.level===level&&now.rewards===rewards&&now.exp===exp&&now.coins===coins&&now.tickets===tickets)return
-  s.level=level
-  s.limit=rewards
-  s.xp=exp
-  s.xpDay.count=Math.min(s.xpDay.count,exp)
-  s.coins=coins
-  s.mushroom.tickets=tickets
+  if(tuningFields.every(name=>now[name]===values[name]))return
+  s.level=values.level
+  s.limit=values.rewards
+  s.xp=values.exp
+  s.xpDay.count=Math.min(s.xpDay.count,values.exp)
+  s.coins=values.coins
+  s.mushroom.tickets=values.tickets
   q=null
   notifyChanged('家长已调整游戏数据','check')
 }
 function pullTuning(state){
-  if(state.level===null)return false
-  const next={level:state.level,rewards:state.rewards,exp:state.exp,coins:state.coins,tickets:state.tickets}
-  const now=tuning()
-  if(Object.entries(next).every(([k,v])=>now[k]===v))return false
-  s.level=next.level
-  s.limit=next.rewards
-  s.xp=next.exp
-  s.xpDay.count=Math.min(s.xpDay.count,next.exp)
-  s.coins=next.coins
-  s.mushroom.tickets=next.tickets
+  const changed=tuningSync.pull(state)
+  if(!changed)return false
+  if(changed.level!==undefined)s.level=changed.level
+  if(changed.rewards!==undefined)s.limit=changed.rewards
+  if(changed.exp!==undefined){s.xp=changed.exp;s.xpDay.count=Math.min(s.xpDay.count,changed.exp)}
+  if(changed.coins!==undefined)s.coins=changed.coins
+  if(changed.tickets!==undefined)s.mushroom.tickets=changed.tickets
   q=null
   return true
 }

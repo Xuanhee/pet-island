@@ -143,7 +143,7 @@ export const skills={
   bunny:{icon:'water',title:'浇水',help:'一次给所有干地浇水'},
   fox:{icon:'garden',title:'丰收',help:'这块地多收 1 个'},
   parrot:{icon:'parrot',title:'加时',help:'采蘑菇多 5 秒，每局 1 次'},
-  penguin:{icon:'penguin',title:'找一对',help:'消消乐多 1 次提示，每关 1 次'}
+  penguin:{icon:'penguin',title:'找一对',help:'连连看多 1 次提示，每关 1 次'}
 }
 export function canSkill(s,id,now=Date.now()){
   return s.active===id&&Object.hasOwn(skills,id)&&s.friends[id]?.fullness>=skillCost&&moodValue(s.friends[id],now)>0

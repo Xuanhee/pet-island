@@ -82,7 +82,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
         '第 '+level+' 关'+(done?'，已通过':available?'':'，未解锁'),!available)
     }).join('')
     host.innerHTML='<div class="sea-curtain"><section class="sea-card stage-card" role="dialog" aria-label="泳池选关">'+
-      '<div class="sea-heading">'+i('duck')+'<b>泳池消消乐</b>'+i('star')+s.pool.cleared+' / '+lastLevel+ib('resume','close','返回本关','close')+
+      '<div class="sea-heading">'+i('duck')+'<b>泳池连连看</b>'+i('star')+s.pool.cleared+' / '+lastLevel+ib('resume','close','返回本关','close')+
       '</div><div class="sea-stages">'+levels+'</div></section></div>'
     say(speech.choosePool)
   }
@@ -100,7 +100,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     if(level>s.pool.cleared){s.pool.board=board;save()}
     const {cols,rows}=board
     host.innerHTML='<div class="sea-play">'+
-      '<div class="sea-heading sea-top">'+i('duck')+'<b>消消乐</b>'+
+      '<div class="sea-heading sea-top">'+i('duck')+'<b>连连看</b>'+
       button('stages',i('stages')+'第 '+level+' 关','stage-open','选关，第 '+level+' 关')+
       '<div class="sea-count">'+i('star')+'<b id="pair-score">'+score()+'</b></div>'+controls()+'</div>'+
       '<div class="link-grid" style="--cols:'+cols+';--rows:'+rows+'">'+

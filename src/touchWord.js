@@ -11,7 +11,7 @@
 //   what to draw  the trailing chip that shows the English spelling, which is
 //                 the only written English in the game and is deliberately
 //                 small: the sound leads, the spelling follows.
-import { wordSay, wordText, hasWord } from './lexicon.js'
+import { wordSay, hasWord } from './lexicon.js'
 import { phrase } from './phrases.js'
 import { fileWord, knowsWord, readBook } from './wordbook.js'
 import { locale, study } from './locale.js'
@@ -78,20 +78,6 @@ export function sayWord(id) {
 
 export function knows(state, id) {
   return knowsWord(readBook(state), id)
-}
-
-// The gloss under a word-book card. The card's title is already the study
-// spelling, so this is the island's own name for the same thing: a child who
-// reads "clam" also sees 蛤蜊 and knows what was filed. When the two languages
-// match there is nothing to gloss, so the card stays one line.
-//
-// The languages are parameters so a caller (or a test) can ask about a pair
-// other than the one this session happens to be running in.
-export function wordMeaning(id, studyLang = study, ownLang = locale) {
-  const own = wordText(id, ownLang)
-  const shown = wordText(id, studyLang)
-  if (!own || own === shown) return ''
-  return own
 }
 
 // Counting a pile, which is where the two languages part company. The frame

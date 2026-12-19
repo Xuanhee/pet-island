@@ -1,10 +1,10 @@
 {
- "generated": "2026-12-18T01:08:13.772Z",
+ "generated": "2026-12-19T11:50:52.574Z",
  "totals": {
   "staticLines": 80,
-  "fragments": 17,
+  "fragments": 19,
   "templatedSites": 0,
-  "characters": 1210
+  "characters": 1213
  },
  "math": {
   "zh-CN": {
@@ -53,18 +53,18 @@
   },
   "flow-zh": {
    "clips": 80,
-   "seconds": 252.6,
-   "kb": 987
+   "seconds": 253.2,
+   "kb": 989
   },
   "frag-zh": {
-   "clips": 17,
-   "seconds": 22,
-   "kb": 86
+   "clips": 19,
+   "seconds": 25.9,
+   "kb": 101
   },
   "all-zh": {
-   "clips": 97,
-   "seconds": 274.6,
-   "kb": 1073
+   "clips": 99,
+   "seconds": 279.1,
+   "kb": 1090
   }
  },
  "fragments": [
@@ -84,21 +84,23 @@
   "要花",
   "个金币，买",
   "吗？",
+  "你已经认识",
+  "个词啦。点一个，再听一遍。",
   "找一找，哪条小鱼是答案？"
  ],
  "templated": [
   {
-   "where": "main.js:321",
+   "where": "main.js:343",
    "kind": "say",
    "fragment": "，欢迎来我的树屋图书馆！"
   },
   {
-   "where": "main.js:627",
+   "where": "main.js:661",
    "kind": "say",
    "fragment": "海之歌"
   },
   {
-   "where": "main.js:1129",
+   "where": "main.js:1193",
    "kind": "say",
    "fragment": "你好呀，"
   },
@@ -108,67 +110,77 @@
    "fragment": "采蘑菇"
   },
   {
-   "where": "views.js:144",
+   "where": "views.js:154",
    "kind": "read",
    "fragment": "答对啦！得到"
   },
   {
-   "where": "views.js:144",
+   "where": "views.js:154",
    "kind": "read",
    "fragment": "个金币。"
   },
   {
-   "where": "views.js:176",
+   "where": "views.js:186",
    "kind": "read",
    "fragment": "最爱吃"
   },
   {
-   "where": "views.js:176",
+   "where": "views.js:186",
    "kind": "read",
    "fragment": "。点食物，喂给它吧。"
   },
   {
-   "where": "views.js:187",
+   "where": "views.js:197",
    "kind": "read",
    "fragment": "喂伙伴，做算术，玩游戏，都能让"
   },
   {
-   "where": "views.js:187",
+   "where": "views.js:197",
    "kind": "read",
    "fragment": "升级！"
   },
   {
-   "where": "views.js:219",
+   "where": "views.js:229",
    "kind": "read",
    "fragment": "我是"
   },
   {
-   "where": "views.js:219",
+   "where": "views.js:229",
    "kind": "read",
    "fragment": "！花"
   },
   {
-   "where": "views.js:219",
+   "where": "views.js:229",
    "kind": "read",
    "fragment": "个金币，带我回家吗？"
   },
   {
-   "where": "views.js:258",
+   "where": "views.js:268",
    "kind": "read",
    "fragment": "要花"
   },
   {
-   "where": "views.js:258",
+   "where": "views.js:268",
    "kind": "read",
    "fragment": "个金币，买"
   },
   {
-   "where": "views.js:258",
+   "where": "views.js:268",
    "kind": "read",
    "fragment": "吗？"
   },
   {
-   "where": "views.js:394",
+   "where": "views.js:372",
+   "kind": "read",
+   "fragment": "你已经认识"
+  },
+  {
+   "where": "views.js:372",
+   "kind": "read",
+   "fragment": "个词啦。点一个，再听一遍。"
+  },
+  {
+   "where": "views.js:424",
    "kind": "read",
    "fragment": "找一找，哪条小鱼是答案？"
   }
@@ -179,7 +191,6 @@
   "三十关全都通过啦！你真厉害！",
   "今天的免费提示用过啦。要花五十个金币，请伙伴帮忙吗？",
   "今天的免费提示用过啦。还需要五十个金币哦。",
-  "今天的挖蛤蜊次数用完啦，明天再来吧！",
   "伙伴饿啦，回家喂点好吃的吧！",
   "你好呀！点宝箱，一起来赚金币吧。",
   "你想叫它什么名字呢？",
@@ -217,6 +228,7 @@
   "没关系，点点水果，数一数。",
   "海盗船是你的啦！带上伙伴，出海兜兜风吧！",
   "点一下伙伴，它会帮你给所有种子浇水哦。",
+  "点一点岛上的东西，听到的词就会收到这里来。",
   "点一点星光蝶！",
   "点两个一样的图案，把它们连起来吧！",
   "点喜欢的伙伴，带它回家吧。",
@@ -236,7 +248,7 @@
   "继续挖这个沙坑吧！",
   "胡萝卜，草莓，玉米，你想种哪一个？",
   "要换成金币吗？",
-  "要玩泳池消消乐吗？",
+  "要玩泳池连连看吗？",
   "要用十万枚金币，买下这艘海盗船吗？",
   "试试不同的衣服吧。喜欢的衣服，可以去商店买。",
   "试试发光的地方吧！",

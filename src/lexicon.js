@@ -26,12 +26,12 @@ const en = (text, say, kind) => (kind ? { text, say: say || text, kind } : { tex
 // ---------------------------------------------------------------------------
 const ENTRIES = {
   // Shore catch
-  clam: { zh: zh('蛤蜊', '一只蛤蜊'), en: en('clam', 'a clam', KIND.count), emoji: 'shell' },
-  crab: { zh: zh('小螃蟹', '一只小螃蟹'), en: en('crab', 'a crab', KIND.count) },
-  moonShell: { zh: zh('月亮贝', '一枚月亮贝'), en: en('moonshell', 'a moonshell', KIND.count) },
-  razor: { zh: zh('蛏子', '一个蛏子'), en: en('razor clam', 'a razor clam', KIND.count) },
-  kingRazor: { zh: zh('蛏王', '一个蛏王'), en: en('king razor', 'a king razor clam', KIND.count) },
-  octopus: { zh: zh('小章鱼', '一只小章鱼'), en: en('octopus', 'an octopus', KIND.creature) },
+  clam: { zh: zh('蛤蜊', '一只蛤蜊'), en: en('clam', 'a clam', KIND.count), emoji: 'shell', book: true },
+  crab: { zh: zh('小螃蟹', '一只小螃蟹'), en: en('crab', 'a crab', KIND.count), book: true },
+  moonShell: { zh: zh('月亮贝', '一枚月亮贝'), en: en('moonshell', 'a moonshell', KIND.count), book: true },
+  razor: { zh: zh('蛏子', '一个蛏子'), en: en('razor clam', 'a razor clam', KIND.count), book: true },
+  kingRazor: { zh: zh('蛏王', '一个蛏王'), en: en('king razor', 'a king razor clam', KIND.count), book: true },
+  octopus: { zh: zh('小章鱼', '一只小章鱼'), en: en('octopus', 'an octopus', KIND.creature), book: true },
 
   // Crops and snacks
   carrot: { zh: zh('胡萝卜', '一根胡萝卜'), en: en('carrot', 'a carrot', KIND.count) },
@@ -57,13 +57,13 @@ const ENTRIES = {
   bento: { zh: zh('章鱼便当', '一份章鱼便当'), en: en('bento', 'a bento box', KIND.count) },
 
   // Treasure
-  silver: { zh: zh('白银', '一块白银'), en: en('silver', 'some silver', KIND.mass) },
-  gold: { zh: zh('黄金', '一块黄金'), en: en('gold', 'some gold', KIND.mass) },
-  amethyst: { zh: zh('紫水晶', '一颗紫水晶'), en: en('amethyst', 'an amethyst', KIND.count) },
-  emerald: { zh: zh('绿宝石', '一颗绿宝石'), en: en('emerald', 'an emerald', KIND.count) },
-  ruby: { zh: zh('红宝石', '一颗红宝石'), en: en('ruby', 'a ruby', KIND.count) },
-  catseye: { zh: zh('猫眼石', '一颗猫眼石'), en: en("cat's eye", "a cat's eye stone", KIND.count) },
-  diamond: { zh: zh('钻石', '一颗钻石'), en: en('diamond', 'a diamond', KIND.count) },
+  silver: { zh: zh('白银', '一块白银'), en: en('silver', 'some silver', KIND.mass), book: true },
+  gold: { zh: zh('黄金', '一块黄金'), en: en('gold', 'some gold', KIND.mass), book: true },
+  amethyst: { zh: zh('紫水晶', '一颗紫水晶'), en: en('amethyst', 'an amethyst', KIND.count), book: true },
+  emerald: { zh: zh('绿宝石', '一颗绿宝石'), en: en('emerald', 'an emerald', KIND.count), book: true },
+  ruby: { zh: zh('红宝石', '一颗红宝石'), en: en('ruby', 'a ruby', KIND.count), book: true },
+  catseye: { zh: zh('猫眼石', '一颗猫眼石'), en: en("cat's eye", "a cat's eye stone", KIND.count), book: true },
+  diamond: { zh: zh('钻石', '一颗钻石'), en: en('diamond', 'a diamond', KIND.count), book: true },
 
   // Wearables and toys
   ball: { zh: zh('皮球', '一个皮球'), en: en('ball', 'a ball', KIND.count) },
@@ -86,30 +86,30 @@ const ENTRIES = {
 
   // Buildings and places
   cottage: { zh: zh('小木屋', '我的小木屋'), en: en('cottage', 'the cottage', KIND.place) },
-  shop: { zh: zh('杂货店', '岛上的杂货店'), en: en('shop', 'the shop', KIND.place) },
-  lighthouse: { zh: zh('灯塔', '海边的灯塔'), en: en('lighthouse', 'the lighthouse', KIND.place) },
+  shop: { zh: zh('杂货店', '岛上的杂货店'), en: en('shop', 'the shop', KIND.place), book: true },
+  lighthouse: { zh: zh('灯塔', '海边的灯塔'), en: en('lighthouse', 'the lighthouse', KIND.place), book: true },
   mill: { zh: zh('风车', '农场的风车'), en: en('windmill', 'the windmill', KIND.place) },
   harbor: { zh: zh('码头', '小岛的码头'), en: en('harbor', 'the harbor', KIND.place) },
-  fountain: { zh: zh('喷泉', '岛心的喷泉'), en: en('fountain', 'the fountain', KIND.place) },
-  garden: { zh: zh('菜园', '我的菜园'), en: en('garden', 'the garden', KIND.place) },
+  fountain: { zh: zh('喷泉', '岛心的喷泉'), en: en('fountain', 'the fountain', KIND.place), book: true },
+  garden: { zh: zh('菜园', '我的菜园'), en: en('garden', 'the garden', KIND.place), book: true },
   kitchen: { zh: zh('厨房', '小厨房'), en: en('kitchen', 'the kitchen', KIND.place) },
   library: { zh: zh('图书馆', '树屋图书馆'), en: en('library', 'the library', KIND.place) },
   petstore: { zh: zh('宠物商店', '宠物商店'), en: en('pet shop', 'the pet shop', KIND.place) },
   beach: { zh: zh('沙滩', '暖暖的沙滩'), en: en('beach', 'the beach', KIND.place) },
-  forest: { zh: zh('森林', '安静的森林'), en: en('forest', 'the forest', KIND.place) },
-  ocean: { zh: zh('海底世界', '蓝蓝的海底世界'), en: en('sea', 'the sea', KIND.place) },
+  forest: { zh: zh('森林', '安静的森林'), en: en('forest', 'the forest', KIND.place), book: true },
+  ocean: { zh: zh('海底世界', '蓝蓝的海底世界'), en: en('sea', 'the sea', KIND.place), book: true },
   woods: { zh: zh('树林', '后面的树林'), en: en('woods', 'the woods', KIND.place) },
-  scarecrow: { zh: zh('稻草人', '田里的稻草人'), en: en('scarecrow', 'the scarecrow', KIND.count) },
+  scarecrow: { zh: zh('稻草人', '田里的稻草人'), en: en('scarecrow', 'the scarecrow', KIND.count), book: true },
   ship: { zh: zh('海盗船', '我的海盗船'), en: en('pirate ship', 'the pirate ship', KIND.place) },
 
   // Actions, so a tap on a tool can speak the verb rather than the noun.
   water: { zh: zh('浇水', '浇水'), en: en('water', 'water the plants', KIND.action) },
-  dig: { zh: zh('挖沙', '挖一挖沙子'), en: en('dig', 'dig the sand', KIND.action) },
-  fishAction: { zh: zh('钓鱼', '钓鱼'), en: en('fish', 'go fishing', KIND.action) },
+  dig: { zh: zh('挖沙', '挖一挖沙子'), en: en('dig', 'dig the sand', KIND.action), book: true },
+  fishAction: { zh: zh('钓鱼', '钓鱼'), en: en('fish', 'go fishing', KIND.action), book: true },
   cook: { zh: zh('做饭', '做饭'), en: en('cook', 'cook something', KIND.action) },
   harvest: { zh: zh('收获', '收菜'), en: en('harvest', 'harvest the crops', KIND.action) },
   feed: { zh: zh('喂食', '喂伙伴吃东西'), en: en('feed', 'feed your friend', KIND.action) },
-  play: { zh: zh('玩耍', '一起玩'), en: en('play', 'play together', KIND.action) },
+  play: { zh: zh('玩耍', '一起玩'), en: en('play', 'play together', KIND.action), book: true },
   pray: { zh: zh('祈福', '在喷泉祈福'), en: en('pray', 'pray at the fountain', KIND.action) }
 }
 
@@ -150,6 +150,17 @@ export function wordKind(id, lang) {
 export function hasWord(id) {
   return Object.hasOwn(ENTRIES, id)
 }
+
+// Whether touching this thing files it into the word book. The book can only
+// ever hold what a child can actually reach on the island, so the count it
+// shows must be taken from this list rather than from every entry: the lexicon
+// also names dishes, buildings and lines that are spoken but never tapped, and
+// counting those would promise a total nobody can finish.
+export function inBook(id) {
+  return ENTRIES[id]?.book === true
+}
+
+export const bookIds = wordIds.filter(inBook)
 
 // The English article for a word, so callers never write "a apple".
 export function article(id, lang) {

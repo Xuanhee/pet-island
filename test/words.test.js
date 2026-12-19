@@ -1,9 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {wordIds, wordSay, wordText, hasWord, article} from '../src/lexicon.js'
+import {wordIds, wordSay, wordText, hasWord, article, inBook} from '../src/lexicon.js'
 import {phrase, pluralize} from '../src/phrases.js'
 import {readBook, fileWord, knowsWord, allWords, progress} from '../src/wordbook.js'
-import {wordMeaning} from '../src/touchWord.js'
 import {newGame, validate} from '../src/game.js'
 
 test('every word carries both languages, because a tap reads both', () => {
@@ -87,7 +86,7 @@ test('the book is read in lexicon order, not tap order', () => {
   const ordered = allWords(book)
   assert.deepEqual(ordered, wordIds.filter(id => id === 'clam' || id === 'crab'))
   assert.equal(ordered[0], 'clam')
-  assert.deepEqual(progress(book), {known: 2, total: wordIds.length})
+  assert.equal(progress(book).known, 2)
 })
 
 test('a save without a book loads, and a damaged book is repaired', () => {
@@ -112,13 +111,32 @@ test('reading a book is safe before anything has been filed', () => {
   assert.deepEqual(readBook({}), {ids: [], first: {}})
   assert.deepEqual(readBook({book: {ids: ['dragon'], first: {}}}), {ids: [], first: {}})
 })
-test('a word card shows the study spelling above the island meaning', () => {
-  // The book is read in the island's language by default, so there is nothing
-  // to gloss and the card stays a single line.
-  assert.equal(wordMeaning('clam', 'zh-CN', 'zh-CN'), '')
-  // An English study mode files "clam" and glosses it with 蛤蜊, which is the
-  // whole point of a bilingual book: the child sees both halves of the word.
-  assert.equal(wordMeaning('clam', 'en', 'zh-CN'), '蛤蜊')
-  // An unknown word has nothing to say in either column.
-  assert.equal(wordMeaning('dragon', 'en', 'zh-CN'), '')
+test('the book counts only the words a child can reach', () => {
+  // The lexicon also names dishes, buildings and actions that are spoken in a
+  // sentence but never tapped, so its size is not the size of the book. A
+  // denominator taken from every entry would promise a total nobody can fill.
+  const book = {ids: [], first: {}}
+  const empty = progress(book)
+  assert.ok(empty.total > 0)
+  assert.ok(empty.total < wordIds.length)
+  // Everything counted must be a word that touching actually files.
+  const reachable = wordIds.filter(id => inBook(id))
+  assert.equal(empty.total, reachable.length)
+  // A word outside the book is not listed and does not count as known, even if
+  // an older save carries it, so the two numbers always agree with the cards.
+  const withStray = {ids: ['clam', 'carrot'], first: {}}
+  assert.equal(progress(withStray).known, 1)
+  assert.deepEqual(allWords(withStray), ['clam'])
+})
+
+test('every word the island files is marked in the lexicon', () => {
+  // The mark is what keeps the count honest, so a word that a scene taps must
+  // carry it, and the ones that are only spoken must not.
+  for (const id of ['clam', 'crab', 'octopus', 'gold', 'fountain', 'garden', 'shop', 'play']) {
+    assert.equal(inBook(id), true, id + ' is tapped, so it belongs in the book')
+  }
+  for (const id of ['soup', 'cottage', 'cook', 'dog']) {
+    assert.equal(inBook(id), false, id + ' is never tapped, so it must not be counted')
+  }
+  assert.equal(inBook('dragon'), false)
 })

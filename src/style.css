@@ -379,8 +379,12 @@ input{display:block;font:inherit;font-size:24px;color:var(--brown);background:#f
 .word-card strong{font-size:16px}
 .word-card .under{min-height:27px;font-size:15px;padding:3px 9px;gap:3px;background:#e8f7d8;color:#3d6b23}
 .word-card .under .icon{width:19px;height:19px}
+/* The study spelling sits under the name as a small tag rather than in the
+   round badge used for counts: it is a word, not a number, and the design asks
+   for it to trail the sound at a deliberately smaller size. */
+.word-card .badge{position:static;display:block;background:#fff2d0;border-radius:100px;color:#9a6326;font-size:12px;font-weight:800;line-height:1.5;min-width:0;height:auto;padding:1px 8px;margin-top:1px;letter-spacing:.02em}
 .wordbook-empty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:26px 10px;color:#a97a4c}
 .wordbook-empty .icon{width:clamp(78px,13vmin,104px);height:clamp(78px,13vmin,104px);opacity:.72}
 .wordbook-empty b{font-size:21px;color:#8a5227}
 .wordbook-empty span{font-size:16px}
-@media(max-width:375px){.word-card strong{font-size:15px}.word-card .art{width:46px}}
+@media(max-width:375px){.word-card strong{font-size:15px}.word-card .art{width:46px}.word-card .badge{font-size:11px;padding:1px 6px}}
