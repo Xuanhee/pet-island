@@ -22,10 +22,21 @@ button>*{pointer-events:none}
 #splash img{width:80px;animation:bob 1s ease-in-out infinite alternate;filter:drop-shadow(0 6px 0 #36797733)}
 #splash b{font-size:34px;color:white;text-shadow:0 3px #338c8099}
 #splash span{font-size:16px}
-.status,.controls,nav,#landmarks,#action{position:absolute;z-index:2}
 .status,.controls,nav{display:flex;align-items:center}
-.status{left:var(--left);top:var(--top);gap:calc(var(--hud)*.33)}
-.controls{right:max(var(--left),env(safe-area-inset-right));top:calc(var(--top) + .14 * var(--hud));gap:calc(var(--hud)*.26)}
+nav,#landmarks,#action{position:absolute;z-index:2}
+/* #hud is a pass-through wrapper: it holds the top bar and the dock, and the
+   dock still has to be positioned against the screen, not against the bar. */
+#hud{display:contents}
+/* The top bar is one row, not two boxes pinned to opposite edges. Pinning let
+   the coin purse and the word-book button grow into each other on a narrow
+   phone, and neither box could see the other's width, so the collision only
+   showed up as a book icon sitting on top of the coins. As flex siblings they
+   share the row instead: whatever has to give gives in the middle.
+   The bar itself does not take taps; only the buttons in it do. */
+.topbar{position:absolute;left:var(--left);right:max(var(--left),env(safe-area-inset-right));top:var(--top);z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:calc(var(--hud)*.3);pointer-events:none;flex-wrap:wrap;row-gap:8px}
+.topbar button{pointer-events:auto}
+.status{gap:calc(var(--hud)*.33);min-width:0;flex:0 0 auto;max-width:100%}
+.controls{margin-top:calc(var(--hud)*.14);gap:calc(var(--hud)*.26);flex:0 0 auto;margin-left:auto}
 .circle,.profile,.wallet,.dock-item,.route,.balance{border:3px solid #fffdf2;background:linear-gradient(#fffdf0,#fff3d0);box-shadow:var(--puff)}
 .circle{border-radius:50%;width:var(--hud);height:var(--hud);display:grid;place-items:center}
 .circle .icon{width:69%;height:69%}
@@ -232,10 +243,18 @@ input{display:block;font:inherit;font-size:24px;color:var(--brown);background:#f
 }
 @media(max-width:680px){
   :root{--top:max(12px,env(safe-area-inset-top));--left:10px;--hud:clamp(38px,8.35vw,49px);--dock:clamp(44px,12.3vw,76px)}
-  .status{gap:13px}
-  .circle,.profile,.wallet,.dock-item{border-width:2px}
+  /* The top bar shares one row on a phone, so every part of it has to be able
+     to give a little. These are the smallest sizes that still keep a 44px-ish
+     tap area once the padding is counted. */
+  .status{gap:9px}
+  .topbar{gap:6px}
+  .profile{padding:0 calc(var(--hud)*.26) 0 calc(var(--hud)*1.2)}
+  .profile .identity{width:calc(var(--hud)*1.2)}
+  .profile .identity b{font-size:calc(var(--hud)*.34)}
+  .wallet{font-size:calc(var(--hud)*.4);padding:0 .18em 0 .16em;gap:calc(var(--hud)*.12)}
+  .wallet b{min-width:1.18em}
   .controls{gap:8px}
-  .wallet b{min-width:1.18em}.wallet{min-width:0}
+  .circle,.profile,.wallet,.dock-item{border-width:2px}
   nav{gap:2.3vw;bottom:max(1.9vh,calc(env(safe-area-inset-bottom) + 9px))}
   .dock-item b{font-size:clamp(13px,3.27vw,18px);padding-bottom:.24em}
   .dock-item span{top:22%}.dock-item{height:var(--dock)}
@@ -272,6 +291,13 @@ input{display:block;font:inherit;font-size:24px;color:var(--brown);background:#f
   .toggle{font-size:15px;letter-spacing:0;padding:6px;gap:3px}
   .details{font-size:14px}
   #dialog{padding:6px}
+}
+/* Under ~380px the three round buttons beside the purse can no longer sit in a
+   row without pushing the purse off the edge, so they stack down the right
+   side instead. Same buttons, same order, just vertical. */
+@media(max-width:380px){
+  .controls{flex-direction:column;gap:6px;margin-top:0}
+  .controls .circle{width:calc(var(--hud)*.92);height:calc(var(--hud)*.92)}
 }
 @media(max-height:580px){
   :root{--dock:max(44px,min(11.5vw,12vh));--top:max(8px,env(safe-area-inset-top));--hud:clamp(36px,9.2vh,44px)}

@@ -89,7 +89,7 @@ export function hud(s){
   const low=hungry(p),sad=!moodValue(p)
   const text=(low?'饿了'+i('satiety')+p.fullness:'')+(sad?i('sad')+'想陪玩':'')
   const need=text?button('home',i(s.active)+p.name+text,'hunger-tag',low?'回家喂'+p.name:'回家陪'+p.name+'玩'):''
-  return '<div class="status">'+profile+wallet+need+'</div><div class="controls">'+controls+'</div><nav aria-label="小岛活动">'+bar+'</nav>'
+  return '<div class="topbar"><div class="status">'+profile+wallet+need+'</div><div class="controls">'+controls+'</div></div><nav aria-label="小岛活动">'+bar+'</nav>'
 }
 
 export const cookingLine='锅里正在做饭，等一会儿就好啦！'
