@@ -32,5 +32,10 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Local browser harnesses and screenshots. They drive a real Edge through
+# playwright-core, which is not a dependency, so they only run on a dev box.
+tools/*.mjs
+tools/*.png
+
 # Local agent workspace data
 .workbuddy/
