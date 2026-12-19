@@ -1,6 +1,6 @@
 import './seaside.css'
 import {i,button,ib,big} from './views.js'
-import {give,canGoOut,canSkill,useSkill,penguinHint,names,animals,clearPool,poolHint,poolHintPrice,dailyStatus,digClam,clamGoal,clamLeft} from './game.js'
+import {give,canGoOut,canSkill,useSkill,penguinHint,names,animals,clearPool,poolHint,poolHintPrice,dailyStatus,digClam,clamGoal,clamLeft,clamRounds,digRefusal,digFullness} from './game.js'
 import {clamSpots} from './beach.js'
 import {linkLevels,createBoard,removePair,findPair,isStuck,isCleared,shuffleBoard} from './link.js'
 import {play,say,hush} from './sound.js'
@@ -204,8 +204,37 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
       if(isStuck(board)){locked=true;later(520,reorder)}
     }
   }
+  // A card for the two ways the shore can turn a partner away: no rounds left
+  // today, or not enough fullness to swing the shovel. Both are dead ends, so
+  // they must explain themselves instead of leaving a blank beach behind.
+  function notice(title,crown,line,actions,voice){
+    view='refuse';cancel();locked=false
+    host.innerHTML='<div class="sea-curtain"><section class="sea-card" role="dialog" aria-label="'+title+'">'+
+      ib('exit','close','回小岛','close')+'<div class="sea-crown">'+crown+'</div>'+
+      '<h2>'+title+'</h2><div class="hint-amount">'+line+'</div>'+
+      '<div class="sea-actions">'+actions+'</div></section></div>'
+    say(voice||line.replace(/<br>/g,'，'))
+  }
+  // Reached from the basket shortcut or a stale page: the island gate already
+  // refused, but this view still has to say why instead of showing bare sand.
+  function refused(){
+    const refusal=digRefusal(s.friends[s.active])
+    if(!refusal)return false
+    notice(refusal.title,i('satiety')+i(s.active)+i('shovel'),
+      '挖蛤蜊要 '+digFullness+' 点饱食度<br>现在只有 '+refusal.fullness+' 点，回家喂点东西吧',
+      big('exit','house','回小岛','gold'),
+      refusal.voice)
+    return true
+  }
   function digStart(){
-    if(!clamLeft(s)){say('今天的挖蛤蜊次数用完啦，明天再来吧！');return}
+    if(!clamLeft(s)){
+      notice('今天挖满 '+clamRounds+' 轮啦',i('shovel')+i(s.active)+i('basket'),
+        '每天可以挖 '+clamRounds+' 轮蛤蜊<br>明天再来吧',
+        big('exit','house','回小岛','gold'),
+        '今天已经挖了'+clamRounds+'轮蛤蜊，明天再来吧！')
+      return
+    }
+    if(refused())return
     view='dig';cancel();locked=false
     document.querySelector('#toast.upgrade')?.classList.remove('show')
     model={...s.sand,last:-1,since:2}
@@ -253,7 +282,16 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
   function scoop(n){
     if(locked)return
     const round=s.sand,hit=digClam(s,n)
-    if(!hit)return
+    // The gate can close between two pits: fullness drains on the clock, and a
+    // finished round starts the next one on the very next tap. Say why instead
+    // of leaving the child tapping a hole that no longer answers.
+    if(!hit){
+      if(!clamLeft(s))notice('今天挖满 '+clamRounds+' 轮啦',i('shovel')+i(s.active)+i('basket'),
+        '每天可以挖 '+clamRounds+' 轮蛤蜊<br>明天再来吧',big('exit','house','回小岛','gold'),
+        '今天已经挖了'+clamRounds+'轮蛤蜊，明天再来吧！')
+      else refused()
+      return
+    }
     if(hit.kind==='wrong'){
       const pit=holes[n]
       pit.classList.add('bump')
@@ -324,7 +362,14 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     }
     if(view==='pool'&&act==='penguinHint'){help(false,true);return}
     if(view==='win'&&act==='repeat'&&mode==='dig'){
-      if(!clamLeft(s)){say('今天的挖蛤蜊次数用完啦，明天再来吧！');return}
+      if(!clamLeft(s)){
+        notice('今天挖满 '+clamRounds+' 轮啦',i('shovel')+i(s.active)+i('basket'),
+          '每天可以挖 '+clamRounds+' 轮蛤蜊<br>明天再来吧',
+          big('exit','house','回小岛','gold'),
+          '今天已经挖了'+clamRounds+'轮蛤蜊，明天再来吧！')
+        return
+      }
+      if(refused())return
       digStart();return
     }
     if(view==='dig'&&act==='digHint'){digHint();return}

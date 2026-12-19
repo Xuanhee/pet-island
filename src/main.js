@@ -31,7 +31,7 @@ import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} fro
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
 import {play,say,speakSeq,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice,primeVoice} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds,drainFullness} from './game.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds,digRefusal,drainFullness} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
 import {touchWord,sayWord,wordSegments,knows} from './touchWord.js'
 import {readBook,allWords} from './wordbook.js'
@@ -899,6 +899,13 @@ function run(value,confirmed=false){
   if(act==='dig'&&!clamLeft(s)){
     message('今天挖满 '+clamRounds+' 轮啦','shovel',2500,'今天已经挖了'+clamRounds+'轮蛤蜊，明天再来吧！')
     return
+  }
+  // A hungry partner cannot take the shovel. Both refusals come from the same
+  // check the round itself uses, so the reason shown here always matches the
+  // reason the game would enforce a moment later.
+  if(act==='dig'){
+    const refusal=digRefusal(companion())
+    if(refusal){message(refusal.title,refusal.icon,3000,refusal.voice);play('bubble');return}
   }
   if(!confirmed){
     const prompt=confirmation(s,act,k,page)

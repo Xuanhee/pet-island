@@ -431,6 +431,29 @@ export function clearPool(s,board){
   return {coins,xp,yarn:love(s,3)}
 }
 export const clamGoal=3,holes=6,clamRounds=15
+// Digging is real work, so a partner must be properly fed before taking the
+// shovel. The gate lives next to the round itself and every entry reads the
+// same check, so a starving pet can never slip in through a second door.
+export const digFullness=20
+export function digCheck(p){
+  const fullness=Number.isFinite(p?.fullness)?Math.max(0,Math.floor(p.fullness)):0
+  if(fullness<=0)return {ok:false,reason:'empty',fullness,need:digFullness}
+  if(fullness<digFullness)return {ok:false,reason:'low',fullness,need:digFullness}
+  return {ok:true,reason:'',fullness,need:digFullness}
+}
+// Two distinct refusals: no fullness at all, or some but not enough. The short
+// label names the cause; the spoken line repeats it with the numbers a child
+// needs to understand how much food is missing.
+export function digRefusal(p){
+  const check=digCheck(p)
+  if(check.ok)return null
+  const who=p?.name||'伙伴'
+  return check.reason==='empty'
+    ? {reason:'empty',icon:'satiety',title:'还没有饱食度',
+      voice:who+'一点饱食度都没有了，先回家吃点东西，才有力气挖蛤蜊哦！'}
+    : {reason:'low',icon:'satiety',title:'饱食度不足',
+      voice:who+'只剩'+check.fullness+'点饱食度，挖蛤蜊要'+digFullness+'点，先吃点东西再来吧！'}
+}
 function nextSpot(open,rng){
   const choices=Array.from({length:holes},(_,j)=>j).filter(n=>!open.includes(n))
   return choices[Math.min(choices.length-1,Math.floor(rng()*choices.length))]
@@ -454,6 +477,11 @@ export function clamLeft(s){
 export function digClam(s,id,rng=Math.random){
   const round=s.sand
   if(!clamLeft(s))return null
+  // The gate is checked when a round would start, never in the middle of one:
+  // a partner who dips below the line after the first scoop still gets to
+  // finish the pit instead of being stranded on a half-dug hole.
+  const fresh=!round.open.length&&!round.taps
+  if(fresh&&!digCheck(s.friends[s.active]).ok)return null
   if(!int(id,holes-1)||round.open.includes(id))return null
   if(round.target!==id)return {kind:'wrong'}
   if(++round.taps<round.needed)return {kind:'digging'}
