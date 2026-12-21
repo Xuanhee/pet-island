@@ -68,9 +68,18 @@ export function hasClip(text,lang){
 // Returns null when any part of the line has no recording: a sentence half read
 // by a recording and half by the device voice sounds broken, so the caller
 // falls back to one voice for the whole line instead.
-const MAX_PIECE=12
+// Twelve characters covers any Chinese number word plus a short tail. English
+// needs more: "seventy-three" is thirteen characters on its own, so the window
+// is sized for the longest single word either language can produce.
+const MAX_PIECE=24
 // The search itself takes the lookup as an argument so it can be tested without
 // a build: under Node there is no import.meta.glob, so the registry is empty.
+//
+// English writes its words with spaces, Chinese does not. A recording is keyed
+// on the word itself ("two"), so the space in front of it belongs to no clip and
+// a cut that must cover every character finds nothing. Whitespace is therefore
+// free: it is skipped rather than matched, and a piece may be recorded without
+// the spaces that surround it. Chinese is unaffected, because it has none.
 export function cutLine(text,has){
   const value=String(text)
   if(!value)return null
@@ -81,12 +90,20 @@ export function cutLine(text,has){
   const best=new Array(value.length+1).fill(null)
   best[value.length]=[]
   for(let start=value.length-1;start>=0;start--){
+    // A gap between two words costs nothing, so the search steps over it.
+    if(!value[start].trim()&&best[start+1]){
+      best[start]=best[start+1]
+      continue
+    }
     for(let size=1;size<=MAX_PIECE&&start+size<=value.length;size++){
       const rest=best[start+size]
       if(!rest)continue
       const piece=value.slice(start,start+size)
-      if(!has(piece))continue
-      if(!best[start]||rest.length+1<best[start].length)best[start]=[piece,...rest]
+      // The clip is recorded without the surrounding spaces, so a piece that
+      // reaches into one is still the same recording.
+      const clipped=piece.trim()
+      if(!clipped||!has(clipped))continue
+      if(!best[start]||rest.length+1<best[start].length)best[start]=[clipped,...rest]
     }
   }
   return best[0]

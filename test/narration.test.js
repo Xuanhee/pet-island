@@ -58,3 +58,22 @@ test('a line with any unrecorded part falls back to one voice for the whole line
   assert.equal(cutLine('完全没录音的句子。',()=>false),null)
   assert.equal(cutLine('',()=>true),null)
 })
+
+// English writes words with spaces, so a cut that had to cover every character
+// found no recording for the space and gave up on the whole line: an English
+// arithmetic question then fell to the device reader, which on a tablet has no
+// local English voice and stays silent. The spaces are free, and a piece is
+// looked up without them.
+test('an English line is cut on words, not on the spaces between them',()=>{
+  const baked=new Set(['twelve','plus','seven',', equals what?'])
+  assert.deepEqual(cutLine('twelve plus seven, equals what?',text=>baked.has(text)),
+    ['twelve','plus','seven',', equals what?'])
+})
+
+// A long English number word is one piece: "seventy-three" is thirteen
+// characters, longer than any Chinese number word the cut was first sized for.
+test('a long English number word is still one piece',()=>{
+  const baked=new Set(['seventy-three','plus','two',', equals what?'])
+  assert.deepEqual(cutLine('seventy-three plus two, equals what?',text=>baked.has(text)),
+    ['seventy-three','plus','two',', equals what?'])
+})

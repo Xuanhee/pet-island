@@ -6,7 +6,7 @@
 // Frames exist so a scene never builds a sentence by gluing strings together.
 // The bake script can therefore walk every frame, fill it with every word, and
 // know exactly which audio files the finished game needs.
-import { wordSay, wordText, wordKind } from './lexicon.js'
+import { wordSay, wordText, wordKind, hasWord } from './lexicon.js'
 
 // A slot is filled with a word id, a number, or plain text. `{word}` is the
 // spoken form of a noun, so English already carries its article ("a clam").
@@ -37,9 +37,12 @@ const FRAMES = {
     zh: '去{word}看看。',
     en: "Let's go to {place}."
   },
-  // Actions, which are verbs rather than nouns.
+  // Actions, which are verbs rather than nouns. The Chinese frame is just
+  // "{word}吧！" because the word already carries its own verb phrase ("在喷泉
+  // 祈福", "一起玩"): prefixing 来 turned that into "来在喷泉祈福吧！", which is
+  // not something anyone says.
   doAction: {
-    zh: '来{word}吧！',
+    zh: '{word}吧！',
     en: "Let's {word}!"
   },
   // A pet reacting, so a companion's name can be spoken inside a frame.
@@ -47,9 +50,12 @@ const FRAMES = {
     zh: '{name}说：{line}',
     en: '{name} says: {line}'
   },
-  // Rewards, where the amount and the noun both vary.
+  // Rewards, where the amount and the noun both vary. Chinese builds the phrase
+  // from a bare noun plus the measure word, exactly as `count` does: the word's
+  // spoken form already carries a measure word ("一枚月亮贝"), so filling it
+  // into a frame that also writes one produced "得到一枚一枚月亮贝。"
   earn: {
-    zh: '得到{n}{measure}{word}。',
+    zh: '得到{n}{measure}{bare}。',
     en: 'You got {n} {plural}.'
   }
 }
@@ -105,10 +111,36 @@ function fillNumber(n, lang) {
   return (tens === 1 ? '' : digit[tens]) + '十' + (n % 10 ? digit[n % 10] : '')
 }
 
+// A frame is written for one part of speech. "This is {word}" only reads as a
+// sentence when the word is a thing: an action filled into it produced "This is
+// go fishing." and "You found water the plants!", which is a bug a child hears
+// rather than sees. The frame is therefore chosen by what the word is, not by
+// what the caller hoped it was.
+//
+// The noun frames have a verb counterpart, and counting an action is not a
+// thing anyone says, so a count of an action is just the action named once.
+const ACTION_FRAME = { isA: 'doAction', found: 'doAction', count: 'name', earn: 'name' }
+
+// A place is a thing, so "This is the woods." reads correctly, but nobody counts
+// one: "two woodses" came out of the plural table, which only knows nouns that
+// are counted. A place is therefore named rather than counted.
+const PLACE_FRAME = { count: 'name', earn: 'name' }
+
+// The frame that actually fits this word, or the one asked for when the word is
+// a thing (or has no id at all, which means the slot holds plain text).
+function frameFor(key, params, lang) {
+  if (!params.id || !hasWord(params.id)) return key
+  const kind = wordKind(params.id, lang === 'en' ? 'en' : 'zh-CN')
+  if (kind === 'action') return ACTION_FRAME[key] || key
+  if (kind === 'place') return PLACE_FRAME[key] || key
+  return key
+}
+
 // Fill one frame. Unknown slots are left visible instead of silently dropped,
 // so a missing word shows up in the bake report rather than in a silent line.
 export function phrase(key, params = {}, lang = 'zh-CN') {
-  const frame = FRAMES[key]
+  const chosen = frameFor(key, params, lang)
+  const frame = FRAMES[chosen]
   if (!frame) return ''
   const template = frame[lang] || frame.zh
   return template.replace(/\{(\w+)\}/g, (whole, slot) => {

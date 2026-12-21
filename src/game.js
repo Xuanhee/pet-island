@@ -100,7 +100,7 @@ export const rewardLimits=[5,10,15,20]
 export const poolHintPrice=50
 export const invitationCost=10
 export const mushroomLimit=2
-export const shipPrice=100000
+export const shipPrice=10000
 export function buyShip(s){
   if(s.ownsShip||s.coins<shipPrice)return false
   s.coins-=shipPrice

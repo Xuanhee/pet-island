@@ -100,10 +100,11 @@ export function spoken(n, lang = 'zh-CN') {
 
 // The question is written in the language that will read it, never translated
 // word by word: English puts the operator between the numbers as a word and
-// asks "how much", Chinese asks "等于几".
+// asks "equals what", Chinese asks "等于几". "How much" was wrong here because
+// it asks for a quantity of something, not for the result of a sum.
 export function readQuestion({a, b, op}, lang = 'zh-CN') {
   if (lang === 'en') {
-    return spokenEn(a) + (op === '+' ? ' plus ' : ' minus ') + spokenEn(b) + ', how much?'
+    return spokenEn(a) + (op === '+' ? ' plus ' : ' minus ') + spokenEn(b) + ', equals what?'
   }
   return spokenZh(a) + (op === '+' ? '加上' : '减去') + spokenZh(b) + '，等于几？'
 }

@@ -104,11 +104,50 @@ SENTENCE_END = re.compile(r'[。！？!?]$')
 LEADING_PUNCT = re.compile(r'^[，。！？、：；,.!?]')
 
 
+def strip_comments(source: str) -> str:
+    """Source with // and /* */ comments removed, string literals untouched.
+
+    A quoted example inside a comment ("来在喷泉祈福吧！") is prose about the
+    code, not a line the game says. Left in, it was picked up as a candidate and
+    would have been recorded and shipped as narration that nothing plays.
+    """
+    out, i, n = [], 0, len(source)
+    quote = ''
+    while i < n:
+        char = source[i]
+        if quote:
+            out.append(char)
+            if char == '\\' and i + 1 < n:
+                out.append(source[i + 1])
+                i += 2
+                continue
+            if char == quote:
+                quote = ''
+            i += 1
+            continue
+        if char in '\'"`':
+            quote = char
+            out.append(char)
+            i += 1
+            continue
+        if source.startswith('//', i):
+            end = source.find('\n', i)
+            i = n if end < 0 else end
+            continue
+        if source.startswith('/*', i):
+            end = source.find('*/', i + 2)
+            i = n if end < 0 else end + 2
+            continue
+        out.append(char)
+        i += 1
+    return ''.join(out)
+
+
 def scanned_lines() -> list[str]:
     """Finished sentences found by reading the source, markup excluded."""
     out = set()
     for path in sorted((ROOT / 'src').glob('*.js')):
-        for _, body in LITERAL.findall(path.read_text(encoding='utf-8')):
+        for _, body in LITERAL.findall(strip_comments(path.read_text(encoding='utf-8'))):
             text = body.strip()
             if len(text) < 4 or len(text) > 120:
                 continue
@@ -118,6 +157,11 @@ def scanned_lines() -> list[str]:
             if '<' in text or '>' in text:
                 continue
             if '${' in text or '\\' in text:
+                continue
+            # A {slot} means this is a frame template from phrases.js, not a
+            # finished line. The frames are expanded per word by frame_lines();
+            # baking the template itself would record "{word}吧！" literally.
+            if '{' in text or '}' in text:
                 continue
             if not SENTENCE_END.search(text) or LEADING_PUNCT.search(text):
                 continue
@@ -189,9 +233,57 @@ def word_lines(lang: str = 'zh-CN') -> list[str]:
         return []
 
 
+def frame_lines(lang: str = 'zh-CN') -> list[str]:
+    """Every sentence frame filled with every word.
+
+    Touch-to-hear speaks a word two ways: the bare card ("一只蛤蜊") and, with
+    the word book open, a sentence around it ("这是一只蛤蜊。"). Only the bare
+    form was baked, so the sentence fell back to the device reader -- the exact
+    robotic tone the recordings exist to remove. The frames live in
+    src/phrases.js and are filled there rather than here, because the grammar
+    (measure words, plurals, articles) is the module's knowledge, not this
+    script's.
+
+    The English bake already reads the frames; Chinese did not, which is why a
+    Chinese build had 420 recordings and still read its sentences aloud in the
+    device voice.
+    """
+    script = (
+        'Promise.all([import("./src/lexicon.js"),import("./src/phrases.js")]).then(([lex,ph])=>{'
+        'const out=new Set();'
+        'for(const id of lex.wordIds){'
+        'const kind=lex.wordKind(id,' + json.dumps(lang) + ');'
+        # Only the frames that fit the word: filling "doAction" with a noun
+        # produced "一只蛤蜊吧！", which nobody says, and baking it would ship a
+        # recording the game never plays.
+        'for(const key of ["name","isA","found"])'
+        'out.add(ph.phrase(key,{id},' + json.dumps(lang) + '));'
+        'if(kind==="action")out.add(ph.phrase("doAction",{id},' + json.dumps(lang) + '));'
+        'if(kind==="place")out.add(ph.phrase("goTo",{id},' + json.dumps(lang) + '));'
+        'for(const n of [1,2,3,10])out.add(ph.phrase("count",{id,n},' + json.dumps(lang) + '));'
+        'for(const n of [1,3])out.add(ph.phrase("earn",{id,n},' + json.dumps(lang) + '));'
+        '}'
+        'process.stdout.write(JSON.stringify([...out].filter(Boolean)))'
+        '})'
+    )
+    try:
+        result = subprocess.run(
+            ['node', '--input-type=module', '-e', script],
+            cwd=ROOT, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if result.returncode != 0:
+        print(f'  句式读取失败：{result.stderr.strip()[:120]}', flush=True)
+        return []
+    try:
+        return [line for line in json.loads(result.stdout) if line.strip()]
+    except json.JSONDecodeError:
+        return []
+
+
 def wanted_lines() -> list[str]:
     seen, out = set(), []
-    for line in manifest_lines() + scanned_lines() + composed_lines() + word_lines():
+    for line in manifest_lines() + scanned_lines() + composed_lines() + word_lines() + frame_lines():
         text = line.strip()
         if not text or text in seen or len(text) > 120:
             continue

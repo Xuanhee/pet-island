@@ -1,6 +1,7 @@
 import {hasMusicScene,scoreStep} from './musicScore.js'
 import {speechChain,chainOf,locale} from './locale.js'
 import {clipUrl,clipPieces,clipUrls} from './clips.js'
+import {t} from './i18n.js'
 let sound = true, music = false, unlocked = false
 let context, effectsBus, musicBus, musicTimer
 let musicScene='intro',trackBus=null
@@ -576,8 +577,17 @@ export function speakSeq(segments,onDone){
   return true
 }
 
+// A spoken line is the same Chinese string the panel shows, so it goes through
+// the same table the panel goes through. That is the whole reason display and
+// narration cannot drift: there is one wording, translated once, and the two
+// paths only differ in where the result is sent.
+//
+// A caller that names a language is teaching a word rather than narrating the
+// island ("tap the clam" while the island speaks Chinese), and that line must
+// stay in the language it was asked for.
 export async function say(text,lang){
-  return speakSeq(lines(text).map(t=>({text:t,lang})))
+  const spoken=lines(text)
+  return speakSeq((lang?spoken:spoken.map(line=>t(line))).map(line=>({text:line,lang})))
 }
 
 function speakOne(segment){

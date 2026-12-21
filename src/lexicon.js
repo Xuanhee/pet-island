@@ -105,7 +105,10 @@ const ENTRIES = {
   // Actions, so a tap on a tool can speak the verb rather than the noun.
   water: { zh: zh('浇水', '浇水'), en: en('water', 'water the plants', KIND.action) },
   dig: { zh: zh('挖沙', '挖一挖沙子'), en: en('dig', 'dig the sand', KIND.action), book: true },
-  fishAction: { zh: zh('钓鱼', '钓鱼'), en: en('fish', 'go fishing', KIND.action), book: true },
+  // "fish" is the animal and "go fishing" is the thing you do. The two used to
+  // share one English spelling, which made the word book show a bare "fish" on
+  // the fishing card and read the noun where the action was meant.
+  fishAction: { zh: zh('钓鱼', '钓鱼'), en: en('go fishing', 'go fishing', KIND.action), book: true },
   cook: { zh: zh('做饭', '做饭'), en: en('cook', 'cook something', KIND.action) },
   harvest: { zh: zh('收获', '收菜'), en: en('harvest', 'harvest the crops', KIND.action) },
   feed: { zh: zh('喂食', '喂伙伴吃东西'), en: en('feed', 'feed your friend', KIND.action) },
@@ -143,8 +146,15 @@ export function wordSay(id, lang) {
   return found?.say || found?.text || ''
 }
 
+// What a word is — a thing, an action, a place — is a property of the word, not
+// of the language it is written in. Only the English column carries the tag, so
+// asking for the Chinese kind used to fall through to `count` and an action got
+// a noun frame ("这是钓鱼。"). The tag is therefore read from the entry, taking
+// whichever column declares it.
 export function wordKind(id, lang) {
-  return word(id, lang)?.kind || KIND.count
+  const entry = ENTRIES[id]
+  if (!entry) return KIND.count
+  return entry[lang]?.kind || entry.zh?.kind || entry.en?.kind || KIND.count
 }
 
 export function hasWord(id) {

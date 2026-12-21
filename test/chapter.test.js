@@ -148,14 +148,14 @@ test('only a deliberate bedtime confirmation at home starts a fresh morning',t=>
   assert.equal(confirmation(s,'rest','','home'),undefined)
 })
 
-test('the pirate ship needs 100000 coins and a second purchase step, then remains owned',()=>{
+test('the pirate ship needs 10000 coins and a second purchase step, then remains owned',()=>{
   const s=newGame()
-  assert.equal(shipPrice,100000)
+  assert.equal(shipPrice,10000)
   s.coins=shipPrice-1
   const poor=makePanel(s,'captain')
   assert.ok(poor.html.includes('还差 1 枚')&&!has(poor.html,'orderShip'))
   assert.equal(buyShip(s),false)
-  assert.equal(s.coins,99999)
+  assert.equal(s.coins,9999)
   s.coins++
   const offer=makePanel(s,'captain'),confirm=makePanel(s,'orderShip')
   assert.ok(has(offer.html,'orderShip')&&!has(offer.html,'payShip'))

@@ -4,7 +4,7 @@ import {icon} from './icons.js'
 import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,ingredients,resources,cost,shipPrice,recipes,cookSeconds,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,dailyCaps,fishingLeft,fishingLimit,clamRounds} from './game.js'
 import {readQuestion} from './math.js'
 import {readBook,allWords,progress,label} from './wordbook.js'
-import {study, studyChoices, locale} from './locale.js'
+import {study, studyChoices, locale, localeChoices} from './locale.js'
 
 export const i=icon
 export function button(act,content,cls='',label='',disabled=false){
@@ -113,7 +113,7 @@ export function makePanel(s,page,sub,q,which){
   if(page==='captain'||page==='orderShip'){
     title='海盗爷爷';emblem='ship';cls='narrow captain-offer'
     const ready=s.coins>=shipPrice,order=page==='orderShip'
-    read=s.ownsShip?'准备好了吗？一起出海吧！':order||ready?'要用十万枚金币，买下这艘海盗船吗？':'小船长，你好呀！这艘海盗船要十万枚金币，慢慢攒吧！'
+    read=s.ownsShip?'准备好了吗？一起出海吧！':order||ready?'要用一万枚金币，买下这艘海盗船吗？':'小船长，你好呀！这艘海盗船要一万枚金币，慢慢攒吧！'
     const wanted=order?'确定买下海盗船？':'海盗船'
     const label=s.ownsShip?(canGoOut(p)?'带上'+p.name+'出海兜风？':nameOf(s)+'去出海兜风？'):wanted+'　'+coins(shipPrice)
     const start=s.ownsShip?big('sail','ship','确认出海','gold'):!ready?'':order?
@@ -150,7 +150,7 @@ export function makePanel(s,page,sub,q,which){
       line='<div class="tenframes">'+tens(a)+opmark+tens(b)+'</div>'
     }
     let status=q.done?'答对啦！':tried.length?'再试一次':'选一选'
-    read=q.done?(q.reward.rewarded?'答对啦！得到'+q.reward.coins+'个金币。':'答对啦，继续加油！'):readQuestion(q)
+    read=q.done?(q.reward.rewarded?'答对啦！得到'+q.reward.coins+'个金币。':'答对啦，继续加油！'):readQuestion(q,locale)
     if(crop){
       if(q.done){
         status=q.reward.ripe?'成熟啦！':'提前 1 小时！'
@@ -383,13 +383,21 @@ export function makePanel(s,page,sub,q,which){
     const time=islandTime(Date.now(),s.morningAt)
     read='这里可以打开或关闭声音。题目难度和每日奖励由家长后台设置。'
     const toggle=(key,label,val)=>button(key,label+'<span class="switch '+(val?'on':'')+'"></span>','toggle')
-    // The study language is the one setting that changes what a tap sounds
-    // like, so it sits with the sound switches rather than in the parent panel.
+    // The study language is the one setting that changes what a tap is named
+    // in, so it sits with the sound switches rather than in the parent panel.
+    // The label says what the choice is, not what it does: "点东西时读" was a
+    // verb, so the row read as an on/off switch and the two language buttons
+    // under it looked like a second, conflicting way to turn reading on.
     const learn=studyChoices.map(c=>button('learn:'+c.id,c.label+(c.id===study?'<span class="switch on"></span>':'<span class="switch"></span>'),'toggle')).join('')
+    // The island's own language is a separate choice from the one a tap is
+    // named in, so a family can read the whole island in English while the word
+    // book still teaches Chinese, or the other way round.
+    const tongue=localeChoices.map(c=>button('lang:'+c.id,c.label+(c.id===locale?'<span class="switch on"></span>':'<span class="switch"></span>'),'toggle')).join('')
     body='<div class="island-manage">'+button('customize',i('player')+'我的形象')+button('parents',i('lock')+'家长后台')+'</div>'+
     '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录和小游戏各 '+day.maximum+' 金币，答题按每天 '+day.limit+' 题各 2 金币。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
-    '<div class="modes"><span class="mode-label">点东西时读</span>'+learn+'</div>'+
-    '<p class="rules">朗读需要设备上有可用的中文语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
+    '<div class="modes"><span class="mode-label">点东西时读哪种语言</span>'+learn+'</div>'+
+    '<div class="modes"><span class="mode-label">小岛说什么语言</span>'+tongue+'</div>'+
+    '<p class="rules">点东西时读的语言可以和岛上的语言不同：岛上说中文时也能点读英文单词，反过来也一样。朗读需要设备上有对应语言的语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
     '<div class="details">完成 <b>'+s.total+'</b> 题　·　一次答对 <b>'+s.first+'</b> 题　·　收菜 <b>'+s.harvests+'</b> 次</div>'+
     row(big('recent','star','练习记录','small')+big('guide','map','怎么玩','small gold'))+
     '<div class="save">'+button('backup','导出进度')+button('restore','导入进度')+'</div>'
@@ -421,7 +429,7 @@ export function fishing(q,s){
   const reward=q.reward?.miss?'小鱼游走啦':qty('fish','+1')+(q.reward?.rewarded?coins('+'+q.reward.coins)+(q.reward.bonus?qty('yarn','+1'):''):'')
   const actions=q.done?'<div class="catch-result">'+reward+(left?big('next','fish','再钓一次','small gold'):big('exit','outside','回小岛','small gold'))+'</div>':
     q.options.map((n,k)=>button('answer:'+n,'<span>'+n+'</span>','swimmer fish-'+k+(n===q.hint?' ruled-out':q.tried.includes(n)?' miss':''),'小鱼 '+n,q.tried.includes(n)||n===q.hint)).join('')
-  const read=q.done?(q.reward.miss?'哎呀，小鱼游走啦！':'答对啦！得到一条小鱼。'):'找一找，哪条小鱼是答案？'+readQuestion(q)
+  const read=q.done?(q.reward.miss?'哎呀，小鱼游走啦！':'答对啦！得到一条小鱼。'):'找一找，哪条小鱼是答案？'+readQuestion(q,locale)
   return {read,html:bar+daily+actions+petHint(s,q)}
 }
 

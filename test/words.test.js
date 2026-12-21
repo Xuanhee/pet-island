@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {wordIds, wordSay, wordText, hasWord, article, inBook} from '../src/lexicon.js'
+import {wordIds, wordSay, wordText, hasWord, article, inBook, wordKind} from '../src/lexicon.js'
 import {phrase, pluralize} from '../src/phrases.js'
 import {readBook, fileWord, knowsWord, allWords, progress} from '../src/wordbook.js'
 import {newGame, validate} from '../src/game.js'
@@ -139,4 +139,53 @@ test('every word the island files is marked in the lexicon', () => {
     assert.equal(inBook(id), false, id + ' is never tapped, so it must not be counted')
   }
   assert.equal(inBook('dragon'), false)
+})
+
+test('an action is spoken as a verb, never as a thing', () => {
+  // A tap on a tool names what the child does with it. Filling an action id into
+  // the noun frame produced "This is go fishing." and "You found water the
+  // plants!", so the frame is chosen by the word's kind rather than the caller.
+  assert.equal(phrase('isA', {id: 'fishAction'}, 'en'), "Let's go fishing!")
+  assert.equal(phrase('found', {id: 'fishAction'}, 'en'), "Let's go fishing!")
+  assert.equal(phrase('isA', {id: 'water'}, 'en'), "Let's water the plants!")
+  // Counting an action is not something anyone says, so the action is just named.
+  assert.equal(phrase('count', {id: 'fishAction', n: 2}, 'en'), 'go fishing.')
+  assert.equal(phrase('earn', {id: 'fishAction', n: 1}, 'en'), 'go fishing.')
+})
+
+test('a Chinese action keeps its own verb phrase and drops the stray 来', () => {
+  // The lexicon already says "在喷泉祈福", so a 来 in front turned the frame into
+  // "来在喷泉祈福吧！", which nobody says.
+  const line = phrase('isA', {id: 'pray', n: 1}, 'zh-CN')
+  assert.equal(line, '在喷泉祈福吧！')
+  assert.doesNotMatch(line, /来在/)
+  // The kind is a property of the word, not of the column that spells it, so a
+  // Chinese action must not fall back to the noun frame.
+  assert.equal(wordKind('fishAction', 'zh-CN'), 'action')
+  assert.equal(wordKind('fishAction', 'en'), 'action')
+})
+
+test('a place is named rather than counted or awarded', () => {
+  // "two woodses" and "You got the woods" came out of frames written for
+  // countable things, so a place is spoken the way a child points at it.
+  assert.equal(phrase('count', {id: 'fountain', n: 2}, 'en'), 'the fountain.')
+  assert.equal(phrase('earn', {id: 'fountain', n: 3}, 'en'), 'the fountain.')
+  // A thing is still counted and awarded as before.
+  assert.match(phrase('count', {id: 'clam', n: 2}, 'en'), /two clams/)
+  assert.match(phrase('earn', {id: 'clam', n: 3}, 'en'), /three clams/)
+})
+
+test('a reward never repeats the measure word the lexicon already said', () => {
+  // The spoken form is "一枚月亮贝", so a frame that also wrote 一枚 produced
+  // "得到一枚一枚月亮贝。"
+  const line = phrase('earn', {id: 'moonShell', n: 1}, 'zh-CN')
+  assert.equal(line, '得到一枚月亮贝。')
+  assert.equal((line.match(/枚/g) || []).length, 1)
+  assert.equal(phrase('earn', {id: 'moonShell', n: 3}, 'zh-CN'), '得到三枚月亮贝。')
+})
+
+test('a plain-text slot is left to the caller, not re-kinded', () => {
+  // Narration passes literal text with no id; it must not be routed through the
+  // word-kind table and silently changed into a different frame.
+  assert.equal(phrase('isA', {word: 'a sunny day'}, 'en'), 'This is a sunny day.')
 })
