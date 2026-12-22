@@ -48,6 +48,10 @@ const $=sel=>document.querySelector(sel)
 function paint(el,html){
   el.innerHTML=html
   translateTree(el)
+  // Only the action layer holds pet tags, and they can only be measured once
+  // they are in the document; doing it here keeps every builder honest instead
+  // of asking each caller to remember.
+  if(el===action)fitPetTags()
   return el
 }
 const game=$('#game'),dialog=$('#dialog'),bar=$('#hud'),action=$('#action'),land=$('#landmarks')
@@ -232,6 +236,27 @@ function rollHungerTag(){
   tag.classList.toggle('rolling',over)
 }
 window.addEventListener('resize',rollHungerTag)
+// A pet's name tag hangs centred under the pet, which is fine until the pet
+// stands near a screen edge: the English line is longer than the pet, so half
+// of it would sit off-screen and be clipped there -- the same cut the old 6.8em
+// clamp made, just at a different place. Each tag is nudged by the smallest
+// amount that brings it back inside, so a tag that already fits does not move
+// and one near an edge slides instead of losing a word. The shift is a CSS
+// variable because the tag is positioned with translate, which keeps the pill
+// centred on the pet at --tag-shift:0.
+function fitPetTags(){
+  if(!action)return
+  const tags=action.querySelectorAll('.resident span')
+  if(!tags.length)return
+  const pad=8,width=document.documentElement.clientWidth
+  for(const tag of tags){
+    tag.style.setProperty('--tag-shift','0px')
+    const box=tag.getBoundingClientRect()
+    const shift=box.left<pad?pad-box.left:box.right>width-pad?width-pad-box.right:0
+    if(shift)tag.style.setProperty('--tag-shift',shift+'px')
+  }
+}
+window.addEventListener('resize',fitPetTags)
 function redraw(){
   lastMood=moodSignature()
   paint(bar,hud(s))

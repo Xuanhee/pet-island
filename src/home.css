@@ -12,8 +12,19 @@
 .at-home .resident span,.home-sign,.home-sign span,.home-nav,.home-exit{
   display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap
 }
+/* The name tag hangs under the pet, and it is wider than the pet in English
+   ("Biscuit Hungry 38 Wants to play"). The tag used to be clamped to 6.8em and
+   clipped, and because the pill centres its text both ends were cut, so even
+   the pet's own name disappeared. It is now sized by its content and allowed to
+   grow past the pet, up to the screen: max-content plus a viewport cap means one
+   line whenever the line can fit, and a wrap only on a screen too narrow for it.
+   --tag-shift is set after paint (fitPetTags in main.js) by the smallest nudge
+   that brings a tag hanging off an edge back inside; a tag that fits keeps 0. */
 .at-home .resident span{
-  gap:3px;position:absolute;top:calc(50% + .57*var(--u));padding:.16em .62em .2em;
+  gap:3px;position:absolute;top:calc(50% + .57*var(--u));left:50%;
+  translate:calc(-50% + var(--tag-shift,0px)) 0;
+  width:max-content;max-width:min(22em,calc(100vw - 24px));
+  padding:.16em .62em .2em;white-space:normal;text-align:center;line-height:1.16;
   font-size:clamp(13px,1.95vmin,19px);color:#633720;background:#fff8dae8;border:2px solid white;
   border-radius:100px;box-shadow:0 3px 1px #834b3540
 }
@@ -49,7 +60,6 @@
   .home-nav .big,.home-exit .big{min-height:41px;border-width:2px;font-size:15px;gap:3px;padding:4px 10px}
   .home-nav .big .icon,.home-exit .big .icon{width:1.6em;height:1.6em}
   .home-exit .circle{width:40px;height:40px}
-  .resident span{max-width:6.8em;overflow:hidden}
 }
 @media(max-width:389px){.home-sign>b{display:none}}
 @media(max-height:560px){.home-sign,.home-exit{top:6px}.home-nav{bottom:7px}}

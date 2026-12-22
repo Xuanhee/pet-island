@@ -163,6 +163,10 @@ test('the phrases a child meets at runtime are already English', () => {
     ['小猫罐头', 'Kitten food'],
     ['一罐小狗罐头', 'a can of Puppy food'],
     ['豆豆饿了', 'Doudou is hungry'],
+    // The name tag under a pet joins the name and the state with a space, so the
+    // same two states also arrive with one between them.
+    ['豆豆 饿了', 'Doudou is hungry'],
+    ['豆豆 想陪玩', 'Doudou wants to play'],
     ['陪豆豆玩', 'Play with Doudou'],
     ['玩具箱空空的', 'The toy box is empty'],
     ['豆豆的成长', 'Doudou\'s progress'],

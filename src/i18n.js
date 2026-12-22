@@ -285,7 +285,10 @@ const RULES = [
   }],
   // The HUD's nudge, which joins a verb to a name.
   [/^回家喂(.+)$/, m => `Go home and feed ${translate(m[1])}`],
-  [/^(.+)饿了$/, m => `${translate(m[1])} is hungry`],
+  // A pet's name tag under the pet: the name, then the state as one word. The
+  // builder joins them with a space, so the captured name carries a trailing one
+  // and has to be trimmed before it is glued to the English sentence.
+  [/^(.+?)\s*(饿了|想陪玩)$/, m => `${translate(m[1].trim())} ${m[2] === '饿了' ? 'is hungry' : 'wants to play'}`],
   // The word book's count, which grows as the child learns words.
   [/^你已经认识 (\d+) 个词啦。点一个，再听一遍。$/,
     m => `You know ${m[1]} ${m[1] === '1' ? 'word' : 'words'}. Tap one to hear it again.`],
