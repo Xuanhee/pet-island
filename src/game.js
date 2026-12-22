@@ -726,12 +726,15 @@ export function dailyStatus(s){
 }
 // Each row of the rewards panel fills exactly when that source has paid all it
 // can today, so a shorter practice day still shows a full arithmetic row.
-// Prayer has one fixed coin prize, so its cap is always that prize. A wish that
-// paid a snack instead leaves the row at 0 of 20: the cap is what prayer could
-// have paid, and the panel should not pretend coins arrived that did not.
+// Prayer has one fixed coin prize, so its cap is that prize while the wish is
+// still ahead. Once today's wish has been spent, the cap follows what it
+// actually paid: a paid wish keeps 20, but a wish that paid a snack leaves the
+// row at 0 of 0 so neither the bar nor the day's maximum promises coins that
+// can no longer arrive.
 export function dailyCaps(s){
   const mathCap=Math.max(currentDay(s).math,Math.min(dailyCoins,s.limit*mathPrize))
-  return {login:dailyCoins,math:mathCap,games:dailyCoins,prayer:prayerPrize}
+  const wished=s.blessing.date===today()
+  return {login:dailyCoins,math:mathCap,games:dailyCoins,prayer:wished?s.blessing.coins:prayerPrize}
 }
 function recordAnswer(s,q,n,singleTry=false){
   if(!q||q.done||n===q.hint||!Array.isArray(q.options)||!q.options.includes(n)||

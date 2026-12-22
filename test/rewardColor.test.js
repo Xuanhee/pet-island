@@ -106,7 +106,7 @@ test('prayer is a fourth progress row that fills only after the wish',()=>{
   assert.equal(after[3],'祈福 20 / 20','a paid wish fills the prayer row')
 })
 
-test('the prayer row never overfills the bar when the wish only paid a snack',()=>{
+test('the prayer row drops to 0 of 0 when the wish only paid a snack',()=>{
   const s=newGame()
   login(s)
   pray(s,()=>0.9)
@@ -114,7 +114,35 @@ test('the prayer row never overfills the bar when the wish only paid a snack',()
   const day=dailyStatus(s)
   assert.equal(day.prayer,0,'a snack-only wish pays no coins')
   assert.equal(day.total,day.login+day.math+day.games,'so the total stays at the three purses')
-  assert.ok(makePanel(s,'rewards').html.includes('0 / 20'))
+  // The cap must follow what the wish actually paid: no coins are still
+  // available from prayer today, so promising 20 would be a lie.
+  const caps=dailyCaps(s)
+  assert.equal(caps.prayer,0,'a spent snack wish leaves no coin cap')
+  const html=makePanel(s,'rewards').html
+  const rows=[...html.matchAll(/<div class="cash-line([^"]*)">([\s\S]*?)<\/div>/g)]
+    .map(m=>({full:m[1].includes('full'),text:m[2].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}))
+  assert.equal(rows[3].text,'祈福 0 / 0','the prayer row reads 0 of 0, not 0 of 20')
+  assert.equal(rows[3].full,false,'an empty cap is never painted as full')
+  assert.ok(html.includes(day.total+' / '+(caps.login+caps.math+caps.games+caps.prayer)),
+    'the maximum drops by the prayer prize the wish did not pay')
+  assert.ok(html.includes('40 / 100'),'a fully claimed login day plus a snack wish tops out at 100')
+})
+
+test('a paid wish keeps the full prayer prize in both the row and the maximum',()=>{
+  const s=newGame()
+  login(s)
+  pray(s,()=>0.1)
+  assert.equal(s.blessing.coins,20)
+  const caps=dailyCaps(s)
+  assert.equal(caps.prayer,20,'a paid wish still reports its 20-coin cap')
+  const day=dailyStatus(s)
+  assert.equal(day.total,day.login+20)
+  const html=makePanel(s,'rewards').html
+  const rows=[...html.matchAll(/<div class="cash-line([^"]*)">([\s\S]*?)<\/div>/g)]
+    .map(m=>({full:m[1].includes('full'),text:m[2].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}))
+  assert.equal(rows[3].text,'祈福 20 / 20','the row fills')
+  assert.equal(rows[3].full,true,'and it is painted as complete')
+  assert.ok(html.includes(day.total+' / 120'),'while the maximum stays at 120')
 })
 
 test('the reward panel still reports the same totals after the colour change',()=>{

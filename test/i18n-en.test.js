@@ -67,6 +67,22 @@ test('a panel the island actually renders has no Chinese left', async () => {
   }
 })
 
+test('the reward panel reads clean English after a snack-only wish', async () => {
+  // The prayer row can end the day at 0 of 0, a shape no other row produces,
+  // so its wording is checked in English too rather than only in Chinese.
+  const {newGame, login, pray} = await import('../src/game.js')
+  const {makePanel} = await import('../src/views.js')
+  const s = newGame()
+  login(s)
+  pray(s, () => 0.9)
+  const root = parse(makePanel(s, 'rewards').html)
+  translateTree(root)
+  const text = textOf(root).replace(/\s+/g, ' ')
+  assert.deepEqual(remainingChinese(root), [])
+  assert.match(text, /Make a wish\s*0 \/ 0/)
+  assert.match(text, /40 \/ 100/)
+})
+
 test('every table entry is a Chinese key and an English value', async () => {
   const common = (await import('../src/en/common.js')).default
   const panels = (await import('../src/en/panels.js')).default

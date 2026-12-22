@@ -316,7 +316,10 @@ export function makePanel(s,page,sub,q,which){
     const caps=dailyCaps(s)
     const progress=[['house','登录',day.login,caps.login],['math','答题',day.math,caps.math],['duck','小游戏',day.games,caps.games],
       ['fountain','祈福',day.prayer,caps.prayer]]
-    const full=(value,cap)=>value>=cap
+    // A row is complete when it filled its own cap. Prayer can end the day at
+    // 0 of 0 after a snack-only wish, which is "nothing left to earn" rather
+    // than "earned everything", so a zero cap never counts as full.
+    const full=(value,cap)=>cap>0&&value>=cap
     // Every entry point earns from one of two shared purses: the chest quiz and
     // fishing both draw the arithmetic allowance, the pool and clam digging both
     // draw the games allowance. A button turns blue once its own purse is empty,
@@ -327,7 +330,7 @@ export function makePanel(s,page,sub,q,which){
     const tone=source=>'small '+(purse(source)?'spent':'gold')
     body='<div class="cash-total">'+i('coin')+day.total+' / '+(caps.login+caps.math+caps.games+caps.prayer)+'</div>'+
       progress.map(([ico,label,value,cap])=>
-      '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+Math.min(100,value*100/cap)+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
+      '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+(cap>0?Math.min(100,value*100/cap):0)+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
       '<p class="cash-note">宝箱和钓鱼共用额度，连连看和挖蛤蜊每轮 10 枚。<br>祈福每天一次，可能给 20 枚金币或一份食材；卖宝藏的金币另算。</p>'+
       row(big('math','math','答题',tone('math'))+big('fishing','fish','钓鱼',tone('math'))+big('go:pool','duck','连连看',tone('games'))+
         big('go:beach','shovel','挖蛤蜊',tone('games'))+
