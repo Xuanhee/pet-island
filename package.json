@@ -5,8 +5,8 @@
   "scripts": {
     "test": "node --test",
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build --base=./",
-    "build:site": "vite build --mode server",
+    "build": "vite build --mode server",
+    "build:portable": "vite build",
     "preview": "vite preview --host 127.0.0.1"
   },
   "license": "PolyForm-Noncommercial-1.0.0",

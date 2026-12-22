@@ -7,12 +7,17 @@ import {readFileSync} from 'node:fs'
 // build is the opposite case — it is served over HTTP, where separate mp3 files
 // stay cached across visits and keep the HTML small. Same source, two answers,
 // which is why the inline threshold is set per mode rather than globally.
+//
+// The two outputs must never share a folder. `dist` is what Cloudflare uploads,
+// and Workers rejects any single asset over 25 MiB — a portable build landing
+// there fails the deploy with "Asset too large" at 45 MB. Keeping the single
+// file in `release` means `npm run build` can never poison the deploy.
 const PORTABLE_INLINE=6_000_000
 
 export default defineConfig(({mode})=>({
   base:'./',
   build:{
-    outDir:mode==='server'?'play':'dist',
+    outDir:mode==='server'?'dist':'release',
     // Both modes clear their output first: a hosted build that reused an older
     // folder kept stale recordings from a previous voice, so play/assets held
     // twice as many mp3 files as the game references and the deploy grew for no
