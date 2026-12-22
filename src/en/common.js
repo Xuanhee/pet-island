@@ -90,6 +90,7 @@ export default [
   ['去答题', 'Answer questions'],
   ['去答题赚金币', 'Answer questions to earn coins'],
   ['去赚金币', 'Earn coins'],
+  ['看看今天还能赚多少', 'see what you can still earn today'],
   ['去练习', 'Practise'],
   ['去沙滩', 'To the beach'],
   ['去喷泉', 'To the fountain'],
@@ -235,8 +236,8 @@ export default [
   ['找美人鱼，去海底解谜', 'Find the mermaid and solve puzzles under the sea'],
   ['船坞找海盗爷爷，看看海盗船', 'Visit the pirate grandpa at the boatyard and see the ship'],
   ['和绿树叶打招呼', 'Say hello to Greenleaf'],
-  ['每天登录和小游戏各 40 金币，答题按每天 10 题各 2 金币。祈福和卖宝藏另算。',
-    'Logging in and mini games pay 40 coins each; answers pay 2 coins for 10 questions a day. Wishes and treasure sales are separate.'],
+  ['每天登录和小游戏各 40 金币，答题按每天 10 题各 2 金币，祈福每天一次可能给 20 金币。卖宝藏的金币另算。',
+    'Logging in and mini games pay 40 coins each; answers pay 2 coins for 10 questions a day; one wish a day may pay 20 coins. Treasure sales are counted separately.'],
   // --- the page itself -----------------------------------------------------
   ['爪爪岛', 'Paw Island'],
   ['小岛准备中…', 'Getting the island ready…'],

@@ -79,7 +79,12 @@ function card(act,ico,title,bottom,cls='',badge=''){
 export function hud(s){
   const r=playerRank(s)
   const profile=button('levels','<span class="avatar">'+i('player')+levelTag(r.level)+'</span><span class="identity"><b>'+nameOf(s)+'</b><span class="xp-track"><span style="width:'+r.progress*100+'%"></span></span></span>','profile',nameOf(s)+'，'+r.level+'级，查看经验和新地区')
-  const wallet=button('math',i('coin')+'<b>'+s.coins+'</b><span>'+i('plus')+'</span>','wallet','金币 '+s.coins+'，去答题')
+  // The "+" is a door to the purse, not a shortcut into a quiz. It used to fire
+  // the quiz action, so a child tapping it to look at their coins was asked
+  // "start answering?" instead of seeing what they had. It now opens the daily
+  // coin panel, which is the one screen that shows today's progress and every
+  // way left to earn more.
+  const wallet=button('rewards',i('coin')+'<b>'+s.coins+'</b><span>'+i('plus')+'</span>','wallet','金币 '+s.coins+'，看看今天还能赚多少')
   const count=bookCount(s)
   const controls=button('wordbook',i('book')+(count?'<b class="word-count">'+count+'</b>':''),'circle wordbook-btn','我的单词本')+ib('audio',s.sound?'sound':'mute',s.sound?'静音':'打开声音')+ib('settings','settings','设置')
   const nav=[['home','回家'],['garden','菜园'],['math','答题'],['shop','商店'],['rewards','奖励'],['map','探险']]
@@ -309,7 +314,8 @@ export function makePanel(s,page,sub,q,which){
     title='每日奖励';emblem='coin';cls='earnings'
     read='每天来玩，做算术，玩小游戏，都能得到金币！'
     const caps=dailyCaps(s)
-    const progress=[['house','登录',day.login,caps.login],['math','答题',day.math,caps.math],['duck','小游戏',day.games,caps.games]]
+    const progress=[['house','登录',day.login,caps.login],['math','答题',day.math,caps.math],['duck','小游戏',day.games,caps.games],
+      ['fountain','祈福',day.prayer,caps.prayer]]
     const full=(value,cap)=>value>=cap
     // Every entry point earns from one of two shared purses: the chest quiz and
     // fishing both draw the arithmetic allowance, the pool and clam digging both
@@ -319,10 +325,10 @@ export function makePanel(s,page,sub,q,which){
     // "full" means the row is complete, which is the opposite of a dry purse.
     const purse=source=>source==='math'?full(day.math,caps.math):full(day.games,caps.games)
     const tone=source=>'small '+(purse(source)?'spent':'gold')
-    body='<div class="cash-total">'+i('coin')+day.total+' / '+(caps.login+caps.math+caps.games)+'</div>'+
+    body='<div class="cash-total">'+i('coin')+day.total+' / '+(caps.login+caps.math+caps.games+caps.prayer)+'</div>'+
       progress.map(([ico,label,value,cap])=>
-      '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*100/cap+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
-      '<p class="cash-note">宝箱和钓鱼共用额度，连连看和挖蛤蜊每轮 10 枚。<br>祈福、卖宝藏的金币另算。</p>'+
+      '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+Math.min(100,value*100/cap)+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
+      '<p class="cash-note">宝箱和钓鱼共用额度，连连看和挖蛤蜊每轮 10 枚。<br>祈福每天一次，可能给 20 枚金币或一份食材；卖宝藏的金币另算。</p>'+
       row(big('math','math','答题',tone('math'))+big('fishing','fish','钓鱼',tone('math'))+big('go:pool','duck','连连看',tone('games'))+
         big('go:beach','shovel','挖蛤蜊',tone('games'))+
         big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small '+(s.blessing.date===today()?'spent':'gold')))
@@ -402,7 +408,7 @@ export function makePanel(s,page,sub,q,which){
     // book still teaches Chinese, or the other way round.
     const tongue=localeChoices.map(c=>button('lang:'+c.id,c.label+(c.id===locale?'<span class="switch on"></span>':'<span class="switch"></span>'),'toggle')).join('')
     body='<div class="island-manage">'+button('customize',i('player')+'我的形象')+button('parents',i('lock')+'家长后台')+'</div>'+
-    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录和小游戏各 '+day.maximum+' 金币，答题按每天 '+day.limit+' 题各 2 金币。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
+    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录和小游戏各 '+day.maximum+' 金币，答题按每天 '+day.limit+' 题各 2 金币，祈福每天一次可能给 20 金币。卖宝藏的金币另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
     '<div class="modes"><span class="mode-label">点东西时读哪种语言</span>'+learn+'</div>'+
     '<div class="modes"><span class="mode-label">小岛说什么语言</span>'+tongue+'</div>'+
     '<p class="rules">点东西时读：点岛上的地标、菜篮子里的食材、宝石柜里的宝藏、单词本里的词，会先读这个语言，再读小岛的语言（两种一样时只读一遍）。地标只在第一次点的时候读，之后保持安静。</p>'+

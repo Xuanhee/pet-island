@@ -163,7 +163,7 @@ export function newGame(){
     xp:0,xpDay:{date:today(),count:0},
     limit:defaultLimit,daily:newDay(),cropDay:{date:today(),count:0},fishingDay:{date:today(),count:0},
     sandDay:{date:today(),count:0},
-    mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:''},
+    mushroomDay:{date:today(),count:0},harvestToday:newHarvest(),blessing:{date:'',surprise:'',coins:0},
     pool:{cleared:0,board:null},sand:newSand(),mushroom:newMushroomProgress(),
     active:'dog',residents:['dog'],friends:{dog:member('dog')},
     plots:[{kind:'carrot',end:1},{kind:'berry',end:1},null],
@@ -285,11 +285,16 @@ export function validate(state){
   if(!fishing||Array.isArray(fishing)||!validDate(fishing.date)||!int(fishing.count,fishingLimit)||
     fishing.count+(fishing.date===state.daily.date?0:state.daily.count)>nonGarden||
     state.daily.count+state.recent.filter(q=>q.miss).length>nonGarden)throw Error('钓鱼记录不完整')
-  if(!Object.hasOwn(state,'blessing'))state.blessing={date:'',surprise:''}
+  if(!Object.hasOwn(state,'blessing'))state.blessing={date:'',surprise:'',coins:0}
   const blessing=state.blessing
   if(!blessing||Array.isArray(blessing)||(blessing.date!==''&&!validDate(blessing.date))||
     (blessing.surprise!==''&&(!blessing.date||!has(treasureValues,blessing.surprise))))throw Error('祈福记录不完整')
-  if(blessing.date!==today())blessing.surprise=''
+  // Saves written before prayer coins were tracked simply start the day at zero;
+  // the field is required from here on so a tampered amount cannot inflate the
+  // rewards panel total past the prayer prize.
+  if(!Object.hasOwn(blessing,'coins'))blessing.coins=0
+  if(blessing.coins!==0&&blessing.coins!==prayerPrize)throw Error('祈福记录不完整')
+  if(blessing.date!==today()){blessing.surprise='';blessing.coins=0}
   if(!Object.hasOwn(state,'harvestToday'))state.harvestToday=newHarvest()
   const harvest=state.harvestToday
   if(!harvest||Array.isArray(harvest)||!validDate(harvest.date)||
@@ -662,7 +667,7 @@ function currentDay(s){
   if(s.sandDay.date!==date)s.sandDay={date,count:0}
   if(s.mushroomDay.date!==date)s.mushroomDay={date,count:0}
   if(s.harvestToday.date!==date)s.harvestToday=newHarvest(date)
-  if(s.blessing.date!==date)s.blessing.surprise=''
+  if(s.blessing.date!==date){s.blessing.surprise='';s.blessing.coins=0}
   return s.daily
 }
 function pay(s,source,amount,day=currentDay(s),cap=dailyCoins){
@@ -679,7 +684,10 @@ function rollTreasure(random){
     if(slot<0)return id
   }
 }
-// Prayer and treasure sales are separate from the three daily coin allowances.
+// Prayer pays a coin prize of its own, so the rewards panel can show it as a
+// fourth row instead of lumping it into the three daily allowances. The coins
+// still bypass those allowances: praying never eats into the login, arithmetic
+// or mini-game purses, and the record only remembers what this prayer paid.
 export function pray(s,random=Math.random){
   const day=currentDay(s)
   if(s.blessing.date===day.date)return null
@@ -689,7 +697,7 @@ export function pray(s,random=Math.random){
   const surprise=butterfly?rollTreasure(random):''
   s.coins+=coins
   if(food)give(s,food)
-  s.blessing={date:day.date,surprise}
+  s.blessing={date:day.date,surprise,coins}
   return {coins,food,surprise}
 }
 export function catchButterfly(s){
@@ -707,16 +715,23 @@ export function sellTreasure(s,id){
   s.coins+=coins
   return coins
 }
+// The day's coin total counts every purse the panel shows, prayer included, so
+// the number beside the coin and the four progress rows can never disagree.
 export function dailyStatus(s){
   const {count:used,login,math,games,freeHint}=currentDay(s),limit=s.limit
   const left=Math.max(0,Math.min(limit-used,Math.floor((dailyCoins-math)/mathPrize)))
-  return {used,limit,left,maximum:dailyCoins,login,math,games,total:login+math+games,freeHint}
+  const prayer=s.blessing.date===today()?s.blessing.coins:0
+  return {used,limit,left,maximum:dailyCoins,login,math,games,prayer,
+    total:login+math+games+prayer,freeHint}
 }
 // Each row of the rewards panel fills exactly when that source has paid all it
 // can today, so a shorter practice day still shows a full arithmetic row.
+// Prayer has one fixed coin prize, so its cap is always that prize. A wish that
+// paid a snack instead leaves the row at 0 of 20: the cap is what prayer could
+// have paid, and the panel should not pretend coins arrived that did not.
 export function dailyCaps(s){
   const mathCap=Math.max(currentDay(s).math,Math.min(dailyCoins,s.limit*mathPrize))
-  return {login:dailyCoins,math:mathCap,games:dailyCoins}
+  return {login:dailyCoins,math:mathCap,games:dailyCoins,prayer:prayerPrize}
 }
 function recordAnswer(s,q,n,singleTry=false){
   if(!q||q.done||n===q.hint||!Array.isArray(q.options)||!q.options.includes(n)||

@@ -542,7 +542,7 @@ test('the first ten completions earn 20 coins, with yarn on the fifth and tenth'
   let s = newGame()
   assert.equal(s.level, '50')
   assert.deepEqual(s.daily, freshDay())
-  assert.deepEqual(dailyStatus(s), {used:0,limit:10,left:10,maximum:40,login:0,math:0,games:0,total:0,freeHint:true})
+  assert.deepEqual(dailyStatus(s), {used:0,limit:10,left:10,maximum:40,login:0,math:0,games:0,prayer:0,total:0,freeHint:true})
   s.level = 'plus'
   const recent = []
   for (let i = 1; i <= 12; i++) {
@@ -589,7 +589,7 @@ test('changing difficulty and switching pets never starts another reward allowan
   assert.equal(restored.first,10)
   assert.equal(restored.coins,0)
   assert.equal(restored.bag.yarn,2)
-  assert.deepEqual(dailyStatus(restored),{used:5,limit:5,left:0,maximum:40,login:0,math:10,games:0,total:10,freeHint:true})
+  assert.deepEqual(dailyStatus(restored),{used:5,limit:5,left:0,maximum:40,login:0,math:10,games:0,prayer:0,total:10,freeHint:true})
 })
 
 test('practice after the cap keeps statistics and never accelerates crops', t => {
@@ -638,15 +638,15 @@ test('changing the daily limit retains rewards earned earlier in the day', () =>
   for (let j = 0; j < 8; j++) solve(s)
   s.limit = 5
   s = reload(s)
-  assert.deepEqual(dailyStatus(s),{used:8,limit:5,left:0,maximum:40,login:0,math:16,games:0,total:16,freeHint:true})
+  assert.deepEqual(dailyStatus(s),{used:8,limit:5,left:0,maximum:40,login:0,math:16,games:0,prayer:0,total:16,freeHint:true})
   assert.equal(solve(s).rewarded,false)
   s.limit = 10
-  assert.deepEqual(dailyStatus(s),{used:8,limit:10,left:2,maximum:40,login:0,math:16,games:0,total:16,freeHint:true})
+  assert.deepEqual(dailyStatus(s),{used:8,limit:10,left:2,maximum:40,login:0,math:16,games:0,prayer:0,total:16,freeHint:true})
   assert.equal(solve(s).coins,2)
   assert.equal(solve(s).coins,2)
   assert.equal(solve(s).rewarded,false)
   s.limit = 15
-  assert.deepEqual(dailyStatus(s),{used:10,limit:15,left:5,maximum:40,login:0,math:20,games:0,total:20,freeHint:true})
+  assert.deepEqual(dailyStatus(s),{used:10,limit:15,left:5,maximum:40,login:0,math:20,games:0,prayer:0,total:20,freeHint:true})
   for (let j = 0; j < 5; j++) solve(s)
   assert.equal(solve(s).rewarded,false)
   assert.equal(s.coins,30)
@@ -696,7 +696,7 @@ test('local midnight resets the allowance and bonus position without a reload', 
   assert.equal(s.total,12)
   assert.equal(s.coins,20)
   clock += 24*60*60*1000
-  assert.deepEqual(dailyStatus(reload(s)),{used:0,limit:5,left:5,maximum:40,login:0,math:0,games:0,total:0,freeHint:true})
+  assert.deepEqual(dailyStatus(reload(s)),{used:0,limit:5,left:5,maximum:40,login:0,math:0,games:0,prayer:0,total:0,freeHint:true})
 })
 
 test('older saves gain a fresh allowance and retain all unrelated progress', () => {

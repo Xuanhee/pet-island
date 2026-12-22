@@ -232,7 +232,7 @@ test('daily overview and spoken rewards agree with amounts for each practice len
     }
     const info=makePanel(s,'rewards')
     assert.equal(dailyStatus(s).total,40+2*limit)
-    assert.ok(info.html.includes((40+2*limit)+' / '+(80+2*limit)))
+    assert.ok(info.html.includes((40+2*limit)+' / '+(100+2*limit)))
     checkSpeech(info.read)
   }
 })

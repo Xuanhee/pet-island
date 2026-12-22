@@ -16,7 +16,7 @@ function rolls(...values) {
 
 test('old saves receive an unused blessing without changing earned coins or previous progress', () => {
   const s = newGame()
-  assert.deepEqual(s.blessing, {date:'',surprise:''})
+  assert.deepEqual(s.blessing, {date:'',surprise:'',coins:0})
   login(s)
   const old = structuredClone(s)
   delete old.blessing
@@ -42,8 +42,8 @@ test('coin and seafood prizes split at 50 percent, with a separate 10 percent ch
       assert.equal(s.coins,coins)
       assert.equal(s.bag.clam||0,Number(!coins))
       assert.equal(s.bag.silver,undefined)
-      assert.deepEqual(s.blessing,{date:today(),surprise})
-      assert.equal(dailyStatus(s).total,0)
+      assert.deepEqual(s.blessing,{date:today(),surprise,coins})
+      assert.equal(dailyStatus(s).total,coins)
     }
   }
 })
@@ -87,7 +87,7 @@ test('changing pets or reloading cannot repeat a prayer or collect a pending but
   assert.equal(catchButterfly(s),'diamond')
   assert.equal(s.bag.diamond,2)
   s = reload(s)
-  assert.deepEqual(s.blessing,{date:today(),surprise:''})
+  assert.deepEqual(s.blessing,{date:today(),surprise:'',coins:0})
   const claimed = structuredClone(s)
   assert.equal(catchButterfly(s),'')
   assert.equal(pray(s,rolls()),null)
@@ -159,11 +159,17 @@ test('prayer and treasure sales are paid in full even after the daily coin allow
   assert.equal(day.total,100)
   assert.deepEqual(pray(s,rolls(0,0,last)),{coins:20,food:'',surprise:'diamond'})
   assert.equal(s.coins,120)
+  // The wish pays outside the three allowances, but the panel total does count
+  // it, so only the prayer row moves: no purse gains a coin it never paid.
+  const after = dailyStatus(reload(s))
+  assert.deepEqual({...after,total:after.total-20,prayer:0},day)
+  assert.equal(after.prayer,20)
+  assert.equal(after.total,120)
   assert.equal(sellTreasure(s,'diamond'),0)
   assert.equal(catchButterfly(s),'diamond')
   assert.equal(sellTreasure(s,'diamond'),200)
   assert.equal(s.coins,320)
-  assert.deepEqual(dailyStatus(reload(s)),day)
+  assert.deepEqual(dailyStatus(reload(s)),after)
 })
 
 test('invalid dates, absent fields and unknown or non-treasure butterfly gifts are rejected', () => {

@@ -93,12 +93,36 @@ test('the blue state is a real style, not the yellow one under another name',()=
   assert.match(spent,/8fd8ff/,'the blue gradient is the visible difference')
 })
 
+test('prayer is a fourth progress row that fills only after the wish',()=>{
+  const s=newGame()
+  login(s)
+  const rows=html=>[...html.matchAll(/<div class="cash-line[^"]*">([\s\S]*?)<\/div>/g)]
+    .map(m=>m[1].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim())
+  const before=rows(makePanel(s,'rewards').html)
+  assert.equal(before.length,4,'the panel shows login, answers, mini games and prayer')
+  assert.equal(before[3],'祈福 0 / 20','prayer starts empty')
+  pray(s,()=>0.1)
+  const after=rows(makePanel(s,'rewards').html)
+  assert.equal(after[3],'祈福 20 / 20','a paid wish fills the prayer row')
+})
+
+test('the prayer row never overfills the bar when the wish only paid a snack',()=>{
+  const s=newGame()
+  login(s)
+  pray(s,()=>0.9)
+  assert.equal(s.blessing.coins,0)
+  const day=dailyStatus(s)
+  assert.equal(day.prayer,0,'a snack-only wish pays no coins')
+  assert.equal(day.total,day.login+day.math+day.games,'so the total stays at the three purses')
+  assert.ok(makePanel(s,'rewards').html.includes('0 / 20'))
+})
+
 test('the reward panel still reports the same totals after the colour change',()=>{
   const s=newGame()
   login(s)
   const day=dailyStatus(s)
   const caps=dailyCaps(s)
   const html=makePanel(s,'rewards').html
-  assert.ok(html.includes(day.total+' / '+(caps.login+caps.math+caps.games)))
+  assert.ok(html.includes(day.total+' / '+(caps.login+caps.math+caps.games+caps.prayer)))
   assert.ok(html.includes('宝箱和钓鱼共用额度'))
 })
