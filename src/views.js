@@ -87,7 +87,15 @@ export function hud(s){
   const p=pet(s)
   const low=hungry(p),sad=!moodValue(p)
   const text=(low?'饿了'+i('satiety')+p.fullness:'')+(sad?i('sad')+'想陪玩':'')
-  const need=text?button('home',i(s.active)+p.name+text,'hunger-tag',low?'回家喂'+p.name:'回家陪'+p.name+'玩'):''
+  // The tag is one line by design, and in English ("Biscuit Hungry 38 Wants to
+  // play") it is wider than a phone. It used to be clipped at the screen edge,
+  // so the second half of the sentence never appeared. The content is written
+  // twice and the pair drifts left when it does not fit, which is the only way
+  // to show the whole line without wrapping a pill into two rows. A short tag
+  // stays still: only a tag that actually overflows is marked as scrolling.
+  const line=i(s.active)+p.name+text
+  const copies='<span class="tag-track"><span class="tag-copy">'+line+'</span><span class="tag-copy" aria-hidden="true">'+line+'</span></span>'
+  const need=text?button('home','<span class="tag-window">'+copies+'</span>','hunger-tag',low?'回家喂'+p.name:'回家陪'+p.name+'玩'):''
   return '<div class="topbar"><div class="status">'+profile+wallet+need+'</div><div class="controls">'+controls+'</div></div><nav aria-label="小岛活动">'+bar+'</nav>'
 }
 
@@ -397,7 +405,9 @@ export function makePanel(s,page,sub,q,which){
     '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录和小游戏各 '+day.maximum+' 金币，答题按每天 '+day.limit+' 题各 2 金币。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
     '<div class="modes"><span class="mode-label">点东西时读哪种语言</span>'+learn+'</div>'+
     '<div class="modes"><span class="mode-label">小岛说什么语言</span>'+tongue+'</div>'+
-    '<p class="rules">点东西时读的语言可以和岛上的语言不同：岛上说中文时也能点读英文单词，反过来也一样。朗读需要设备上有对应语言的语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
+    '<p class="rules">点东西时读：点岛上的地标、菜篮子里的食材、宝石柜里的宝藏、单词本里的词，会先读这个语言，再读小岛的语言（两种一样时只读一遍）。地标只在第一次点的时候读，之后保持安静。</p>'+
+    '<p class="rules">小岛说什么语言：面板说明、提示、题目，以及收菜、喂食、挖沙这类操作提示都用这个语言。两者可以不同，比如岛上说中文，点东西时读英文。</p>'+
+    '<p class="rules">朗读需要设备上有对应语言的语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
     '<div class="details">完成 <b>'+s.total+'</b> 题　·　一次答对 <b>'+s.first+'</b> 题　·　收菜 <b>'+s.harvests+'</b> 次</div>'+
     row(big('recent','star','练习记录','small')+big('guide','map','怎么玩','small gold'))+
     '<div class="save">'+button('backup','导出进度')+button('restore','导入进度')+'</div>'

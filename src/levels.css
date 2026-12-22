@@ -144,7 +144,52 @@
 .fox-bonus{font-size:clamp(14px,2vmin,18px);background:#ffce62;box-shadow:0 3px #cf752b;border-radius:18px;gap:3px;padding:6px 1px;min-height:45px;flex-wrap:wrap}
 .fox-bonus .icon{width:1.55em;height:1.55em}
 .fox-crop>.card{width:100%}
-.hunger-tag{position:absolute;top:calc(100% + 15px);left:0;padding:.18em .68em;gap:5px;white-space:nowrap;border:2px solid white;border-radius:26px;background:#ffdf99;color:#8b4022;box-shadow:0 3px #cb7037;font-size:clamp(14px,2vmin,18px)}
+/* The hunger pill is one line. In English it is wider than a phone, and the
+   old rule let it run past the screen edge, so "Wants to play" was cut in half.
+   It now stops at the screen edge and, when the line does not fit, drifts left
+   as a marquee: the content is written twice and the pair travels one copy's
+   width, which loops without a seam. Only an overflowing tag is marked
+   .rolling (measured after paint), so a short tag still sits still. */
+.hunger-tag{position:absolute;top:calc(100% + 15px);left:0;max-width:100%;padding:.18em .68em;gap:5px;white-space:nowrap;border:2px solid white;border-radius:26px;background:#ffdf99;color:#8b4022;box-shadow:0 3px #cb7037;font-size:clamp(14px,2vmin,18px);display:inline-flex;align-items:center}
+/* The window is the only thing that clips. The pill keeps its border and its
+   shadow intact; the text is cut inside the window instead, and a rolling
+   window fades its own two ends so a half-visible word reads as "more over
+   here" rather than as a broken glyph. A tag that fits has no fade. */
+.tag-window{display:block;overflow:hidden;max-width:100%}
+/* Only the right end fades. The line begins flush with the window, so any fade
+   at the left would eat the first letter of a tag that is holding still; the
+   right fade is the one that says "the sentence continues". A word sliding out
+   on the left is cut clean, which is how a marquee is read anyway. */
+.hunger-tag.rolling .tag-window{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 15px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 15px),transparent 100%)}
+/* The track must keep its own width instead of shrinking to the pill: the
+   marquee moves it by half its width, which is only one copy when the track is
+   the full pair and not the visible slice. */
+.tag-track{display:flex;align-items:center;flex:none}
+.tag-copy{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+/* The second copy only exists for the loop. Keeping it in the layout would
+   double the pill's width and clip a tag that fits, so it stays hidden until
+   the tag is measured as overflowing. */
+.tag-copy+.tag-copy{display:none}
+.hunger-tag.rolling .tag-copy+.tag-copy{display:inline-flex}
+/* The drift pauses at each end. Without the hold the line is already moving
+   when it appears, so the first word is the one the child is least likely to
+   catch; the hold at -50% is the same picture as the hold at 0, because the
+   second copy has taken the first one's place. */
+.hunger-tag.rolling .tag-track{animation:tag-roll 11s linear infinite}
+.hunger-tag.rolling .tag-copy{padding-right:2.2em}
+@keyframes tag-roll{0%,9%{transform:translateX(0)}91%,100%{transform:translateX(-50%)}}
+/* A child who has asked the system for less motion cannot be given a marquee,
+   and a frozen marquee would show the first half of the line forever -- the
+   exact bug this pill was meant to fix. So the pill wraps instead: the whole
+   sentence on two short rows beats one row with an unreachable ending. The
+   duplicate copy exists only for the loop and is dropped here. */
+@media(prefers-reduced-motion:reduce){
+  .hunger-tag.rolling .tag-track{animation:none;display:block}
+  .hunger-tag.rolling{white-space:normal;align-items:flex-start}
+  .hunger-tag.rolling .tag-window{overflow:visible;-webkit-mask-image:none;mask-image:none}
+  .hunger-tag.rolling .tag-copy{display:inline;white-space:normal;padding-right:0}
+  .hunger-tag.rolling .tag-copy+.tag-copy{display:none}
+}
 .resident .needs-food{background:#ffe588!important;color:#9a381c!important}
 .mini .pet-serving .under{padding-inline:6px;gap:7px;font-size:clamp(13px,1.86vmin,16px)}
 .pet-serving em{display:flex;align-items:center;gap:1px;color:#257553;font-style:normal}

@@ -104,7 +104,11 @@ const ENTRIES = {
 
   // Actions, so a tap on a tool can speak the verb rather than the noun.
   water: { zh: zh('浇水', '浇水'), en: en('water', 'water the plants', KIND.action) },
-  dig: { zh: zh('挖沙', '挖一挖沙子'), en: en('dig', 'dig the sand', KIND.action), book: true },
+  // The spoken form matches the written one. It used to read "挖一挖沙子",
+  // which is a different phrase from the card's "挖沙" and from the line the
+  // dig panel speaks, so a child pointing at the card heard words that were
+  // not on it.
+  dig: { zh: zh('挖沙', '挖沙'), en: en('dig', 'dig the sand', KIND.action), book: true },
   // "fish" is the animal and "go fishing" is the thing you do. The two used to
   // share one English spelling, which made the word book show a bare "fish" on
   // the fishing card and read the noun where the action was meant.

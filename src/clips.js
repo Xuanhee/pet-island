@@ -71,7 +71,15 @@ export function hasClip(text,lang){
 // Twelve characters covers any Chinese number word plus a short tail. English
 // needs more: "seventy-three" is thirteen characters on its own, so the window
 // is sized for the longest single word either language can produce.
-const MAX_PIECE=24
+//
+// The window must also fit a whole English prompt, not just a word. A fishing
+// question is spoken as "Which fish has the answer? twelve minus seven, equals
+// what?" and its first piece is 26 characters: with a window of 24 the search
+// never even tried it, so cutLine() returned null and the English line fell
+// through to a device voice that most tablets do not have -- the numbers and
+// the sum were silent. 32 leaves room for the longest baked prompt plus a
+// margin, and costs nothing measurable: the scan is still linear in the line.
+const MAX_PIECE=32
 // The search itself takes the lookup as an argument so it can be tested without
 // a build: under Node there is no import.meta.glob, so the registry is empty.
 //

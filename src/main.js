@@ -210,9 +210,32 @@ function bookPoint(){
   point[1]=Math.min(point[1],world.project(cx,1,cz)[1]-25)
   return point
 }
+// The hunger pill holds one line, and the English wording is wider than a
+// phone. Rather than clip it, the tag drifts once it does not fit — but only
+// then, because a short tag that moves is harder to read than one that sits
+// still. The measurement has to happen after the tag is in the document, so it
+// runs here rather than in hud(), which only returns a string.
+function rollHungerTag(){
+  const tag=bar.querySelector('.hunger-tag')
+  if(!tag)return
+  const track=tag.querySelector('.tag-track')
+  if(!track)return
+  // A copy is half the track, so the tag rolls when one copy is wider than the
+  // room inside the pill. The padding is subtracted because clientWidth counts
+  // it: comparing against clientWidth alone would let a copy overflow by the
+  // two paddings and still be reported as fitting.
+  const copy=track.firstElementChild
+  if(!copy)return
+  const style=getComputedStyle(tag)
+  const room=tag.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0)
+  const over=copy.getBoundingClientRect().width>room+1
+  tag.classList.toggle('rolling',over)
+}
+window.addEventListener('resize',rollHungerTag)
 function redraw(){
   lastMood=moodSignature()
   paint(bar,hud(s))
+  rollHungerTag()
   const controls=floatingControls(s)
   if(controls!==lastLandHtml){
     lastLandHtml=controls
