@@ -55,6 +55,7 @@
   - 6.1 视觉语言
   - 6.2 音效体系
   - 6.3 语音朗读（TTS）
+  - 6.4 环境氛围与水面渲染（萤火虫 / 昼夜 / 海面 / 灯塔）
 - 7. 技术实现要点
   - 7.1 工程结构
   - 7.2 渲染与性能
@@ -532,7 +533,7 @@
 | 动效 | `pop` 弹入（`cubic-bezier(.23,.86,.37,1.26)`）、`bob` 呼吸、`twinkle` 闪烁、`pulse` 心跳 |
 | 暗角 | `radial-gradient` 层叠，`pointer-events:none`，营造绘本聚焦感 |
 
-**昼夜光照切换**：`dark` 值在 `±dt*0.38` 内平滑插值，太阳/轮廓光强度线性衰减，天空色 `lerp` 到蓝紫，夜晚叠加萤火虫粒子与暖色点光。
+**昼夜光照切换**：`dark` 值在 `±dt*0.38` 内平滑插值，太阳/轮廓光强度线性衰减，天空色 `lerp` 到蓝紫，夜晚叠加萤火虫粒子与暖色点光。完整配方（含萤火虫、海面、泳池、喷泉、灯塔）见 **6.4 环境氛围与水面渲染**。
 
 ### 6.2 音效体系
 
@@ -562,6 +563,233 @@
 - 语音列表异步加载：监听 `voiceschanged`，1.4 秒超时
 - 特殊词走专用音效（如"海之歌"直接播旋律，不朗读）
 - **录音优先于合成**：`clips.js` 用 `import.meta.glob('./audio/*/*.mp3')` 在构建期解析，缺失录音在播放前就已知，不会在孩子点下喇叭的瞬间变成一次失败的网络请求。文件名是文案的 FNV-1a 哈希（`clipKey`），重录不重编号
+
+### 6.4 环境氛围与水面渲染（可直接照抄的配方）
+
+这一节是本项目最值得复用的部分：**不加载任何贴图、不跑后处理、不加额外光源**，全部用 `ShaderMaterial` + `InstancedMesh` 在片元里"画"出夜色与水面。所有效果共用一个驱动量 `dark`（0=白天，1=夜晚），由一个 90 分钟周期的昼夜函数决定，因此每个效果都能独立开关、独立降级。
+
+#### 6.4.1 时间源：90 分钟一昼夜
+
+```js
+const phaseMs = 90 * 60 * 1000          // 一个白天或一个夜晚各 90 分钟
+export function islandTime(now = Date.now(), morningAt = 0){
+  const start = morningAt || new Date(now).setHours(0, 0, 0, 0)
+  const phase = Math.floor((now - start) / phaseMs)
+  return { night: phase % 2 !== 0, changeAt: 'HH:MM' }
+}
+```
+
+三个设计约束，缺一个就会出问题：
+
+1. **"睡到天亮"只移动光照相位，不移动日历**。`sleepUntilMorning()` 把 `s.morningAt = now` 写进存档，于是昼夜相位重新从白天开始，但每日限额、饱食度衰减、家长计时仍按真实本地时间算。否则孩子点一次"睡觉"就能刷满一整天的额度。
+2. **`morningAt` 必须进存档并参与校验**，否则刷新页面就等于免费跳过夜晚。
+3. **`changeAt` 只用于 UI 提示**（"18:40 天黑"），不参与任何逻辑判断，避免时区与夏令时把规则算歪。
+
+#### 6.4.2 昼夜过渡：一个 `dark` 值驱动全局
+
+```js
+function lighting(dt){
+  dark += clamp(Number(night) - dark, -dt * .38, dt * .38)   // 关键：速率钳制
+  sun.intensity  = 2.176 * (1 - dark)
+  rim.intensity  = .88   * (1 - dark)
+  sky.intensity  = 1.516 - .576 * dark
+  sky.color.copy(skyDay).lerp(blue, dark)
+  sky.groundColor.copy(groundDay).lerp(violet, dark)
+}
+```
+
+- **`±dt * .38` 的钳制是核心**：约 2.6 秒完成整段过渡。直接 `dark = night` 会让天亮瞬间"闪一下"，儿童产品里这种硬切很刺眼；而插值太快又会让"天黑"这个事件感消失。
+- **`setNight(value, immediate)` 的第二个参数**用于首帧和存档载入：`immediate=true` 时直接 `dark = night`，避免刷新后先亮 2 秒再变暗。
+- **所有下游效果都读 `dark`，不读 `night`**。`night` 是布尔规则量（决定商店关不关门），`dark` 是视觉插值量（0–1 连续）。混用会导致"月亮已经升到一半，商店却突然关门"。
+
+#### 6.4.3 萤火虫：两层实例化四边形 + 程序化翅膀
+
+`fireflies.js` 是本项目最精细的效果，结构与参数如下。
+
+**几何**：一个 `InstancedBufferGeometry`，基础面片只有 4 个顶点（`[-1,-1] [1,-1] [1,1] [-1,1]`），每只虫子靠两个 `InstancedBufferAttribute`（`centerSize` = xyz + 尺寸，`lightTint` = rgb + 强度）定位。**一层只发一次 draw call**，60 个群落 + 2 个引导灯共约 300 个光点仍是 1 次绘制。
+
+**两层分工**（这是关键设计）：
+
+| 层 | 朝向 | 混合 | 用途 |
+| --- | --- | --- | --- |
+| `firefly-swarms` | 面向相机（`v.xy += position.xy * size`，在视图空间偏移） | `AdditiveBlending`，`depthWrite:false` | 空中的虫体与光晕 |
+| `firefly-light-pools` | 平铺在地面/水面（`p.xz += vec2(position.x, -position.y) * size`） | 同上 | 打在沙地、木栈道、水面上的反光斑 |
+
+**为什么必须拆两层**：如果只做面向相机的精灵，光点会浮在空中，看起来像"飘着的灯泡"；如果只做地面贴片，又看不到虫子本身。两层用同一份位置数据、不同的投影方式，才能同时得到"空中的虫"和"地上的光"。地面层 `renderOrder = 1`、空中层 `2`，保证叠加顺序稳定。
+
+**片元里的形状全是解析式，没有贴图**：
+
+```glsl
+// 空中层：柔边 + 核心 + 一对翅膀
+float rim   = max(0., 1. - dot(q,q));
+float inner = exp(-d * 59.);                    // 高斯核心
+float core  = 1. - smoothstep(.001, .009, d);   // 硬核心（最亮点）
+vec2  wing  = vec2(abs(q.x), q.y) - vec2(.086, .084 + .031*flap);
+float spot  = dot(wing, vec2(.67, -.74));
+float wings = exp(-224.*dot(wing,wing) - 552.*spot*spot);  // 各向异性高斯 = 蝶翼
+float power = rim*rim*rim*(.142 + .113*rim*rim) + .58*inner + core + .52*wings;
+vec3  c     = mix(tint.rgb, vec3(1.,1.,.822), max(core, wings*.65));
+```
+
+- `flap = sin(time*21. + p.x*3. + p.z)`：**扇翅频率由世界坐标偏移**，相邻的虫子不会同步闪，避免"整片灯一起呼吸"的机械感。
+- 翅膀用**两个高斯相乘**（一个控制到翅根的距离、一个控制沿翅展方向），比画椭圆省事，且天然有羽化边缘。
+- `gl_FragColor.a = min(1., power * tint.a) * night`：**整体乘 `night`**，所以白天完全不渲染（`root.visible = strength > 0` 提前 return，连 draw call 都省掉）。
+
+**运动**：三层不同周期叠加，避免任何可见的循环。
+
+```js
+const a = speed * t + phase                      // 群落自身漂移
+const u = x + .318*sin(a), v = z + .268*cos(a*1.23)   // 1.23 倍频 → 李萨如轨迹
+// 每只虫再绕群落中心做半径递增的轨道
+const angle  = a*(.893 + j*.087) + 2.392*j
+const radius = .321 + .245*j + .157*sin(angle*2.2)
+const py     = y + .572 + .184*j + .293*sin(angle*1.466) + .111*cos(a*3.119)
+const pulse  = .5 + .5*sin(1.726*t + j*1.61 + phase + .51*sin(angle))
+```
+
+`1.23`、`1.466`、`3.119`、`1.726` 这些**无理数般的非整数比**是刻意的：任何整数比都会在几十秒后回到同一相位，孩子会看出来"它们在转圈"。同理 `j%3 ? tint : honey` 让 1/3 的虫换色，`size = .294 + .067*(j%3) + .307*pulse` 让大小也带脉动。
+
+**两个真实点光源**（`PointLight`，`0xffd378` / `0xffe599`，距离 8.27，衰减 1.766）只挂在**离玩家最近的两个引导群落**上，其余 58 个群落只用加色贴片。这是性能与观感的分界线：点光源能给角色投出暖色边缘光，但每个都会增加光照计算；60 个点光源在移动端会直接掉帧。
+
+**避让逻辑**（容易被忽略但必须有）：虫子会主动避开角色脸部和正在交互的目标。
+
+```js
+const clearance = Math.max(center - 1.237, Math.abs(screenZ - .818) - 1.003)
+fade = .081 + .919 * smoothstep(clearance, 0, .792)   // 靠近脸部 → 淡出到 8%
+```
+
+`fade` 最低保留 `0.081` 而不是 0，因为"完全消失"比"变淡"更像 bug。同理，钓点、泳池、沙滩挖掘区各有一个矩形/圆形避让区，用 `smoothstep(clearance, 0, .64)` 平滑压暗。
+
+#### 6.4.4 小蝴蝶引路：脚本化飞行 + 尘埃粒子
+
+`starlight.js` 的 `makeTrail()` 是一个"三站引路"过场，适合任何需要**软引导**（不弹窗、不画箭头）的场景。
+
+- **三站固定坐标** `trailStops = [[-3.62,-12.88], [-5.9,-15.38], [-10.62,-15.83]]`，最后一站埋着宝箱。
+- **飞行不是贝塞尔，而是"插值 + 三轴正弦扰动"**：
+
+```js
+const u = smoothstep(age, 0, 1.8)
+insect.position.lerpVectors(origin, target, u)
+const bend = sin(PI * u)                       // 中段最大，两端为 0
+insect.position.x += .29*sin(3.2*age) + .37*bend
+insect.position.z += .24*cos(3.4*age) + 1.63*bend
+insect.position.y += .17*sin(age*4)   + 1.21*bend
+```
+
+`bend = sin(π·u)` 的作用是**让绕行只发生在中途**：起点和终点都精确落位，不会出现"到达后还在抖"的问题。这是比贝塞尔更省事、更好调的做法——三个轴的扰动量可以独立调，而贝塞尔改一个控制点会牵动整条曲线。
+
+- **翅膀**：`wings[0].rotation.y = .31 + .74*sin(t*12.2)`，另一侧取负值。`12.2` rad/s ≈ 1.94 Hz，接近真实蝴蝶但略慢，儿童看得出"在扇"。
+- **尘埃**：32 个 `OctahedronGeometry` 的 `InstancedMesh`，沿路径回溯分布：
+
+```js
+const f = (n/dust.count + age*.65) % 1        // 每颗粒子的相位
+const fwd = max(0, u - f*.65)                 // 沿已飞过的路径回溯
+mote.position.lerpVectors(origin, target, fwd)
+mote.position.y += 1.18*sin(PI*fwd) - f*1.26  // 抛物线拱起后缓慢下沉
+mote.scale.set(size, size*2.5, size)          // 纵向拉伸 = 拖尾感
+```
+
+`size*2.5` 的纵向拉伸是廉价但有效的"运动模糊"替代：粒子本身不动，靠非等比缩放产生速度感。
+
+#### 6.4.5 海面：单个 480×480 平面，全部在片元里算
+
+`terrain.js` 的海面只有**一个 `PlaneGeometry(480,480)`、一个 `ShaderMaterial`、零贴图**。所有"海岸线—浅滩—深海"的分层都靠极坐标重建，不依赖任何几何。
+
+```glsl
+vec2  q     = (p - vec2(0., -14.95)) / vec2(26.4, 20.45);   // 归一化到椭圆
+float a     = atan(q.y, q.x);
+float coast = 1. + clamp(.85 - sin(a), 0., 1.) * (.032*cos(4.*a+.8) + .035*sin(7.*a) + .024*cos(9.*a));
+float shore = (length(q) - coast) * 23. - extra;            // 到岸线的有符号距离
+float d     = shore + .041*sin(a*46.+time) + .036*sin(a*15.-time) + .042*cos(time*1.5);
+```
+
+**核心是 `d`（到岸距离）**，后面所有效果都是 `d` 的函数：
+
+| 效果 | 表达式 | 说明 |
+| --- | --- | --- |
+| 浅滩→泻湖→深海 | `mix(shallows, lagoon, smoothstep(1.5,3.65,d))` 再 `mix(…, deep, smoothstep(3.,9.,d))` | 三段色阶，比单次 `mix` 更有层次 |
+| 浪花 | `1. - smoothstep(.018, .06, abs(d - 1.89 - .05*cos(time*1.6)))` | 在 `d≈1.89` 处画一条随波起伏的窄带 |
+| 涌浪 | `sin(p.x*.825 + p.y*.2 + sin(p.y*.62 + time*.4)) * cos(p.y*1.11 + …)` | 两个不同方向的波相乘 = 干涉纹 |
+| 波峰高光 | `(1.-smoothstep(.8,.95,crest)) * max(0., swell)` | 只在"波峰且涌浪为正"处提亮 |
+| 太阳/月光碎光 | 网格 `floor(grid)` + `hash` 抖动 + `smoothstep(.42,.76,rand)` | 稀疏分布，`rand>.91` 时额外加十字星芒 |
+
+**碎光（glint）的做法值得单独记**：不是采样贴图，而是把海面切成网格，每格用 `hash` 得到一个随机数决定"这一格有没有亮片"，`rand > .91` 才画，再用 `length(f * vec2(.321 + rand*.18, 1.))` 把圆点拉成横向椭圆——这就是"海面反光"的廉价近似。
+
+**夜晚的三处改动**（都在同一个片元里，靠 `night` 混合）：
+
+```glsl
+c += vec3(.004,.061,.087) * night * smoothstep(.65,1.,crest) * (1.-smoothstep(1.8,3.8,d));  // 冷色浪尖
+// 灯塔倒影：一条被横向波纹切碎的暖色光带
+float lane   = (1.-smoothstep(.063,.711,abs(lamp.x + .14*swell))) * smoothstep(3.2,5.,lamp.y) * (1.-smoothstep(5.,10.,lamp.y));
+float ripple = sin(12.*p.y + time*1.6 + 2.4*swell + crest);
+c += vec3(.247,.122,.028) * night * lane * (.09 + .91*smoothstep(.55,.99,ripple));
+```
+
+灯塔倒影的关键是 **`abs(lamp.x) < 0.711` 的窄条 × `lamp.y` 的区间窗 × 高频波纹**：三者相乘才得到"一条被水波切碎的光柱"，只做其中任何一个都会变成一块发光矩形。
+
+**配色双轨**：所有颜色都写成 `palette(dayColor, moonColor)`，即 `mix(day, moon, night)`。这样白天和夜晚是**同一份代码的两个端点**，不需要维护两套材质，也不会出现"改了白天忘了夜晚"。
+
+#### 6.4.6 泳池与喷泉：局部水面的两种范式
+
+**泳池（`pool.js`）——有交互的水**。它的特殊之处是 `unoccupied` 布尔 uniform：当鸭子/游泳圈在水里时，水面细节减半（`detail = unoccupied ? 1. : .52`），因为角色的倒影与涟漪已经提供了视觉信息，再叠加波纹会显得脏。
+
+```glsl
+float depth = radius - length(max(abs(p)-inner, vec2(0.))) - min(0., max(d.x,d.y));  // 圆角矩形的内距离场
+vec3  c = mix(vec3(.07,.843,.87), vec3(.018,.50,.855), smoothstep(.18,3.3, depth + .12*wave));
+c += detail * vec3(.026,.07,.064) * (lines + .6*wave);          // 池底瓷砖 + 波纹
+c += vec3(.32,.28,.22) * (1.-smoothstep(.0,.045, abs(depth - .108 - .021*wave)));  // 池边亮边
+```
+
+- **圆角矩形用内距离场**（`abs(p)-inner` 再取 `max` 分量），一行就得到"圆角 + 正确的池壁厚度"，比用几何体拼省事得多。
+- **`wake()` 函数**给每个漂浮物生成一圈扩张的环：`abs(d - 1.1 - .18*sin(3.*time + d*3.))`，配合 `1.-smoothstep(.012,.066,ripple)` 得到极窄的亮环。四个漂浮物（鸭子、游泳圈、沙滩球、小鸟）共用同一个函数，只是 `size` 不同。
+- **滑梯下的阴影是手动画的**：不透明水面收不到默认 shadow map，所以用 `smoothstep(.38,.74,shade)` 手动压暗一片区域，再画两道 `crest` 泡沫。这是"想用实时阴影但水面不接收"时的标准兜底。
+
+**喷泉（`fountain.js`）——有结构的水**。它是极坐标的：
+
+```glsl
+float r = length(p), a = atan(p.x, p.y);
+float wave = sin(15.*r - 4.2*time + 1.3*sin(a*7. - 1.24*time));   // 同心圆波 + 角向扰动
+float d    = mod(a + PI, TAU/jets) - PI/jets;                     // 到最近水柱的角向距离
+float splash = length(vec2(r*sin(d), r*cos(d) - reach));          // 落水点
+float ring   = (1.-smoothstep(.006,.029, abs(splash - .068 - .24*u))) * (1.-u);  // 向外扩张的环
+```
+
+`mod(a + PI, TAU/jets)` 把圆周切成 `jets` 个扇区，每个扇区算一次到落水点的距离——**一次计算覆盖全部水柱**，水柱数量变了也不用改代码。`u = fract(1.48*time)` 让圆环以固定频率向外推并淡出（乘 `1-u`）。
+
+#### 6.4.7 灯塔与夜间光源
+
+```js
+function updateBeacon(t, night){
+  const light = night * (.965 + .035*sin(t*1.28))        // 轻微呼吸
+  windows.material.color.setRGB(1, 1 - .46*night, 1 - .94*night)  // 白 → 暖黄
+  windows.material.emissiveIntensity = .83 * light
+  glow.visible = night > 0
+  glow.material.opacity = .46 * light
+}
+```
+
+- **窗户颜色用 `setRGB` 直接插值**：`(1, 1-0.46n, 1-0.94n)` 从白走到 `(1, .54, .06)`，比 `lerp` 两个 `Color` 对象省一次分配。
+- **光晕是一张 `Sprite`/平面 + `opacity`**，不是 `PointLight`。灯塔在场景边缘，加真实光源收益极低但成本固定；用加色平面在正交相机下几乎无法分辨。
+- **`glow.visible = night > 0`** 而不是改透明度到 0：完全透明仍然参与排序与混合，直接隐藏更省。
+
+#### 6.4.8 落地清单（把这套搬到自己项目时按顺序做）
+
+1. **先定时间源**：一个返回 `{night, changeAt}` 的纯函数 + 一个可存档的相位偏移量。这一步做错，后面全部要返工。
+2. **再定 `dark` 插值**：`dark += clamp(target - dark, -dt*k, dt*k)`，`k` 取 0.3–0.4（约 2.5–3 秒过渡）。
+3. **水面先做"到岸距离"**：只要 `d` 算对了，浅滩/深海/浪花/碎光都是它的函数。不要先做颜色。
+4. **所有水面用 `palette(day, moon)` 双轨配色**，一次写完白天和夜晚。
+5. **萤火虫分两层**（空中精灵 + 地面光斑），共用一个位置数组；点光源只给最近的 1–2 个群落。
+6. **所有片元形状用解析式**（`exp` 高斯、`smoothstep` 边、`mod` 扇区），零贴图。贴图会带来 mipmap、色彩空间、内存三件麻烦事。
+7. **避让区一定要留最小可见度**（如 8%），不要淡到 0。
+8. **性能红线**：单场景 draw call ≤ 60，点光源 ≤ 4，片元里禁止 `for` 循环（本项目全部展开或用 `mod` 折叠）。
+
+**常见坑**：
+
+- 水面材质是 `ShaderMaterial` 时**不会自动接收阴影**，需要手动画阴影或用 `onBeforeCompile` 注入。
+- `AdditiveBlending` + `depthWrite:false` 的物体**必须设 `renderOrder`**，否则与透明 UI 的层级会随相机角度跳变。
+- `InstancedBufferGeometry` 要显式设 `geometry.instanceCount`，且 `frustumCulled = false`（实例包围盒不会自动更新）。
+- 着色器里用 `#include <colorspace_fragment>` 才能正确输出到 sRGB，漏了会让颜色整体偏暗。
+- `atan(y, x)` 的参数顺序在 GLSL 里是 `atan(y, x)`，写反会导致海岸线镜像。
 
 ---
 
@@ -726,6 +954,28 @@ tools/             # narration-audit.mjs：朗读文案枚举与烘焙体积估�
 | 词库规模 | 75 条 |
 | 学习语言 | `zh-CN` / `en`（`?learn=` 或设置页切换） |
 
+### 8.8 环境氛围与水面（对应 6.4）
+
+| 参数 | 默认 | 调大 / 调小的效果 |
+| --- | --- | --- |
+| 昼夜周期 `phaseMs` | 90 分钟 | 调小 → 孩子一天能看到多次天黑，事件感强但打断玩法；建议 60–120 |
+| 光照过渡速率 | `0.38 /s`（约 2.6 秒） | 调小 → 更柔和但"天黑"事件感变弱；调大 → 硬切，低龄不友好 |
+| 太阳强度（白天） | `2.176` | 与 `rim 0.88`、`sky 1.516` 是一组，改一个要一起调 |
+| 天空夜色 | `blue` / `violet`（`lerp(dark)`） | 决定夜晚整体偏冷还是偏紫 |
+| 萤火虫群落数 | 54 个（每群落 4–6 只） | 超过 80 个后移动端掉帧，且画面变"噪" |
+| 萤火虫点光源 | 2 个（只给最近群落） | 最多 4 个；每个约 +1 次光照计算 |
+| 脸部避让半径 | 1.237 / 1.003（椭圆） | 调小 → 光点会糊在脸上 |
+| 最小可见度 | `0.081`（8%） | 不要设为 0，否则像 bug |
+| 扇翅频率 | `21.0 rad/s` | 与 `p.x*3 + p.z` 相位偏移绑定，改频率要保留偏移 |
+| 海面网格 | 480×480 单平面 | 不要切分，全部效果在片元里算 |
+| 浅滩 / 深海色 | `#47dbb0` → `#0f57a3`（夜：`#02273a`） | 用 `palette(day, moon)` 双轨 |
+| 浪花位置 | `d ≈ 1.89`，带宽 `.018–.06` | 决定浪花离岸多远、多细 |
+| 碎光密度 | `rand > .91`（约 9%） | 调低 → 更稀疏高级；调高 → 像撒了糖 |
+| 泳池细节衰减 | 有角色时 `1 → .52` | 避免波纹与人影叠加显脏 |
+| 喷泉水柱数 `jets` | 6（`mod` 折叠，改数不用改着色器） | 4–8 之间视觉最稳 |
+| 灯塔呼吸 | `.965 + .035*sin(t*1.28)` | 幅度再大就像报警灯 |
+| 灯塔倒影带宽 | `abs(lamp.x) < .711` | 与 `lamp.y` 区间窗相乘，单独调任一项都会变形 |
+
 ---
 
 ## 9. AI 一键生成 Prompt 骨架
@@ -754,6 +1004,15 @@ C. 采蘑菇：6 关 [60/12 … 180/30]，每关 24s，蘑菇存活 2 拍，袋�
 正交等距相机；低多边形圆角造型；静态场景 batch 合批为单 Mesh；假阴影贴片；贴纸感 UI（3px 白描边 + 多层 box-shadow 做厚度）；全部图标自绘 SVG；尺寸用 clamp()+vmin。
 音频全部 Web Audio 程序化合成（无音频文件），音效/音乐双总线，朗读时自动压低音乐；背景音乐用音阶字符串记谱；TTS 只用本地中文语音，移动端必须在真实点击内预热。
 
+【环境氛围（全部程序化，零贴图）】
+1. 昼夜：90 分钟一相位，islandTime() 返回 {night, changeAt}；"睡到天亮"只移动存档里的 morningAt，日历与限额仍按真实时间；视觉用单一 dark 值按 ±dt*0.38 插值驱动太阳/轮廓光/天空色，约 2.6 秒过渡。
+2. 萤火虫：InstancedBufferGeometry 基础面片 4 顶点，两层——面向相机的精灵（翅膀用两个高斯相乘、扇翅相位按世界坐标偏移）与平铺在地面的加色光斑；整体乘 night，白天不渲染；点光源只给最近 1–2 个群落；对角色脸部与交互目标做 smoothstep 避让，最小保留 8% 可见度。
+3. 夜间引导蝴蝶：三站固定坐标，位置 = lerp + 三轴正弦扰动，扰动幅度乘 sin(π·u) 使起终点精确落位；翅膀 rotation.y 正弦摆动；32 个 InstancedMesh 八面体尘埃沿路径回溯分布，纵向拉伸 2.5 倍做拖尾。
+4. 海面：单个 480×480 平面 + ShaderMaterial，极坐标重建海岸线得到"到岸距离 d"，浅滩/泻湖/深海三段色阶、浪花、涌浪干涉纹、网格 hash 碎光全部是 d 的函数；夜间叠加冷色浪尖与灯塔倒影（窄条 × 区间窗 × 高频波纹三者相乘）；所有颜色写成 palette(day, moon) 双轨。
+5. 局部水面：泳池用圆角矩形内距离场 + wake() 环形涟漪，有角色时细节衰减到 52%，滑梯阴影手动画；喷泉用 mod(a, TAU/jets) 把圆周切扇区，一次计算覆盖全部水柱。
+6. 灯塔：窗户 setRGB 插值 + emissiveIntensity 呼吸，光晕用加色平面而非实时光源，night>0 时直接 visible 切换。
+7. 红线：单场景 draw call ≤ 60、点光源 ≤ 4、片元内禁止 for 循环、水面着色器必须 #include <colorspace_fragment>。
+
 【架构铁律】
 game / math / link / mushroom / journey / reefPuzzles / locale / wordbook / touchWord 零 DOM 零 Three.js，可被 node --test 直接单测；main.js 用 page+sub+mini 状态机 + data-act 字符串事件分发；不可逆按钮渲染后 disabled 400ms。
 
@@ -777,6 +1036,13 @@ game / math / link / mushroom / journey / reefPuzzles / locale / wordbook / touc
 | 目标年龄段 | 调 `rewardLimits`、`xpThresholds`、`foodFullness`、`cookSeconds` |
 | 教学语言 / 学科 | `lexicon.js` 词条表 + `phrases.js` 句式 + `locale.js` 语言链 |
 | 解锁节奏 | `main.js` 的 `mermaid/mist/upstairs` 三处等级判断 + `atlas.js` 的 `open` 判定 |
+| 昼夜周期 / 过渡速度 | `daylight.js` 的 `phaseMs` + `world.js` 中 `lighting()` 的 `dt*.38` |
+| 夜晚整体色调 | `world.js` 的 `blue / violet` 两个常量 + 各着色器的 `palette(day, moon)` |
+| 萤火虫数量与分布 | `fireflies.js` 的 `places` 数组（世界坐标）+ `count` 规则 |
+| 引路蝴蝶路线 | `starlight.js` 的 `trailStops`（三站坐标） |
+| 海面视觉 | `terrain.js` 的 `oceanMat` 片元着色器（浅滩/深海色、浪花位置、碎光密度） |
+| 泳池 / 喷泉水面 | `pool.js` 的 `water()`、`fountain.js` 的 `water()`，只改 uniform 与色阶 |
+| 夜间营业限制 | `daylight.js` 的 `asleep` 表（哪些地点天黑关门） |
 
 ---
 

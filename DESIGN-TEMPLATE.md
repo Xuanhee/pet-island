@@ -280,6 +280,7 @@ clam 600 / crab 80 / moonShell 80 / razor 40 / kingRazor 5 / octopus 1  →  剩
 - 每 90 分钟切换昼/夜（`islandTime`），夜晚灯光变蓝、萤火虫出现、部分场景关闭。
 - 点床 → 睡到天亮（只改光照周期，不改日历与计时器）。
 - 夜晚彩蛋：连续点灯塔 3 次 / 稻草人 3 次，各触发一句外星人台词。
+- **萤火虫、昼夜过渡、海面 / 泳池 / 喷泉水面、灯塔光晕的完整实现配方见 [`paw-island-game-design-template.md`](./paw-island-game-design-template.md) 第 6.4 节**（含着色器片段、参数表与常见坑）。
 
 ---
 
