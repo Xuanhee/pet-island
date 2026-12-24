@@ -240,6 +240,7 @@ export function play(name) {
     case 'open': chime([64,69,72],.053,.093); break
     case 'buy': chime([76,83,88],.071,.119); break
     case 'correct': chime([72,76,79,84],.101); break
+    case 'remind': chime([79,76],.19,.07); break
     case 'retry': chime([67,64,67],.123,.106); break
     case 'collect': chime([79,86],.072,.137); break
     case 'love': chime([76,79,81,88],.092,.115); break

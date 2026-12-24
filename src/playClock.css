@@ -1,0 +1,161 @@
+/* Remaining play time, under the top-left avatar. Same cream/round language
+   as the HUD, dock and toast. */
+.play-clock{
+  position:fixed;
+  inset:auto;
+  left:var(--left);
+  top:calc(var(--top) + var(--hud) * 1.4);
+  z-index:2147483647;
+  margin:0;
+  padding:0;
+  width:auto;
+  height:auto;
+  border:0;
+  background:transparent;
+  color:var(--brown);
+  overflow:visible;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:8px;
+  pointer-events:none;
+  font:800 clamp(13px,1.9vmin,16px)/1.2 var(--round);
+  color:var(--brown);
+}
+.play-clock[hidden]{display:none}
+/* Keep the controls off task cards, parent dialogs and full-screen activities.
+   The non-interactive end-of-session notice remains visible during a game. */
+#game:not([data-mode="island"]):not([data-mode="home"]) ~ .play-clock .play-clock-row,
+body:has(dialog[open]) .play-clock .play-clock-row{display:none}
+body:has(dialog[open]) .play-clock .play-bubble{display:none}
+#game:not([data-mode="island"]):not([data-mode="home"]) ~ .play-clock{
+  top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:90vw;
+}
+#game:not([data-mode="island"]):not([data-mode="home"]) ~ .play-clock .play-bubble:before{display:none}
+/* 时钟 + 加号：外层 44×44 透明按钮保证触控热区，内部 32px 小圆面做奶油蜂蜜视觉。 */
+.play-clock-row{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  pointer-events:none;
+}
+.play-clock-add{
+  position:relative;
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:#7a4518;
+  pointer-events:auto;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.play-clock-add-face{
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  padding-bottom:2px;
+  border:2px solid #fffdf2;
+  border-radius:50%;
+  background:linear-gradient(#fff1a8,#ffc94d);
+  box-shadow:0 3px #dca33b,0 4px 8px #4d3b2626,inset 0 2px #fff9cb;
+  color:#7a3b16;
+  font:900 23px/1 'Trebuchet MS',var(--round);
+  text-shadow:0 1px #fff3b5;
+}
+.play-clock.warning .play-clock-add-face{background:linear-gradient(#fff0b4,#ffbf4f)}
+.play-clock.final .play-clock-add-face{
+  border-color:#fff1d6;
+  background:linear-gradient(#ffe0a0,#ff9f62);
+  color:#7a2e18;
+}
+.play-clock-add:hover .play-clock-add-face{filter:brightness(1.055)}
+.play-clock-add:active:not(:disabled){transform:none;filter:none}
+.play-clock-add:active:not(:disabled) .play-clock-add-face{transform:scale(.92)}
+.play-clock-add:focus-visible{outline:4px solid #127d71;outline-offset:2px}
+@media(hover:hover){
+  .play-clock-add:hover:not(:disabled){transform:none;filter:none}
+}
+.play-clock-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:.32em;
+  min-height:44px;
+  padding:0 .8em 0 2px;
+  white-space:nowrap;
+  border:2px solid #fffdf2;
+  border-radius:999px;
+  background:linear-gradient(#fffdf0,#fff3d0);
+  box-shadow:0 3px #eac681,0 5px 10px #4d3b2626;
+  color:#6a4126;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;
+}
+button.play-clock-chip{pointer-events:auto;touch-action:manipulation}
+button.play-clock-chip:focus-visible{outline:4px solid #127d71;outline-offset:2px}
+.play-clock-chip .clock-svg{width:clamp(36px,5vmin,43px);height:auto;display:block;flex:none}
+.play-clock.warning .play-clock-chip{color:#9a4a1f}
+.play-clock.final .play-clock-chip{
+  border-color:#fff1d6;
+  background:linear-gradient(#fff0cf,#ffd79c);
+  box-shadow:0 3px #e1a663,0 5px 10px #4d3b2626;
+  color:#a33a1e;
+}
+.play-bubble{
+  position:relative;
+  max-width:min(74vw,250px);
+  padding:8px 14px 10px;
+  border:2px solid #f0cf8d;
+  border-radius:18px;
+  background:linear-gradient(#fffdf3,#fff4d6);
+  box-shadow:0 3px #e6b96e,0 6px 16px #3d2a1f33;
+  color:#6a3b1d;
+  font-weight:800;
+  line-height:1.35;
+  transform-origin:18px 0;
+}
+.play-bubble[hidden]{display:none}
+.play-bubble:before{
+  content:"";
+  position:absolute;
+  left:16px;
+  top:-9px;
+  width:16px;
+  height:16px;
+  border-left:2px solid #f0cf8d;
+  border-top:2px solid #f0cf8d;
+  border-radius:3px 0 0 0;
+  background:#fffdf3;
+  transform:rotate(45deg);
+}
+.play-bubble.show{animation:play-bubble-pop .22s ease-out both, play-bubble-shake 1s ease-in-out .22s infinite}
+.play-bubble.final{border-color:#f1a07a;background:#fff6e6;color:#a13a20;box-shadow:0 3px #de986b,0 6px 16px #3d2a1f33}
+.play-bubble.final:before{border-color:#f1a07a;background:#fff6e6}
+@keyframes play-bubble-pop{
+  from{opacity:0;transform:translateY(-6px) scale(.96)}
+  to{opacity:1;transform:none}
+}
+/* While a notice is visible it pulses every second: a gentle shake plus a
+   slight scale so it is easy to notice. */
+@keyframes play-bubble-shake{
+  0%,100%{transform:scale(1) rotate(0deg)}
+  12%{transform:scale(1.06) rotate(-2.2deg) translateX(-2px)}
+  25%{transform:scale(1.035) rotate(2deg) translateX(2px)}
+  38%{transform:scale(1.05) rotate(-1.6deg) translateX(-1.4px)}
+  50%{transform:scale(1.025) rotate(1.2deg) translateX(1.2px)}
+  62%{transform:scale(1.04) rotate(-.8deg) translateX(-.6px)}
+  78%{transform:scale(1.015) rotate(.4deg)}
+}
+@media (prefers-reduced-motion:reduce){
+  .play-bubble.show{animation:none}
+}

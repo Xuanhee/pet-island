@@ -2,6 +2,9 @@ import {nameOf,islandName,normalizeProfile} from './profile.js'
 import {setAvatar} from './avatar.js'
 import {openAvatarEditor} from './avatarEditor.js'
 import {createPlayLimit} from './playLimit.js'
+import {createPlayClock} from './playClock.js'
+import {clockText} from './clock.js'
+import './clock.css'
 import {familyPanel} from './parents.js'
 import {createTuningSync, tuningFields} from './tuning.js'
 import './levels.css'
@@ -72,6 +75,13 @@ try{
 let locked=false,editor=null
 const playLimit=createPlayLimit({onChange:syncLimit})
 const family=familyPanel(playLimit,{read:tuning,write:applyTuning})
+// The countdown clock under the avatar. It only reads the play-limit snapshot,
+// so it stays independent of the island's own day/night light.
+const playClock=createPlayClock({onReadTime:()=>{
+  if(locked||opening||document.querySelector('dialog[open]'))return
+  const line=clockText()
+  message(line,'clock',2600,s.sound?line:'')
+}})
 
 function tuning(){
   return {level:s.level,rewards:s.limit,exp:s.xp,coins:s.coins,tickets:s.mushroom.tickets}
@@ -134,6 +144,7 @@ function syncLimit(state){
     }
   }
   family.update(state)
+  playClock.update(state,!opening)
   if(pullTuning(state)){
     q=null
     if(world)commit()
