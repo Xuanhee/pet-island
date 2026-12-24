@@ -1,6 +1,6 @@
 # 爪爪岛
 
-**公开版 v0.9.0 · 亲子编程学习示例**
+**公开版 v1.0.0 · 亲子编程学习示例**
 
 本项目分享源码的目的仅为学习、研究与技术交流。当前版本只提供源代码，不提供成品游戏、在线试玩或运营服务。使用者需自行搭建开发环境、安装依赖并从源码编译运行。根目录的 `index.html` 是 Vite 开发入口，双击无法直接运行游戏。
 
@@ -23,6 +23,7 @@
 | 昵称与标题 | [profile.js](./src/profile.js)、[title.js](./src/title.js) |
 | 角色外观与模型 | [avatar.js](./src/avatar.js)、[avatarEditor.js](./src/avatarEditor.js)、[characters.js](./src/characters.js) |
 | 家长设置与每日计时 | [parents.js](./src/parents.js)、[playLimit.js](./src/playLimit.js) |
+| 顶部时钟与剩余游玩时间 | [clock.js](./src/clock.js)、[playClock.js](./src/playClock.js)、[playClockRules.js](./src/playClockRules.js) |
 | 语音朗读与童声录音 | [sound.js](./src/sound.js)、[clips.js](./src/clips.js)、[语音资源说明](./src/audio/README.md) |
 | 图标与应用清单 | [public 目录](./public/) |
 
@@ -42,6 +43,21 @@ npm test
 岛上的旁白是随包发布的童声录音（`src/audio/zh-CN/`，340 条，约 5 MB），运行时不联网、不调用任何语音接口。录音由 `tools/bake_voice.py` 离线生成，音色参数和重新烘焙的方法见 [语音资源说明](./src/audio/README.md)。
 
 句子在运行时也会拼：算术题的题干由数字词组合而成，`src/clips.js` 会把这类句子切成最少的几段已有录音再依次播放，所以孩子听到的始终是一个声音。
+
+## 顶部时钟与游玩倒计时
+
+左上角头像下方有一个卡通表盘，指针随设备真实时间转动，表盘右侧显示今天还剩多少游玩时间。
+
+- 点击表盘用中文或英文朗读当前时间（跟随界面语言，不读秒）。
+- 剩余 5 分钟、3 分钟、1 分钟时各提醒一次；最后 10 秒气泡逐秒倒数，进入休息时提示音与气泡同时出现。
+- 家长开启「允许用星光加时」时，表盘右侧出现 ＋ 按钮，点击打开兑换窗口。
+- 时钟只读取 `playLimit.snapshot()` 的结果，与岛上的昼夜光照互不影响；界面语言切换后文案即时更新。
+
+相关实现见 [clock.js](./src/clock.js)（表盘 SVG、指针角度、时间朗读文本）、[playClock.js](./src/playClock.js)（DOM 与提醒节奏）、[playClockRules.js](./src/playClockRules.js)（纯规则，可被 `node --test` 覆盖）。
+
+## 贡献者
+
+- [@Ray512512](https://github.com/Ray512512)：在 [PR #3](https://github.com/spw945-netizen/Tangmao-lab/pull/3) 中贡献指针时钟与点击报时。本版吸收了时钟与报时，并按本项目结构补齐中英双语文案与提醒音。
 
 ## 许可与再分发
 
