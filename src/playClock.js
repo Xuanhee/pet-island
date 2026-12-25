@@ -74,12 +74,63 @@ export function createPlayClock({onAddTime, onReadTime} = {}) {
     } catch { popoverOpen = false }
   }
 
+  // The hunger pill (`.hunger-tag`) hangs below `.status` and used to land on
+  // top of this clock. Rather than hard-coding its height — which changes with
+  // the locale, the pet's name and the viewport — measure it and push the clock
+  // down by exactly that much. Re-runs on resize, on locale switch and whenever
+  // the pill appears, disappears or re-wraps.
+  const GAP = 8
+  let liftObserver = null
+  let lastTag = null
+  let lastLift = -1
+  function syncLift() {
+    // A hidden element has no box, so measuring it would yield a bogus lift.
+    // update() re-runs this right after the clock is shown.
+    if (root.hidden) return
+    const tag = document.querySelector('.hunger-tag')
+    if (!tag) {
+      if (lastLift !== 0) {
+        lastLift = 0
+        root.style.setProperty('--clock-lift', '0px')
+      }
+      lastTag = null
+      return
+    }
+    // To find the clock's natural top we have to zero the lift first.
+    root.style.setProperty('--clock-lift', '0px')
+    const baseTop = root.getBoundingClientRect().top
+    const tagBottom = tag.getBoundingClientRect().bottom
+    const lift = Math.max(0, Math.round(tagBottom + GAP - baseTop))
+    if (lift === lastLift && tag === lastTag) {
+      root.style.setProperty('--clock-lift', lift + 'px')
+      return
+    }
+    lastLift = lift
+    lastTag = tag
+    root.style.setProperty('--clock-lift', lift + 'px')
+  }
+  function watchLift() {
+    if (typeof ResizeObserver !== 'function') return
+    if (liftObserver) return
+    liftObserver = new ResizeObserver(() => syncLift())
+    const status = document.querySelector('.status')
+    if (status) liftObserver.observe(status)
+    const tag = document.querySelector('.hunger-tag')
+    if (tag) liftObserver.observe(tag)
+  }
+  // A wider viewport changes --hud, so the clock's natural top moves even when
+  // the pill's own box does not. Listen from the start so a resize that lands
+  // before the first tick is still honoured.
+  addEventListener('resize', syncLift, {passive: true})
+
   function setRootShown(show) {
     if (show === shownRoot) return
     shownRoot = show
     if (show) {
       root.hidden = false
       promote()
+      syncLift()
+      watchLift()
     } else {
       if (hasPopover && popoverOpen) {
         try { root.hidePopover() } catch {}
@@ -198,6 +249,10 @@ export function createPlayClock({onAddTime, onReadTime} = {}) {
       reset()
     }
     apply(baseRemaining)
+    // The pill can appear or vanish mid-session (the pet gets hungry, or gets
+    // fed), and the store tick is the cheapest place to notice that.
+    syncLift()
+    watchLift()
     if (!raf) raf = requestAnimationFrame(loop)
   }
 

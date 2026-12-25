@@ -4,7 +4,11 @@
   position:fixed;
   inset:auto;
   left:var(--left);
-  top:calc(var(--top) + var(--hud) * 1.4);
+  /* The hunger pill hangs 15px below .status, which is where this clock used to
+     start, so the two sat on top of each other on every viewport. --clock-lift
+     is 0 until the pill exists; then it clears the pill's real height. */
+  --clock-lift:0px;
+  top:calc(var(--top) + var(--hud) * 1.4 + var(--clock-lift));
   z-index:2147483647;
   margin:0;
   padding:0;
