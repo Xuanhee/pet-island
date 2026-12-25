@@ -3,6 +3,8 @@ import {nextQuestion} from './math.js'
 import {mushroomLevels} from './mushroom.js'
 import {validBoard,validLegacyBoard,linkLevels,isCleared,findPair} from './link.js'
 import {wordIds,hasWord} from './lexicon.js'
+import {freshDive,validDive} from './diving.js'
+import {createStarBank,validateStarBank} from './starBank.js'
 
 // Keep the release slot stable across updates. Trial saves stay in their original slot.
 export const key='paw-island.community.v1'
@@ -170,11 +172,29 @@ export function newGame(){
     bag:{corn:1,apple:1,yarn:1},cooking:null,
     total:0,first:0,harvests:0,rounds:0,today:'',taken:[],recent:[],chestQuestion:null,
     book:{ids:[],first:{}},
+    kingdom:newKingdom(),diving:freshDive(),
+    starBank:createStarBank({date:today()}),
     last:null
   }
 }
 
 const int=(v,max=9999999)=>Number.isInteger(v)&&v>=0&&v<=max
+// 精灵王国：星星、花环、七位精灵的闯关位掩码、女王秘宝与每日问答进度。
+// 与本地既有存档字段完全独立，旧存档由 validate() 补默认值。
+export const lessonCount=10
+export const allLessons=(1<<lessonCount)-1
+export const bloomChapters=[[0,1,2],[3,4,5],[6,7,8,9]]
+function newKingdom(){return {stars:0,blooms:0,lessons:Array(7).fill(0),keptPearls:0,relics:0,day:'',answered:0,summoned:''}}
+// 旧版把六位精灵的三位成绩打包进一个整数，第七位存在宫殿花朵里。
+// 迁移只做一次，绝不凭旧值推断已获奖杯。
+function restoreLessons(k){
+  if(Array.isArray(k.lessons)&&k.lessons.length===7)return k.lessons.every((m,id)=>int(m,allLessons))
+  if(!int(k.lessons,0x3ffff))return false
+  const old=k.lessons
+  k.lessons=[old&7,old>>>3&7,k.blooms,old>>>6&7,old>>>9&7,old>>>12&7,old>>>15&7]
+  k.keptPearls=k.lessons.reduce((bits,m,id)=>m===7?bits|(1<<id):bits,0)
+  return true
+}
 function newDay(date=today()){return {date,count:0,login:0,math:0,games:0,freeHint:true}}
 function newHarvest(date=today()){return {date,apple:0,wood:0}}
 function newMushroomProgress(){return {level:1,tickets:0,invitation:false}}
@@ -231,6 +251,20 @@ export function validate(state){
   if(!Object.hasOwn(state,'ownsShip'))state.ownsShip=false
   if(!Object.hasOwn(state,'reefStars'))state.reefStars=0
   if(typeof state.ownsShip!=='boolean'||!int(state.reefStars,7))throw Error('海洋探险记录不完整')
+  // 潜水与精灵王国都是后加的内容，旧存档缺失时补默认值而不是拒绝。
+  if(!Object.hasOwn(state,'diving'))state.diving=freshDive()
+  if(!validDive(state.diving))throw Error('潜水装备或单词进度不完整')
+  if(!Object.hasOwn(state,'kingdom'))state.kingdom=newKingdom()
+  const kingdom=state.kingdom
+  if(!kingdom||Array.isArray(kingdom)||typeof kingdom!=='object'||
+    !int(kingdom.stars,7)||!int(kingdom.blooms,7)||!int(kingdom.relics)||
+    !restoreLessons(kingdom)||!int(kingdom.keptPearls,127)||
+    !int(kingdom.answered,3)||(kingdom.day!==''&&!validDate(kingdom.day))||
+    (kingdom.summoned!==''&&!validDate(kingdom.summoned)))
+    throw Error('精灵王国记录不完整')
+  // 星光时间银行属于孩子数据，随主存档导出/导入；设备本地的兑换与 PIN 不在其中。
+  if(!Object.hasOwn(state,'starBank'))state.starBank=createStarBank({date:today()})
+  else validateStarBank(state.starBank)
   const owned=Object.keys(state.friends)
   if(!Object.hasOwn(state,'residents')){
     state.residents=[state.active,...owned.filter(k=>k!==state.active)].slice(0,homeLimit)

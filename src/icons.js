@@ -10,6 +10,7 @@ const colors = {
   wood: ['ecac64','c8773e','9a4e34'], earth: ['d89e60','b67840','965035'],
   shell: ['fffdf6','fff4ca','ffd994'], milk: ['ffffff','fff9ec','f1d6ad'],
   salt: ['ffffff','f1faff','c4dce1'], sky: ['94effa','49c2eb','368cd6'],
+  pearl: ['ffffff','fcf9ff','dcd5ff'], opal: ['ff97d6','b292ff','52e4ff'],
   lagoon: ['a7ffea','53ddca','20b9b9'], sea: ['6ee7ec','35c3d4','1990b0'],
   jade: ['74f0b8','20c598','0c9883'], lime: ['d6f76c','8edc42','4dbb4c'],
   budgie: ['acffc9','50dfad','17b28c'], lemon: ['fffda6','ffed66','ffca39'],
@@ -19,6 +20,7 @@ const colors = {
   red: ['ff9972','ff5649','e43337'], orange: ['ffbf55','ff812b','ed4e1e'],
   apricot: ['ffdc92','ffb15f','f37a34'], peach: ['ffd6ac','ff9b7d','eb6675'],
   petal: ['ffe4d3','ffb7b0','fb7495'], grape: ['d9b4ff','a58cea','8665d5'],
+  starry: ['a79cf0','6d64cd','403a8a'],
   gold: ['fff9b0','ffd744','f99c0d'], brass: ['f9b141','f89221','e06917'],
   charcoal: ['575665','363746','262334'], night: ['464556','323040','201e30'],
   brown: ['af7452','8b5139','663826'], steel: ['ffffff','b6d9ef','8db5c9']
@@ -137,6 +139,20 @@ const artwork = {
   pets: puppy(), dog: puppy(), garden: garden(), math: chest(), map: chart(), shop: shopping(),
   paw: paw('brown'), star: star(50,50,1)+gleam('M41 34L48 20',5), heart, coin: medallion(),
   sound: speaker+waves, speak: speaker+waves,
+  goggles:line('M82 71L88 18','185375',13)+line('M82 71L88 18','22cdc0',7)+
+    r(80,7,16,23,6,'honey','aa552c',3)+p('M5 51Q5 34 23 34H69Q86 34 86 51V62C86 83 61 90 51 72Q46 62 40 72C27 91 5 81 5 63Z','sky','12466a',9)+
+    line('M6 57V50Q6 35 23 35H68Q84 35 85 51V58','26ddc8',5)+gleam('M16 58L27 45M25 62L38 46M59 60L70 47',5)+
+    dot(46,80,12,'164764')+dot(46,80,8,'honey'),
+  oxygen:r(42,8,16,24,4,'sky','12406a',4)+r(34,6,32,10,5,'amber','933f2a',3)+r(28,21,44,73,18,'honey','a75422',4)+
+    r(25,34,50,9,4,'lagoon','145576',3)+r(25,73,50,9,4,'lagoon','145576',3)+
+    dot(50,58,12,'fff5cf')+line('M50 52V64M44 58H56','129695',5)+gleam('M37 30L41 27',4)+
+    line('M61 15Q89 15 83 49','1b5b74',5)+dot(82,54,9,'185375')+dot(82,54,5,'sky'),
+  diveGuide:e(50,90,34,22,'lagoon','155071',4)+e(50,47,43,42,'amber','963f26',4)+e(50,54,37,31,'skin','ffbe35',4)+
+    line('M84 62L91 16','175074',6)+r(85,5,12,18,4,'honey','a85231',3)+line('M32 51H67','164764',8)+
+    [33,67].map(x=>e(x,50,16,14,'ffdfa0','124469',6)+e(x,50,16,14,'-','26dac4',3)+e(x,51,4,6,'352435')+dot(x-1,48,1.7,'ffffff')+gleam('M'+(x-11)+' 50l5 -6',3)).join('')+
+    e(50,72,6,5,'782940')+e(44,66,8,4,'683523')+e(56,66,8,4,'683523')+e(50,62,6,4,'ff875f')+
+    dot(50,21,10,'fff6de')+dot(50,21,7,'lagoon')+gleam('M24 26L30 20',5),
+  pets: puppy(), dog: puppy(), garden: garden(), math: chest(), map: chart(), shop: shopping(),
   mute: speaker+line('M68 38L90 62 M68 62L90 38','cf5250',10),
   settings: Array.from({length:8},(_,i)=>rot(i*45,r(39,5,22,31,6,'9d623d','88472e',3))).join('')+
     dot(50,50,36,'9d623d')+dot(50,48,32,'b5794d')+dot(50,50,17,'fff2cd','835037',5)+
@@ -203,6 +219,100 @@ artwork.library=p('M6 92V40H94V92Z','shell','a36634',4)+
   r(58,54,26,32,6,'milk','a36634',3)+r(62,58,18,24,4,'lagoon','92572b',2.5)+
   line('M66 58V82M76 58V82','92572b',2.5)+
   dot(50,34,7,'sunshine','c07a1c',3)+line('M50 27V41M43 34H57','92572b',3)
+
+// Remaining-play-time clock: same gradient-and-outline keepsake style.
+artwork.clock = dot(50,55,38,'honey','94512a',4) +
+  dot(50,55,30,'milk','dcae6e',2.5) +
+  Array.from({length:12},(_,i)=>rot(i*30,line('M50 30V35','c99558',3),50,55)).join('') +
+  line('M50 55V37','94512a',6)+line('M50 55L65 64','94512a',6)+
+  dot(50,55,4.5,'red','a93a2b',2)+
+  r(43,6,14,14,6,'honey','94512a',3.2)+gleam('M24 39Q29 28 40 24',5)
+// 星光时间银行：奶油色小屋 + 蓝紫星空屋顶 + 金色星徽。
+artwork.bank = r(14,47,72,39,10,'shell','a36634',4) +
+  p('M9 50 L43 17 Q50 10 57 17 L91 50 Q98 58 87 61 Q82 63 78 58 L50 33 L22 58 Q18 63 13 61 Q2 58 9 50Z','starry','332e6e',4) +
+  line('M25 24L31 18','b3a8f2',4)+
+  star(50,31,.22,'gold','c4721a',4)+
+  p('M39 86V65Q39 56 50 56Q61 56 61 65V86Z','jade','1b555b',3)+
+  dot(56,72,2.8,'gold','a36a24',2)+
+  both(r(22,56,8,28,3,'milk','b27a42',3)+r(19,54,14,6,3,'honey','94602a',3))+
+  star(50,51,.25,'gold','c4721a',4)+
+  both(dot(80,81,7,'lime','46843c',3)+dot(80,78,3,'honey','b77c2c',2))+
+  r(8,85,84,6,3,'honey','94602a',3)
+// 星光成就小奖章：圆形金质奖章 + 短双绶带 + 星心 + 高光（替代成就处的蝴蝶）。
+artwork.medal = both(p('M28 4 L47 10 L45 44 L35 37 L24 40 Z','jade','125d58',3.5)+
+  line('M31 11 L33 31','8ff5d2',3))+
+  dot(50,61,32,'brass','7f451c',4)+
+  dot(50,60,29,'gold','a55a17',3.2)+
+  dot(50,59,23,'sunshine','d88a22',2.8)+
+  Array.from({length:8},(_,i)=>rot(i*45,dot(50,35.5,2,'fff7b8','c38220',1.4),50,59)).join('')+
+  star(50,59,.37,'fff8a6','b96a17',3)+
+  gleam('M27 48 Q32 37 44 32',5)+
+  shine(29,74,4,2.2)+spark(79,37,.22,'fffbd6')
+
+artwork.owl = both(p('M30 34L15 10Q33 10 43 27','milk','8b5a3b',4))+
+  p('M50 20C74 20 87 39 86 63C85 83 70 93 50 93C30 93 15 83 14 63C13 39 26 20 50 20Z','milk','8b5a3b',4)+
+  p('M38 75Q50 66 62 75Q50 88 38 75Z','shell','c0905c',3)+
+  e(33,52,17,19,'shell','9b683c',3)+e(67,52,17,19,'shell','9b683c',3)+
+  dot(33,52,12,'amber','8f4518',3)+dot(67,52,12,'amber','8f4518',3)+
+  dot(33,52,7,'night')+dot(67,52,7,'night')+
+  dot(29,48,3.2,'fffdf2')+dot(63,48,3.2,'fffdf2')+
+  p('M45 64Q50 60 55 64Q55 73 50 77Q45 73 45 64Z','honey','a35e22',3)+
+  both(dot(22,72,6,'blush','d66b73',2))+
+  star(50,84,.18,'gold','b56c1c',3)+
+
+// 精灵王国：彩虹独角兽 / 女王 / 秘宝
+Object.assign(artwork,{
+  unicorn: both(
+    p('M15 46C8 35 7 15 13 13Q22 11 36 31Z','pearl','755591',3.7)+
+    p('M18 39Q13 30 16 20Q24 25 28 34Z','blush'))+
+    p('M50 23C76 23 89 40 89 62Q89 92 50 92Q11 92 11 62C11 40 24 23 50 23Z','pearl','755591',3.8)+
+    both(e(23,71,6,3.3,'ff95b1')+
+      e(33,59,7.5,9.2,'302039')+e(33,64,4.4,2.6,'9363cd')+
+      dot(31,56,3.1,'ffffff')+dot(36,62,1.5,'fff6ed'))+
+    e(50,80,19,13,'ffe1e9','df91ae',2.5)+
+    both(rot(-19,e(42,77,1.9,2.8,'a35b78'),42,77))+
+    line('M44 84Q50 89 56 84','85405e',2.7)+
+    p('M50 20C22 18 11 34 12 51Q28 48 43 35Q52 46 85 47Q82 20 50 20Z','grape','755591',3.1)+
+    p('M49 21Q26 18 18 37Q15 44 17 48Q36 40 49 21Z','blush')+
+    p('M48 23Q29 27 24 45Q40 44 48 23Z','apricot')+
+    p('M50 25Q37 27 31 45Q47 44 50 25Z','sunshine')+
+    p('M50 22Q56 41 43 48Q39 33 50 22Z','lagoon')+
+    p('M50 21Q67 21 76 47Q56 47 50 21Z','sky')+
+    star(21,38,.205,'gold','c87735',6)+
+    p('M47 6Q50 0 53 6L61 29Q51 35 39 29Z','gold','c47628',3)+
+    line('M43 21Q51 22 56 17M46 13L54 11','da8129',2.2)+
+    gleam('M46 25L50 24',2.5)+spark(67,12,.16,'ffbf2a'),
+  queen: p('M50 16C21 16 13 37 17 62Q20 74 9 82Q15 94 36 90H64Q85 94 91 82Q80 74 83 62C87 37 79 16 50 16Z','straw','ad5f33',3.5)+
+    both(p('M24 57Q12 47 4 46Q4 66 23 69Z','skin','a75943',3)+
+      line('M11 54L20 61','eb8d6d',2.8)+dot(18,67,4.3,'jade','b66f24',2.3))+
+    p('M28 92Q31 76 50 76Q69 76 72 92Q50 99 28 92Z','jade','216966',3)+
+    both(p('M50 92Q30 89 31 78L43 77Z','milk','d8922b',2.2))+
+    p('M22 50Q23 24 50 24Q77 24 78 50C82 70 68 82 50 82C32 82 18 70 22 50Z','skin','aa5840',3.2)+
+    both(line('M29 55Q35 51 40 55','a56134',2.7)+
+      e(36,62,5.2,6.8,'253339')+dot(34.5,60,2.1,'ffffff')+e(28,70,5,3,'ff9188'))+
+    line('M45 71Q50 76 55 71','9e473e',2.8)+
+    p('M50 31Q46 47 20 55Q15 20 50 18Q85 20 80 55Q57 52 50 31Z','straw','b96932',3)+
+    both(gleam('M24 43Q25 37 31 34',3.5))+
+    p('M27 34L23 14L38 21L50 5L62 21L77 14L73 34Q50 28 27 34Z','gold','ba6e1c',3.3)+
+    both(dot(23,14,4.5,'gold','ba6e1c',2.3)+dot(34,27,2.7,'fffbd6'))+
+    p('M50 15L58 25L50 36L42 25Z','jade','a55e25',2.4)+shine(48,23,2.8,1.6)+
+    dot(50,87,5,'jade','f9bc3c',2.6)+
+    line('M83 72L76 94','985028',6.1)+line('M83 72L76 94','ffcf3d',3.3)+
+    star(84,68,.275,'gold','af5b23',8)+spark(84,67,.114,'ffffff')+spark(10,26,.15,'ffc330'),
+  relic: both(
+    p('M44 50Q22 47 7 30Q1 33 7 47L12 53Q5 65 21 69Q20 79 40 79Z','gold','b05e29',3.6)+
+    line('M12 53Q18 60 29 61M20 69L32 70','d77e23',3)+gleam('M10 39Q14 46 20 48',3.5))+
+    p('M50 5L73 33L71 58L50 82L29 58L27 33Z','opal','70499f',4)+
+    p('M50 7L43 34L29 33Z','ffc4e6')+p('M29 33L43 34L40 58L30 57Z','lagoon')+
+    p('M50 7L71 33L57 34Z','blush')+p('M57 34L71 33L70 57L60 58Z','sky')+
+    p('M30 57L40 58L50 80Z','60a6ee')+p('M70 57L60 58L50 80Z','9670ea')+
+    line('M29 33L43 34H57L71 33M43 34L50 8L57 34M40 57L43 34M60 57L57 34','ffeaff',2.1)+
+    spark(47,41,.258,'ffffff')+spark(58,49,.113,'fffbdc')+
+    p('M23 59Q38 58 50 71Q62 58 77 59Q76 78 50 90Q24 78 23 59Z','gold','aa5925',3.5)+
+    both(gleam('M30 65L38 70',3.5))+
+    dot(50,79,12,'honey','b15a1f',3)+dot(50,79,8,'opal','ffffb9',2.7)+shine(48,76,3,2)+
+    spark(80,17,.213,'ffba2f')+spark(21,14,.156,'c78eff'),
+})
 
 // Words whose picture is another word's picture. A verb reads as the tool that
 // performs it, and a place reads as the building a child already knows, so the
