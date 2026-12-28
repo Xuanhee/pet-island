@@ -3,7 +3,7 @@ import {nextQuestion} from './math.js'
 import {mushroomLevels} from './mushroom.js'
 import {validBoard,validLegacyBoard,linkLevels,isCleared,findPair} from './link.js'
 import {wordIds,hasWord} from './lexicon.js'
-import {freshDive,validDive} from './diving.js'
+import {freshDive,validDive,seaMenu} from './diving.js'
 import {createStarBank,validateStarBank} from './starBank.js'
 
 // Keep the release slot stable across updates. Trial saves stay in their original slot.
@@ -36,13 +36,21 @@ export const recipes={
   salad:{berry:1,carrot:1},soup:{clam:1,corn:1},rice:{crab:1,carrot:1},
   cake:{moonShell:1,berry:1},noodles:{razor:1,corn:1},royal:{kingRazor:1,carrot:1,corn:1},bento:{octopus:1,berry:1,corn:1}
 }
-export const meals=Object.keys(recipes)
 export const cookSeconds={salad:10,soup:20,rice:25,cake:30,noodles:30,royal:50,bento:45}
+// 潜水鱼获与它们的料理：名字、配方、烹饪时长全部由 seaMenu 单一来源派生，
+// 避免同一份数据在 game.js 与 diving.js 各写一遍后走偏。
+for(const a of seaMenu){
+  names[a.id]=a.name;names[a.dish]=a.dishName
+  recipes[a.dish]={[a.id]:1,[a.side]:1}
+  cookSeconds[a.dish]=a.seconds
+}
+export const meals=Object.keys(recipes)
 export const food=[...snacks,...meals,...cans]
 export const foodFullness={
   carrot:15,berry:15,corn:15,fish:25,apple:20,cookie:20,
   salad:35,soup:40,rice:45,cake:45,noodles:55,royal:70,bento:75,
-  ...Object.fromEntries(cans.map(id=>[id,60]))
+  ...Object.fromEntries(cans.map(id=>[id,60])),
+  ...Object.fromEntries(seaMenu.map(a=>[a.dish,a.fullness]))
 }
 export function hungry(p){return p.fullness<40}
 export const toys=['ball','duck','frisbee']

@@ -1,4 +1,5 @@
 import {avatarIcon} from './avatar.js'
+import {diveArtwork} from './diveIcons.js'
 /* Little keepsakes for the island. All artwork is drawn in a 100-unit square.
  * A fresh gradient namespace keeps duplicates independent in inline SVGs. */
 const colors = {
@@ -136,6 +137,7 @@ const heart = p('M46 89 C32 79 5 59 5 35 C5 9 35 3 50 23 C65 3 95 9 95 35 C95 59
   p('M25 66 Q52 80 86 40 Q80 61 50 84Z','e62a4c')+
   gleam('M16 37 Q15 25 26 23',7)+shine(36,25,3.6,3.5)
 const artwork = {
+  ...diveArtwork,
   pets: puppy(), dog: puppy(), garden: garden(), math: chest(), map: chart(), shop: shopping(),
   paw: paw('brown'), star: star(50,50,1)+gleam('M41 34L48 20',5), heart, coin: medallion(),
   sound: speaker+waves, speak: speaker+waves,

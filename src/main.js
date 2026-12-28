@@ -15,11 +15,15 @@ import './wishes.css'
 import './library.css'
 import './grove.css'
 import './reef.css'
+import './dive.css'
 import './toybox.css'
 import {petTouch} from './petTouch.js'
 import {toyBox,touchLine,sadLine} from './toybox.js'
 import {oceanSpots} from './oceanWorld.js'
 import {oceanMenu,alignOcean,startReef} from './reefView.js'
+import {diveVisit} from './diveVisit.js'
+import {outfittingSite} from './diving.js'
+import {diveLine} from './diveLines.js'
 import {confirmation,askFirst} from './confirm.js'
 import {gladeLand} from './mushroomGlade.js'
 import {grovePanel,playGrove,exchangeLink} from './mushroomPlay.js'
@@ -59,7 +63,7 @@ function paint(el,html){
 }
 const game=$('#game'),dialog=$('#dialog'),bar=$('#hud'),action=$('#action'),land=$('#landmarks')
 const toast=$('#toast'),askBox=$('#askFirst'),toybox=$('#toybox')
-let grove=null,groveResult=null,reefAction=null,nextSong=0
+let grove=null,groveResult=null,reefAction=null,nextSong=0,diving=null
 let s=newGame(),world=null,page='',sub='',read='',q=null,which=0,restore=null,loaded=true
 let going=false,toastTimer,waitingSave=false
 let indoors=false,night=false,room='',toDoor='',aisle='food'
@@ -320,6 +324,7 @@ function show(pageName='',section='',speak=true){
   gestures.cancel()
   closeToys()
   const current=page
+  if(diving){diving.dispose();diving=null}
   if(current==='far')world.stopFar()
   if(current==='sailing')world.setSailing(null)
   if(current==='trail'){world.setTrail(-1);trailIndex=-1}
@@ -346,6 +351,12 @@ function show(pageName='',section='',speak=true){
   const sea=page==='ocean'||page==='reef'
   world.setOcean(sea?Number(sub): -1)
   world.setHome(indoors?s:null,night,room)
+  if(page==='diving'){
+    game.dataset.mode='diving'
+    dialog.innerHTML='';world.showPet(null)
+    diving=diveVisit({host:action,world,s,askBox,save,commit,burst,close:()=>show(),night:()=>night,message})
+    return
+  }
   if(sea){
     dialog.innerHTML='';world.showPet(null)
     game.dataset.mode='ocean'
@@ -1006,6 +1017,7 @@ function run(value,confirmed=false){
       return
     }
   }
+  if(diving){diving.handle(act,k);return}
   if(reefAction&&['symbol','reefCell','resetReef','reefHint','say'].includes(act)){
     if(act==='say'&&!s.sound){s.sound=true;configureAudio(s);commit()}
     reefAction(act,Number(k));return
@@ -1032,6 +1044,15 @@ function run(value,confirmed=false){
       else travel('garden')
       break
     case 'captain':if(!page)show('captain');break
+    case 'dave':
+      if(page)return
+      if(night){message('戴夫休息啦，白天再来','moon',2100,diveLine.rest);return}
+      going=true;toDoor=''
+      world.moveTo(...outfittingSite,()=>{
+        going=false
+        if(!night&&!page)show('diving')
+      },true)
+      break
     case 'orderShip':
       if(page==='captain'&&!s.ownsShip)show('orderShip')
       break
@@ -1388,6 +1409,7 @@ function tick(){
   if(locked)return
   const now=Date.now()
   trackPlay(now)
+  diving?.tick()
   // Fullness is settled on the same beat as the mood clock: real time always
   // starves the partners, and the partner being played with pays the extra
   // play-time cost. The play budget is handed over once and then reset, so a

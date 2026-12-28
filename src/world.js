@@ -27,6 +27,7 @@ import {createRoamer} from './roaming.js'
 import {buildGlade} from './mushroomGlade.js'
 import {buildForest} from './forest.js'
 import {buildBeach} from './beach.js'
+import {makeDiver,diveKit} from './diveGuide.js'
 import {buildPool} from './pool.js'
 import {places,mathChest,pathTo,walkable,region} from './journey.js'
 import {makeHome} from './home.js'
@@ -160,6 +161,8 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
   const apple=buildAppleTree(scene)
   const treeFade=buildTreeFade(scene)
   const pirate=buildPirateShip(scene),gulls=buildGulls(scene),mermaid=buildMermaid(scene)
+  const guide=makeDiver(scene)
+  let dive=null,atDiver=false
   let ocean=null,depth=-1,far=null,bridgeOpen=false
   function startFar(id,s,onStar){
     far=makeFarWorld(id,onStar,accompanies?s.active:null,s.friends[s.active].outfit)
@@ -214,8 +217,10 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     }
   }
   const {rig:girl,refresh}=playerRig(disposeModel)
+  let suit=diveKit(girl.userData.suitJoints)
   function refreshPlayer(){
     refresh()
+    suit=diveKit(girl.userData.suitJoints)
     for(const interior of rooms.values())interior.refreshPlayer()
   }
   scene.add(girl)
@@ -442,7 +447,8 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
   }
   function projection(){
     const visitWidth=T.MathUtils.lerp(homeWidth,Math.max(6.1,aspect*5.94),wishing?.zoom||0)
-    const width=sailing?Math.max(10,aspect*9):trail.target?Math.max(9.66,aspect*8.3):atlas?Math.max(61,aspect*40):fishing?Math.max(7.92,aspect*7.35):swimming?Math.max(11.86,aspect*9.96):digging?Math.max(11.56,aspect*7.79):visitWidth*(1-.31*(trick?.zoom||0))
+    const width=atDiver?(aspect>1?Math.max(11.45,aspect*7.15):Math.max(7.4,aspect*12.5)):
+      sailing?Math.max(10,aspect*9):trail.target?Math.max(9.66,aspect*8.3):atlas?Math.max(61,aspect*40):fishing?Math.max(7.92,aspect*7.35):swimming?Math.max(11.86,aspect*9.96):digging?Math.max(11.56,aspect*7.79):visitWidth*(1-.31*(trick?.zoom||0))
     if(width!==ww){
       ww=width;hh=ww/aspect
       Object.assign(camera,{left:-ww/2,right:ww/2,top:hh/2,bottom:-hh/2})
@@ -486,6 +492,7 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     if(night&&harbor.hitLighthouse(pickRay))return onTap('lighthouse',ev)
     if(night&&farm.hitScarecrow(pickRay))return onTap('scarecrow',ev)
     if(glade.hit(pickRay))return onTap('mushrooms')
+    if(!night&&guide.hit(pickRay))return onTap('dave')
     for(const [id,...args] of targets)if(hit(...args))return onTap(id)
     const [a,b]=toFloor(x,y)
     if(hit(visitor.position.x,visitor.position.y,visitor.position.z,1,.68)||(a> -4.6&&a< -2.5&&b>5.11))return onTap('fishing')
@@ -608,6 +615,7 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     if(large&&t-(frame.background||0)<145)return
     frame.background=t
     if(far){far.draw(renderer,elapsed,W,H);return}
+    if(dive){dive.draw(renderer,dt,W,H);return}
     if(ocean){ocean.draw(renderer,elapsed,W,H,depth);return}
     if(inside){inside.draw(renderer,elapsed,W,H);return}
     lighting(dt)
@@ -617,6 +625,7 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     harbor(elapsed,fishing,bridgeOpen,dark);forest(elapsed,woodLeft);glade(elapsed);apple(elapsed,appleLeft);pool(elapsed,swimming,dark);beach(elapsed,digging);farm(plotsNow,elapsed)
     pirate(elapsed,fishing,night)
     mermaid(elapsed,night)
+    guide.update(elapsed,night||!!digging)
     if(sailing){
       sailing.update(elapsed)
       if(sailing){
@@ -698,6 +707,10 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
       if(area==='cove'){cx=pos.x-.53;cz=pos.z-2.08}
       if(area==='harbor')cz=pos.z-1.34
       if(area==='fountain'){cx=pos.x*.57+.35;cz=pos.z-3.58}
+      if(atDiver){
+        cx=pos.x+(aspect>1?-ww*.224:.38)
+        cz=pos.z-1.36+(aspect>1?0:hh*.367)
+      }
       if(wishing){
         cx=T.MathUtils.lerp(cx,spring[0]-.34,wishing.zoom)
         cz=T.MathUtils.lerp(cz,spring[1]-2.47,wishing.zoom)
@@ -733,6 +746,7 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     setTrail(k){trail.stage(k,elapsed)},
     setAtlas(value){atlas=value},
     setSeaside,
+    suit:on=>suit(on),setDive(value){dive=value},setOutfitting(value){atDiver=value},
     skip(){if(intro){openingTime=performance.now()-intro.duration*1000}},
     enter(){if(intro){intro.dispose();intro=null;last=0}},
     cancelMove(){stopTrick();if(!play)move=null},

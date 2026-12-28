@@ -231,7 +231,9 @@ test('each food restores its own value, caps at 100 and can still be shared when
   assert.deepEqual(foodFullness,{
     carrot:15,berry:15,corn:15,fish:25,apple:20,cookie:20,
     salad:35,soup:40,rice:45,cake:45,noodles:55,royal:70,bento:75,
-    dogCan:60,catCan:60,bunnyCan:60,foxCan:60,parrotCan:60,penguinCan:60
+    dogCan:60,catCan:60,bunnyCan:60,foxCan:60,parrotCan:60,penguinCan:60,
+    clownfishMeal:35,blueTangMeal:38,pufferMeal:40,butterflyfishMeal:45,squidMeal:48,
+    seahorseMeal:50,lobsterMeal:60,dungenessMeal:65,mantaMeal:75,kingCrabMeal:85
   })
   for(const item of food){
     const s=newGame()
@@ -890,11 +892,15 @@ test('feeding consumes one food and affection awards yarn when crossing a multip
   assert.equal(s.bag.yarn, 2)
 })
 
-test('the kitchen uses all six beach ingredients and one vegetable and fruit recipe', () => {
+test('the kitchen uses six beach finds, ten diving catches and one garden recipe', () => {
   assert.deepEqual(recipes, {
     salad: {berry: 1, carrot: 1}, soup: {clam: 1, corn: 1}, rice: {crab: 1, carrot: 1},
     cake: {moonShell: 1, berry: 1}, noodles: {razor: 1, corn: 1},
-    royal: {kingRazor: 1, carrot: 1, corn: 1}, bento: {octopus: 1, berry: 1, corn: 1}
+    royal: {kingRazor: 1, carrot: 1, corn: 1}, bento: {octopus: 1, berry: 1, corn: 1},
+    clownfishMeal:{clownfish:1,corn:1},blueTangMeal:{blueTang:1,carrot:1},pufferMeal:{puffer:1,corn:1},
+    butterflyfishMeal:{butterflyfish:1,carrot:1},squidMeal:{squid:1,corn:1},seahorseMeal:{seahorse:1,berry:1},
+    lobsterMeal:{lobster:1,corn:1},dungenessMeal:{dungeness:1,carrot:1},mantaMeal:{manta:1,berry:1},
+    kingCrabMeal:{kingCrab:1,corn:1}
   })
   assert.deepEqual(meals, Object.keys(recipes))
   assert.deepEqual(Object.keys(cookSeconds),meals)

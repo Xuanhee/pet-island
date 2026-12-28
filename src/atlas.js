@@ -32,7 +32,8 @@ function nearby(area,s,night){
   if(!night&&area==='shipyard')items=hereButton('captain','ship','海盗爷爷')
   if(area==='harbor')items=hereButton('fishing','fish','钓鱼')
   if(!night&&area==='cove')items=hereButton('mermaid','mermaid','海底世界')
-  if(area==='beach')items=hereButton('dig','shovel','挖蛤蜊')+hereButton('basket','basket','食材篮')
+  if(area==='beach')items=hereButton('dig','shovel','挖蛤蜊')+hereButton('basket','basket','食材篮')+
+    (night?'':hereButton('dave','goggles','潜水员戴夫'))
   if(area==='mist')items=playerRank(s).level>=30?hereButton('mist','islands','岛外世界'):hereButton('mist','lock','雾桥')
   return items
 }

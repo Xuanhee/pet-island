@@ -37,6 +37,7 @@ import {locale} from './locale.js'
 import common from './en/common.js'
 import panels from './en/panels.js'
 import scenes from './en/scenes.js'
+import dive from './en/dive.js'
 
 // Anything the two languages write differently. The range covers the CJK
 // ideographs plus the fullwidth punctuation the copy uses (，。！？), which an
@@ -48,7 +49,7 @@ export function hasChinese(text) {
 }
 
 const TABLE = new Map()
-for (const [zh, en] of [...common, ...panels, ...scenes]) {
+for (const [zh, en] of [...common, ...panels, ...scenes, ...dive]) {
   // A duplicate key would silently shadow an earlier wording, so the tables are
   // checked here instead of at review time.
   if (!zh || !en) throw new Error('i18n: empty entry ' + JSON.stringify([zh, en]))
@@ -246,7 +247,11 @@ const RULES = [
   // generic rule would translate the left half and leave the right one Chinese.
   [/^我有 (\d+) 枚金币 · 还差 (\d+) 枚$/, m => `I have ${m[1]} coins · ${m[2]} to go`],
   [/^还差 (\d+) 枚$/, m => `${m[1]} to go`],
-  // A skill row: "黑色小狗 · 寻宝". Kept late so the numbered forms above win,
+  // The diving lines that join two halves with a dot. They sit in front of the
+  // generic "A · B" rule below, because that rule only needs one half to be a
+  // known word: it would translate "5 分钟" and leave "最多 5 只" in Chinese.
+  [/^(\d+) 分钟 · 最多 (\d+) 只$/, m => `${m[1]} min · up to ${m[2]}`],
+  [/^(.+) · 连点收网$/, m => `${translate(m[1])} · tap to pull`],  // A skill row: "黑色小狗 · 寻宝". Kept late so the numbered forms above win,
   // and it stands aside when neither half is a word the table knows, so a
   // narrower rule behind it (the ship's price tag) still gets a turn.
   [/^(.+) · (.+)$/, m => {
@@ -317,7 +322,24 @@ const RULES = [
   // A skill button and the garden helper, both naming the friend first.
   [/^(.+)，帮我去掉一个错答案$/, m => `${translate(m[1])}, take away one wrong answer`],
   [/^(.+)，给所有种子浇水$/, m => `${translate(m[1])}, water all the seeds`],
-  [/^(.+)，一起浇水$/, m => `${translate(m[1])}, water them together`]
+  [/^(.+)，一起浇水$/, m => `${translate(m[1])}, water them together`],
+
+  // --- diving: the counters Dave's panels build around a number --------------
+  // "5 分钟 · 最多 5 只" and "小丑鱼 · 连点收网" are ruled above, ahead of the
+  // generic two-part rule.
+  // "答对 3 题换 1 瓶　0 / 3" — the quiz needs three right answers per tank.
+  [/^答对 3 题换 1 瓶　(\d+) \/ 3$/, m => `3 right answers for 1 tank · ${m[1]} / 3`],
+  [/^我的收获　(\d+) 只$/, m => `My catch · ${m[1]} fish`],
+  [/^收获 (\d+) \/ 5$/, m => `Catch ${m[1]} / 5`],
+  [/^朗读 (.+)$/, m => `Read ${m[1]}`],
+  // The quiz's progress and the sold-fish confirmation's spoken label, both a
+  // word count around a number.
+  [/^单词 (\d+) \/ (\d+)$/, m => `Word ${m[1]} / ${m[2]}`],
+  [/^出售一只(.+)，(\d+)金币$/, m => `Sell one ${translate(m[1])} for ${m[2]} coins`],
+  [/^再答对 (\d+) 题，领 1 瓶氧气$/, m => `${m[1]} more right answers for 1 tank of air`],
+  [/^卖出 1 只(.+)，得 (\d+) 金币？$/, m => `Sell one ${translate(m[1])} for ${m[2]} coins?`],
+  [/^已放入食材篮　共值 (\d+)$/, m => `In the food basket · worth ${m[1]}`],
+  [/^收网 (\d+) \/ (\d+)$/, m => `Pull ${m[1]} / ${m[2]}`]
 ]
 
 function applyRule(key) {
