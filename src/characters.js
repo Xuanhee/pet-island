@@ -132,7 +132,7 @@ function sunhat(head) {
   form(hat,coral,0,0,0,[[.442,.033],[.458,.054],[.44,.147],[.429,.162],[.413,.152]],.97)
   oval(hat,0x70ad52,.245,.109,.382,.11,.045,.027,0,.45,-.4)
   daisy(hat,.316,.14,.331,.135,cream,0,.76)
-  weld(head,hat)
+  return hat
 }
 
 function sailorHat(head) {
@@ -148,7 +148,7 @@ function sailorHat(head) {
   oval(hat,honey,0,.151,.55,.066,.015,.015)
   oval(hat,honey,0,.195,.54,.04,.04,.021)
   oval(hat,cream,0,.195,.558,.017,.017,.009)
-  weld(head,hat)
+  return hat
 }
 
 function forestCap(head) {
@@ -164,7 +164,7 @@ function forestCap(head) {
   oval(hat,honey,0,.36,0,.059,.039,.061)
   oval(hat,0xffdc54,0,.136,.468,.115,.06,.025,-.34,0,.56)
   cord(hat,0xce8623,.01,[[-.11,.077,.524],[-.048,.118,.507],[.035,.159,.48]])
-  weld(head,hat)
+  return hat
 }
 
 function playerHead(head, profile) {
@@ -211,9 +211,8 @@ function playerHead(head, profile) {
   }
   oval(head,nose,0,-.123,.433,.039,.03,.031)
   cord(head,lips,.013,[[-.066,-.186,.413],[0,-.217,.409],[.066,-.186,.413]])
-  const hat = [sunhat,sailorHat,forestCap][outfit]
-  hat(head)
-  return eyes(head,.189,-.039,.416,.076,true,style)
+  const hat = [sunhat,sailorHat,forestCap][outfit](head)
+  return {hat,...eyes(head,.189,-.039,.416,.076,true,style)}
 }
 
 function uniform(body, profile, color, dress) {
@@ -334,6 +333,8 @@ export function createPlayer(profile = getAvatar()) {
       .invert().multiply(new THREE.Quaternion().setFromEuler(palm))
     return {shoulder,elbow,wrist}
   })
+  // The diving gear hangs off the same joints the body animates.
+  root.userData.suitJoints={head,body,legs,hat:face.hat}
   // Return the elf's greeting with the hand nearest him.
   root.userData.wave = (progress,side) => {
     const lift=THREE.MathUtils.smoothstep(progress,.13,.34)*(1-THREE.MathUtils.smoothstep(progress,.81,1))

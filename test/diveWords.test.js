@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {diveQuestion,diveWords} from '../src/diveWords.js'
+import {diveQuestion,diveWords,choiceCaption} from '../src/diveWords.js'
 
 test('the diver cycles through 150 distinct single-word picture cards',()=>{
   assert.equal(diveWords.length,150)
@@ -44,5 +44,15 @@ test('color and number questions only offer color and number pictures respective
         assert.ok(choices.every(c=>group.has(c.word)===group.has(card.word)),card.word)
       }
     }
+  }
+})
+
+test('the answer sheet never prints the word being taught in English',()=>{
+  // A round is "hear the English word, pick the picture". Under an English
+  // island the caption would be the answer itself, so the picture has to stand
+  // alone; under a Chinese island the caption is a meaning hint and stays.
+  for(const card of diveWords){
+    assert.equal(choiceCaption(card,'en'),'',card.word)
+    assert.equal(choiceCaption(card,'zh-CN'),card.zh,card.word)
   }
 })

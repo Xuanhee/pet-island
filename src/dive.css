@@ -34,6 +34,9 @@
 .dv-card,.dv-item{flex-direction:column;padding:.51em .12em;gap:.26em}
 .dv-card span{font:normal clamp(44px,10.2vmin,90px)/1.23 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji"}
 .dv-card:disabled{opacity:.3}
+/* An English round shows the picture alone, so the card is given the height the
+   missing word would have taken and the emoji stays centred in it. */
+.dv-card.dv-pic{justify-content:center;min-height:clamp(88px,20.4vmin,180px)}
 .dv-card.right{background:#c9f787;border-color:#6ecb68;opacity:1;box-shadow:0 4px #1aae83}
 .dv-dots span{display:flex;filter:grayscale(1);opacity:.35}
 .dv-dots .on{opacity:1;filter:none}

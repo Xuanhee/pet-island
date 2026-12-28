@@ -65,3 +65,17 @@ export function diveQuestion(index,rng=Math.random){
   choices.splice(pick(3),0,answer)
   return {...answer,choices}
 }
+
+// What stands under a picture on the answer sheet, given the language the island
+// is speaking. The three pictures are the answer sheet, so the caption decides
+// whether the round is a listening test at all:
+//
+//   Chinese  "小猫" is a meaning hint. The child has to know that the word they
+//            heard means 小猫, and the hint is in a language they already read.
+//   English  the spelling of the word is the answer itself. Printing it turns
+//            the round into a reading match — the speaker becomes decoration and
+//            a child who cannot yet read is locked out. So the picture stands
+//            alone and the sound is the only clue.
+export function choiceCaption(choice,lang){
+  return lang==='en'?'':choice.zh
+}

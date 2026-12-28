@@ -4,8 +4,9 @@ import {hush,play,say,configureAudio} from './sound.js'
 import {canGoOut,addXp} from './game.js'
 import {awardWord,issueGear,rarity,seaLife,seaMenu,sellCatch,waterEntry} from './diving.js'
 import {diveLine as line} from './diveLines.js'
-import {diveQuestion} from './diveWords.js'
+import {diveQuestion,choiceCaption} from './diveWords.js'
 import {explore} from './divePlay.js'
+import {locale} from './locale.js'
 
 const coin=n=>'<span class="dv-coin">'+i('coin')+n+'</span>'
 const tank=n=>'<span class="dv-coin">'+i('oxygen')+'× '+n+'</span>'
@@ -47,7 +48,10 @@ export function diveVisit({host,world,s,askBox,save,commit,burst,close,night,mes
   }
   function words(){
     q=diveQuestion(d.word)
-    const cards=q.choices.map((a,j)=>button('dPick:'+j,'<span>'+a.icon+'</span>'+a.zh,'dv-card')).join('')
+    // The three pictures are the answer sheet, so the caption decides whether
+    // the round is a listening test; see choiceCaption for why English keeps the
+    // picture bare.
+    const cards=q.choices.map((a,j)=>button('dPick:'+j,'<span>'+a.icon+'</span>'+choiceCaption(a,locale),'dv-card'+(locale==='en'?' dv-pic':''),'',''))
     panel('words','听英语，选图片','<div class="dv-wallet"><b>单词 '+(d.word+1)+' / 150</b><div class="dv-dots">'+
       [0,1,2].map(j=>'<span class="'+(j<d.hits?'on':'')+'">'+i('star')+'</span>').join('')+i('oxygen')+'</div></div>'+
       button('dSpeak',i('speak')+q.word,'dv-word','朗读 '+q.word)+
@@ -72,7 +76,7 @@ export function diveVisit({host,world,s,askBox,save,commit,burst,close,night,mes
       host.querySelector('p').innerHTML='得到 1 瓶氧气！'
       timer=setTimeout(()=>{if(!closed)lobby(true)},1850)
     }else{
-      host.querySelector('p').textContent=q.word+' · '+q.zh+' ✓'
+      host.querySelector('p').textContent=q.word+(locale==='en'?' ✓':' · '+q.zh+' ✓')
       timer=setTimeout(()=>{if(!closed)words()},950)
     }
   }
