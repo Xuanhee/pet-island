@@ -8,6 +8,7 @@ import {diveLines} from '../src/diveLines.js'
 import {diveWords} from '../src/diveWords.js'
 import {makeDiveAnimal} from '../src/diveAnimals.js'
 import {icon} from '../src/icons.js'
+import {dailyCoins} from '../src/gameRewards.js'
 import {pathTo,walkable,places} from '../src/journey.js'
 import {alignLand} from '../src/atlas.js'
 
@@ -84,7 +85,7 @@ test('all ten catches can be sold over the daily cap or cooked once and fed to a
   assert.equal(seaMenu.length,10)
   for(const [index,a] of seaMenu.entries()){
     const s=newGame()
-    Object.assign(s.daily,{login:40,math:40,games:40,count:10})
+    Object.assign(s.daily,{login:dailyCoins,math:dailyCoins,games:dailyCoins,count:10})
     s.coins=150;s.total=10
     const before=structuredClone(s.daily)
     issueGear(s)
@@ -104,7 +105,7 @@ test('all ten catches can be sold over the daily cap or cooked once and fed to a
     assert.equal(s.bag[a.id],2)
     assert.equal(sellCatch(s,a.id),a.price)
     assert.equal(s.coins,150+a.price)
-    assert.equal(dailyStatus(s).total,120)
+    assert.equal(dailyStatus(s).total,dailyCoins*3)
     assert.deepEqual(s.daily,before)
     assert.equal(feed(s,a.id),null)
     s.bag[a.side]=1

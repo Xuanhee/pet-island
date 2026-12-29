@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {stepper,sandAt} from '../src/footprints.js'
+import {stepper,sandAt,snowAt} from '../src/footprints.js'
 import {animals} from '../src/game.js'
 import {pathTo,trees,walkable} from '../src/journey.js'
 
@@ -20,7 +20,7 @@ test('sand excludes the water, grass, bridge, shipyard and both fishing piers',(
   for(const [,x,z] of trail)assert.ok(sandAt(x,z)&&z>4&&z<12)
 })
 
-test('shoes and all six pets leave alternating imprints aligned to the walk, never while still',()=>{
+test('shoes and all seven pets leave alternating imprints aligned to the walk, never while still',()=>{
   for(const id of ['player',...Object.keys(animals)]){
     const trail=[]
     const walk=stepper((...args)=>trail.push(args))
@@ -50,6 +50,31 @@ test('frame rate and pauses between steps do not affect spacing',()=>{
     return out
   }
   assert.deepEqual(trail(7),trail(225))
+})
+
+test('winter snow takes prints inland while the surf line keeps sand prints',()=>{
+  const ground=(x,z)=>sandAt(x,z)?'sand':snowAt(x,z)?'snow':null
+  assert.ok(snowAt(-8,-12)&&snowAt(-4,1))
+  // Decks stay bare boards and the beach stays dry sand.
+  assert.ok(!snowAt(-11,4)&&!snowAt(-3.5,6.25)&&!snowAt(11,8))
+  const trail=[]
+  const walk=stepper((...args)=>trail.push(args),ground)
+  walk('player',-8,-12,-2,-12)
+  assert.ok(trail.length>4)
+  for(const mark of trail)assert.equal(mark[7],'snow')
+  trail.length=0
+  walk('fox',10,6,10,11)
+  assert.ok(trail.length>2)
+  for(const mark of trail)assert.equal(mark[7],'sand')
+})
+
+test('without a winter theme the inland turf keeps no prints at all',()=>{
+  const trail=[]
+  const walk=stepper((...args)=>trail.push(args))
+  walk('player',-8,-12,-2,-12)
+  assert.equal(trail.length,0)
+  walk('player',10,6,10,11)
+  assert.ok(trail.length>2)
 })
 
 test('the orange tree and solid trunk sit on the grass beside the west road',()=>{

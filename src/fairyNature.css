@@ -1,0 +1,175 @@
+.fn-game {
+  position:relative; width:100%; height:100%; container:fn-game / size;
+  border-radius:20px; overflow:hidden; text-align:center; color:#265451;
+  font-variant-numeric:tabular-nums;
+}
+.fn-board {
+  position:absolute; inset:0; display:grid; isolation:isolate;
+  grid-template-rows:14% minmax(0,1fr) 28%; grid-template-columns:minmax(0,1fr);
+  font:800 clamp(15px,min(4.7cqw,5.4cqh),29px)/1.2 var(--round);
+}
+.fn-task,.fn-options,.fn-trays,.fn-source,.fn-math,.fn-tray,.fn-bowl {
+  display:flex; justify-content:center; align-items:center;
+}
+.fn-task {gap:.55em; white-space:nowrap}
+.fn-task strong,.fn-task span {
+  padding:.32em .75em; border-radius:2em; background:#fffef3f7; box-shadow:0 .1em #30818038;
+}
+.fn-task span {font-size:.76em; color:#fff; background:#166c66; padding:.37em .64em}
+.fn-options {
+  grid-row:3; gap:min(1.9cqw,3cqh); padding:0 2cqw max(9px,2.6cqh);
+}
+.fn-options button,.fn-tray {
+  width:min(22.3cqw,39cqh); height:100%; gap:.1em; padding:.16em .18em .23em; flex-direction:column;
+  background:linear-gradient(150deg,#fffef9,#fff1c9); color:#63402b; border:max(2px,.55cqmin) solid white;
+  box-shadow:0 max(3px,.97cqmin) #d29451,0 1.4cqmin 2cqmin #28653357,inset 0 0 0 1px #ffebb3;
+  border-radius:min(4.6cqw,5cqh); font-size:.9em;
+}
+.fn-options button>svg,.fn-options button>svg.icon {
+  display:block; width:100%; height:0; flex:1; min-height:0; filter:drop-shadow(0 2px 1px #754d282b);
+}
+.fn-options button.fn-glow,.fn-trays .fn-glow {
+  background:linear-gradient(#fff9bb,#ffdc64); box-shadow:0 3px #de8539,0 0 0 .18em #ffe664,0 0 .85em .16em #ffffa8;
+  animation:fn-guide .74s ease-in-out infinite alternate;
+}
+.fn-options button.fn-miss,.fn-trays .fn-miss {
+  border-color:#ff996d; animation:fn-shake .36s ease;
+}
+.fn-board button:focus-visible {outline-color:#f67042}
+
+/* An orchard that changes with the tree. */
+.fn-garden {
+  position:absolute; inset:0; z-index:-1; overflow:hidden;
+  --far:#7edcc2; --near:#63ca94; --grass:#b5e680;
+  background:radial-gradient(ellipse at 48% 55%,#fffdb4,transparent 58%),linear-gradient(#92e4ff,#dffff1 60%,var(--grass));
+}
+.fn-season-0 {--far:#c9dfb4; --near:#96d19a; --grass:#d0ed9b}
+.fn-season-2 {--far:#ffd689; --near:#f7a970; --grass:#ffde87; background:linear-gradient(#ffcf8e,#ffefd6 55%,#ffefa1)}
+.fn-season-3 {--far:#aad9ec; --near:#92c2e9; --grass:#eefbff; background:linear-gradient(#8ab7ef,#eeeaff 67%,white)}
+.fn-land {position:absolute; left:0; bottom:0; width:100%; height:57%}
+.fn-cloud {
+  position:absolute; top:24%; left:5%; width:19%; height:5.9%; border-radius:999px;
+  background:#fff; opacity:.74; animation:fn-breeze 6s ease-in-out infinite alternate;
+}
+.fn-cloud+.fn-cloud {left:auto; right:7%; top:32%; scale:.81; animation-delay:-3s}
+.fn-cloud:before,.fn-cloud:after {
+  content:""; position:absolute; border-radius:50%; background:#fff; width:41%; height:215%; bottom:0; left:18%;
+}
+.fn-cloud:after {left:49%; height:148%; width:34%}
+.fn-fall {
+  position:absolute; width:2.9cqmin; height:1.9cqmin; border-radius:65% 7% 65% 7%; background:#ff96b4;
+  animation:fn-fall 5.5s linear infinite;
+}
+.fn-season-2 .fn-fall {background:#ef7432}
+.fn-season-3 .fn-fall {background:white; width:1.55cqmin; height:1.55cqmin; border-radius:50%}
+.fn-hero {
+  position:absolute; top:14%; left:50%; translate:-50% 0; height:57%; aspect-ratio:1;
+  filter:drop-shadow(0 .8cqmin 1cqmin #206d4333); display:grid; place-items:center;
+}
+.fn-hero>svg,.fn-hero>svg.icon,.fn-visitor svg,.fn-visitor svg.icon,.fn-gift svg,.fn-heart svg.icon {display:block; width:100%; height:100%}
+.fn-cheer>svg,.fn-cheer .fn-visitor {animation:fn-happy .54s ease-in-out}
+.fn-growth {transform-origin:50px 59px}
+.fn-cheer .fn-growth {animation:fn-grow .62s ease-out}
+.fn-visitor {width:82%; height:82%; animation:fn-float 1.65s ease-in-out infinite alternate}
+.fn-cheer .fn-visitor {translate:-20% 0}
+.fn-gift,.fn-heart {
+  position:absolute; right:-5%; bottom:7%; height:60%; aspect-ratio:1; animation:fn-in .48s ease-out;
+}
+.fn-heart {height:25%; right:7%; top:8%; animation:fn-rise 1.4s ease-out both}
+
+/* Glints stay on the background, separate from the countable bubbles. */
+.fn-pond {
+  color:#0c4761;
+  background:radial-gradient(ellipse at 50% -20%,#daffc5 2%,#86eee4 45%,transparent 78%),
+    linear-gradient(#54dcd6,#2cbac9 72%,#008cb4);
+}
+.fn-pond:before,.fn-pond:after {
+  content:""; position:absolute; z-index:-1; top:0; left:0; width:100%; height:100%;
+  background:repeating-linear-gradient(119deg,transparent 4%,#ffffff22 9%,transparent 14%);
+  mask-image:linear-gradient(black,transparent);
+}
+.fn-pond:after {
+  mask:none;
+  background:radial-gradient(ellipse 48% 24% at 20% 111%,#9effdf6e 97%,transparent),
+    radial-gradient(ellipse 70% 29% at 89% 108%,#8affe15c 97%,transparent);
+}
+.fn-math {grid-row:2; flex-direction:column; gap:1.1cqh; padding-bottom:2.5cqh; min-height:0}
+.fn-math:last-child {grid-row:2/4; padding-bottom:6cqh; gap:3cqh}
+.fn-math>b,.fn-source {
+  background:#0f5c78; color:#fffce4; border-radius:2em; font-size:1.28em; padding:.14em .75em;
+  box-shadow:inset 0 2px 4px #09386f48,0 1px 2px #e0fffd; min-height:10cqh;
+}
+.fn-source {gap:.5em; font-size:1.06em}
+.fn-pearls {display:grid; grid-template-columns:repeat(var(--across),var(--size)); gap:calc(.055 * var(--size))}
+.fn-pearl {
+  --top:#acffff; --base:#25baf4; --rim:#2d7bce; --glint:#beffff;
+  display:block; width:100%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(ellipse 13% 9% at 31% 24%,#fff 78%,transparent),
+    radial-gradient(circle at 20% 40%,#fff 4%,transparent 6%),
+    radial-gradient(ellipse 20% 10% at 63% 82%,var(--glint),transparent),
+    radial-gradient(circle at 49% 45%,var(--top),var(--base) 47%,var(--rim) 65%,#fff 70%);
+  box-shadow:inset 0 0 0 1px #fff9,0 1px 2px #0548784f;
+}
+.fn-pink .fn-pearl,.fn-pearl.fn-pink,.fn-color-1 .fn-pearl {
+  --top:#ffe7ea; --base:#ff97b3; --rim:#e45297; --glint:#fff7bb;
+}
+.fn-color-2 .fn-pearl {--top:#fff8b3; --base:#ffcd3e; --rim:#e37b2c; --glint:#fffcb3}
+.fn-empty {background:#124f7940; box-shadow:none; border:2px dashed #f8fffcbd}
+.fn-count .fn-empty {border-color:#fff8ae; background:#fff3964d; animation:fn-guide .65s infinite alternate}
+.fn-added {animation:fn-in .28s both; animation-delay:calc(var(--order) * .048s)}
+.fn-frame {
+  display:grid; grid-template-columns:repeat(5,1fr); width:min(92cqw,94cqh); gap:1.1cqmin; padding:1.4cqmin 2cqmin;
+  border-radius:5cqmin; background:#0b738bb5; border:2px solid #b9fff7; box-shadow:inset 0 .6cqmin .8cqmin #13496433;
+}
+.fn-pond .fn-options button {font-size:1.55em; line-height:1; color:#194c60}
+.fn-fill .fn-options button {container-type:size; font-size:1.08em}
+.fn-fill .fn-pearls {--size:min(28cqh,calc(91cqw / var(--across)))}
+.fn-set {
+  display:flex; gap:1cqmin; margin-block:3cqh; border-radius:7cqmin; padding:3cqmin;
+  background:#0b738bb5; border:2px solid #b9fff7; box-shadow:inset 0 .6cqmin .8cqmin #13496433;
+}
+.fn-set .fn-pearl {
+  width:min(16.5cqw,23cqh); display:grid; place-items:center; color:#064063;
+  font-size:1.2em; text-shadow:0 1px 3px #fff;
+}
+.fn-set.fn-count .fn-pearl {animation:fn-happy .42s both; animation-delay:calc(var(--order) * .42s)}
+.fn-source .fn-pearls {--size:min(7cqh,calc(60cqw / var(--across)))}
+.fn-trays {gap:min(2.8cqw,5cqh); width:100%; flex:1; min-height:0}
+.fn-tray {
+  width:min(29cqw,46cqh); container-type:size; border-color:#e5fffe;
+  background:linear-gradient(#c6ffffc2,#ffffffcc); padding:.4em; gap:3%;
+  box-shadow:0 max(3px,.97cqmin) #247aaa,0 1.4cqmin 2cqmin #00466c3b,inset 0 0 0 1px #a4fff9;
+}
+.fn-tray:only-child,.fn-tray:first-child:nth-last-child(2),.fn-tray:nth-child(2):last-child {width:min(44cqw,67cqh)}
+.fn-tray>svg.icon {display:block; width:100%; height:44%; filter:drop-shadow(0 2px 1px #04759945)}
+.fn-bowl {
+  width:100%; height:53%; container-type:size; border-radius:min(7cqw,11cqh);
+  background:#ffffffab; box-shadow:inset 0 .6cqh 1.6cqh #2d86c449,0 2px 1px #fff;
+}
+.fn-bowl .fn-pearls {--size:min(45cqh,calc(89cqw / var(--across)))}
+.fn-landed .fn-pearl:last-child {animation:fn-in .3s both}
+.fn-split .fn-landed .fn-pearl:last-child {animation-name:fn-slide}
+
+@keyframes fn-breeze {to{translate:20% 0}}
+@keyframes fn-fall {from{translate:-2cqw -3cqh; rotate:0deg}to{translate:4cqw 72cqh; rotate:340deg; opacity:.12}}
+@keyframes fn-float {from{transform:translateY(1.1cqh)} to{transform:translateY(-1.1cqh)}}
+@keyframes fn-happy {40%{transform:translateY(-4cqh) rotate(5deg) scale(1.08)}}
+@keyframes fn-grow {from{scale:0} 67%{scale:1.1}}
+@keyframes fn-rise {from{scale:.6; translate:0 68%} to{scale:1.08; translate:0 -15%}}
+@keyframes fn-in {from{opacity:0; scale:.38; transform:translateY(-90%)} 70%{scale:1.12}}
+@keyframes fn-slide {from{opacity:.22; transform:translateX(-150%)} 70%{scale:1.12}}
+@keyframes fn-guide {to{scale:1.04; filter:brightness(1.07)}}
+@keyframes fn-shake {25%{translate:3% 0} 70%{translate:-3% 0}}
+@container fn-game (max-height:310px) {
+  .fn-board {font-size:clamp(14px,7.1cqh,19px)}
+  .fn-options button {flex-direction:row; padding:.12em .4em}
+  .fn-options button>svg,.fn-options button>svg.icon {height:100%; width:0}
+  .fn-fill .fn-options button {gap:.32em}
+  .fn-fill .fn-pearls {--size:min(43cqh,calc(66cqw / var(--across)))}
+  .fn-math>b,.fn-source,.fn-task strong {padding-block:.1em}
+  .fn-frame {width:min(80cqw,85cqh); padding-block:1cqh}
+  .fn-tray {padding:.24em}
+}
+@media (prefers-reduced-motion:reduce) {
+  .fn-game * {animation:none!important}
+}

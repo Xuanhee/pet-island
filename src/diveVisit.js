@@ -51,7 +51,7 @@ export function diveVisit({host,world,s,askBox,save,commit,burst,close,night,mes
     // The three pictures are the answer sheet, so the caption decides whether
     // the round is a listening test; see choiceCaption for why English keeps the
     // picture bare.
-    const cards=q.choices.map((a,j)=>button('dPick:'+j,'<span>'+a.icon+'</span>'+choiceCaption(a,locale),'dv-card'+(locale==='en'?' dv-pic':''),'',''))
+    const cards=q.choices.map((a,j)=>button('dPick:'+j,'<span>'+a.icon+'</span>'+choiceCaption(a,locale),'dv-card'+(locale==='en'?' dv-pic':''),'','')).join('')
     panel('words','听英语，选图片','<div class="dv-wallet"><b>单词 '+(d.word+1)+' / 150</b><div class="dv-dots">'+
       [0,1,2].map(j=>'<span class="'+(j<d.hits?'on':'')+'">'+i('star')+'</span>').join('')+i('oxygen')+'</div></div>'+
       button('dSpeak',i('speak')+q.word,'dv-word','朗读 '+q.word)+
@@ -76,7 +76,7 @@ export function diveVisit({host,world,s,askBox,save,commit,burst,close,night,mes
       host.querySelector('p').innerHTML='得到 1 瓶氧气！'
       timer=setTimeout(()=>{if(!closed)lobby(true)},1850)
     }else{
-      host.querySelector('p').textContent=q.word+(locale==='en'?' ✓':' · '+q.zh+' ✓')
+      host.querySelector('p').textContent=q.word+' · '+q.zh+' ✓'
       timer=setTimeout(()=>{if(!closed)words()},950)
     }
   }
@@ -115,7 +115,7 @@ export function diveVisit({host,world,s,askBox,save,commit,burst,close,night,mes
         if(closed||night())return
         const p=s.friends[s.active]
         try{
-          sea=explore({host,s,pet:canGoOut(p)?{id:s.active,outfit:p.outfit}:null,save,finish:summary,burst,askBox})
+          sea=explore({host,s,pet:canGoOut(p)?{id:s.active,outfit:p.outfit,equip:p.equip}:null,save,finish:summary,burst,askBox})
           if(!sea){lobby();return}
           tab='sea';world.setDive(sea)
         }catch(err){

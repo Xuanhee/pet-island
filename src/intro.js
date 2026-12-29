@@ -62,7 +62,7 @@ function extensions() {
   return batch(extra)
 }
 
-export function makeIntro() {
+export function makeIntro(theme='normal') {
   const scene=new T.Scene()
   scene.background = new T.Color(0xffdeb1)
   const cam = new T.OrthographicCamera(-4,4,2,-2,.1,36)
@@ -74,6 +74,7 @@ export function makeIntro() {
   rim.position.set(2,3,-5)
   const room=bedroom()
   room.add(extensions())
+  room.userData.setTheme?.(theme)
   const girl=createPlayer()
   scene.add(ambient,key,rim,room,girl)
   const shadow=contact(scene,1.31,.924,.49)
@@ -118,6 +119,7 @@ export function makeIntro() {
     cam.updateProjectionMatrix()
     dust.position.set(.104*Math.cos(t*.74),.074*Math.sin(t*.92),0)
     dust.material.size=Math.max(1.5,height*.003)
+    room.userData.update?.(t)
 
     const walkIn=travel(t,.03,2.113)
     const aside=ease(t,4.49,5.635)
@@ -198,5 +200,6 @@ export function makeIntro() {
     geometries.forEach(g=>g.dispose())
     scene.clear()
   }
-  return {render,duration,dispose}
+  function setTheme(value){room.userData.setTheme?.(value)}
+  return {render,duration,dispose,setTheme}
 }

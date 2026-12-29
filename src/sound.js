@@ -6,6 +6,14 @@ let sound = true, music = false, unlocked = false
 let context, effectsBus, musicBus, musicTimer
 let musicScene='intro',trackBus=null
 let narration, stopWaiting
+// macOS Chromium's speech service can wedge for the whole browser process if
+// cancel() is followed by speak() in the same tick. Keep a short gap between
+// interrupting an utterance and starting the next one; a token makes only the
+// newest prompt survive when several arrives during that gap.
+export const SPEECH_CANCEL_COOLDOWN_MS = 120
+export const SPEECH_VOICE_WAIT_MS = 3000
+let lastCancelAt = 0
+let speechToken = 0, listening = false
 let nextStep = 0, step = 0, lastTap = -1
 
 const hidden = () => !!globalThis.document?.hidden
@@ -39,7 +47,8 @@ function mix() {
   if (!context) return
   const awake = !hidden()
   const effects = sound && awake
-  const score = music && awake
+  // 录音聆听（listenForChimes）期间让出音乐，免得盖住孩子的声音。
+  const score = music && awake && !listening
   fade(effectsBus, effects ? (narration ? .46 : .73) : 0)
   fade(musicBus, score ? (narration ? .18 : .52) : 0)
   if (score) {
@@ -209,6 +218,32 @@ function schedule() {
   }
 }
 
+export function listenForChimes(enabled){
+  listening=enabled
+  mix()
+}
+export function windChime(frequency,duration=1){
+  if(!sound||!unlocked||hidden()||!Number.isFinite(frequency)||frequency<80||frequency>2400)return
+  if(!context||context.state!=='running')unlockAudio()
+  if(!context||context.state==='closed')return
+  const t=context.currentTime+.004
+  const length=Number.isFinite(duration)?Math.min(2,Math.max(.28,duration)):1
+  note(effectsBus,t,frequency,length,.176,'sine',.013)
+  note(effectsBus,t,frequency*2.008,length*.57,.049,'sine',.008)
+  note(effectsBus,t,frequency*3.974,length*.33,.015,'sine',.004)
+}
+
+// A short grace period covers the speech engine's cancel cooldown.
+export function afterSpeech(fn){
+  let timer
+  const check=()=>{
+    if(narration||stopWaiting)timer=setTimeout(check,80)
+    else fn()
+  }
+  timer=setTimeout(check,SPEECH_CANCEL_COOLDOWN_MS+10)
+  return ()=>clearTimeout(timer)
+}
+
 export function play(name) {
   if (!sound || hidden() || !unlocked) return
   if (!context || context.state !== 'running') unlockAudio()
@@ -243,6 +278,11 @@ export function play(name) {
     case 'remind': chime([79,76],.19,.07); break
     case 'retry': chime([67,64,67],.123,.106); break
     case 'collect': chime([79,86],.072,.137); break
+    case 'starEarn': chime([79,84,88],.12,.09); break
+    case 'owl':
+      chirp([330,294,262],.32,.09,0,'sine')
+      chirp([294,262,247],.4,.07,.34,'sine')
+      break
     case 'love': chime([76,79,81,88],.092,.115); break
     case 'grow':
       for (let i=0; i<3; i++) chirp([315+90*i,533+115*i,611+145*i],.162,.15,.095*i)
@@ -296,6 +336,57 @@ export function play(name) {
         chirp([380,515,350],.139,.128,d,'triangle')
         chirp([989,1218,927],.107,.049,d,'triangle')
       }
+      break
+    case 'fold':
+      chirp([760,1380],.088,.082,0,'triangle')
+      chirp([320,1100],.112,.066,.055,'triangle')
+      chirp([1560,1940],.061,.033,.09)
+      break
+    case 'paperLift':
+      chirp([420,920],.105,.06,0,'triangle')
+      chirp([1040,1420],.072,.032,.045)
+      break
+    case 'paperPop':
+      chirp([720,1180],.09,.07)
+      chirp([1320,1760],.068,.038,.05)
+      break
+    case 'balloonUp':
+      chime([72,76,79,84,88],.075,.105)
+      chirp([620,930,1240],.16,.07,.03,'triangle')
+      break
+    case 'brawlOpen':
+      chime([67,71,74],.07,.115)
+      chirp([440,660],.11,.07,.04,'triangle')
+      break
+    case 'brawlMeet':
+      chirp([660,990,880],.12,.095,0,'triangle')
+      chirp([990,1320],.09,.05,.09)
+      break
+    case 'brawlHit':
+      chirp([300,120],.12,.14,0,'triangle')
+      chirp([600,260],.07,.06,.01)
+      break
+    case 'brawlMiss':
+      chirp([520,360,300],.16,.085)
+      break
+    case 'brawlGuard':
+      chime([64,67],.06,.1)
+      chirp([392,523],.13,.06,.03,'triangle')
+      break
+    case 'brawlWin':
+      chime([72,76,79,84,88],.085,.13)
+      chirp([660,880,1100],.18,.06,.1,'triangle')
+      break
+    case 'brawlLose':
+      chime([67,64,60],.11,.095)
+      chirp([420,330],.16,.05,.05)
+      break
+    case 'brawlCounter':
+      chirp([880,1320,1760],.09,.07,0,'triangle')
+      chirp([1760,1180],.07,.04,.07)
+      break
+    case 'brawlTick':
+      chirp([620,520],.05,.045,0,'square')
       break
   }
 }
@@ -422,8 +513,26 @@ function prefetchClip(url){
 // jumps the queue through warmClip().
 let warming=null
 const warmQueue=[]
+// Decoded audio is held in memory, so the queue is capped: the first few hundred
+// recordings cover every prompt a session reaches early, and the rest are fetched
+// on demand by warmClip() the moment a line needs them.
+const WARM_LIMIT=320
+// Warming the whole library is thousands of recordings, and doing it back to
+// back on the first tap held the main thread long enough that the tab froze for
+// seconds -- most visibly when a child tapped an animal in the deep sea right
+// after arriving. The work is therefore spread over idle time and stops while
+// the page is hidden; a line the game actually needs still jumps the queue
+// through warmClip(), so nothing the child is waiting for is delayed.
+function idle(){
+  return new Promise(resolve=>{
+    const run=()=>resolve()
+    if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(run,{timeout:400})
+    else setTimeout(run,32)
+  })
+}
 export function warmClips(urls){
   for(const url of urls||[]){
+    if(warmQueue.length>=WARM_LIMIT)break
     if(!decoded.has(url)&&!decoding.has(url)&&!warmQueue.includes(url))warmQueue.push(url)
   }
   if(warming||!warmQueue.length)return
@@ -431,8 +540,10 @@ export function warmClips(urls){
   // the first needed clip wait behind clips nobody has asked for yet.
   warming=(async()=>{
     while(warmQueue.length){
+      if(hidden()){await new Promise(r=>setTimeout(r,250));continue}
       const batch=warmQueue.splice(0,3)
       await Promise.all(batch.map(prefetchClip))
+      await idle()
     }
     warming=null
   })()
@@ -534,16 +645,18 @@ function nextInSequence(){
   if(!seq)return
   seq.index++
   if(seq.index>=seq.items.length){finishSequence();return}
-  speakOne(seq.items[seq.index])
+  speakOne(seq.items[seq.index],seq.token)
 }
 
 export function hush(){
   stopWaiting?.()
   sequence=null
+  speechToken++
   if(!narration)return
   const old=narration
   narration=null
   clearTimeout(old.timer)
+  lastCancelAt=Date.now()
   try{old.synth?.cancel()}catch{}
   // A line being played is a chain of sources, one per recording, and only the
   // one currently sounding is running. Stopping just the first would leave the
@@ -573,15 +686,30 @@ export function speakSeq(segments,onDone){
   if(!sound||hidden())return false
   if(!context||context.state!=='running')unlockAudio()
   hush()
-  sequence={items,index:0,onDone}
-  speakOne(items[0])
+  const token=speechToken
+  const begin=()=>{
+    if(token!==speechToken||!sound||hidden())return
+    sequence={items,index:0,onDone,token}
+    speakOne(items[0],token)
+  }
+  // hush() 刚刚取消过一句时先让语音服务喘口气（macOS Chromium 在同一 tick
+  // 内 cancel + speak 会把整个进程的语音服务卡死）。冷却期内若有更新的
+  // say()/hush()，token 变化会让这次延迟启动变成空操作。
+  const sinceCancel=lastCancelAt?Date.now()-lastCancelAt:Infinity
+  if(sinceCancel<SPEECH_CANCEL_COOLDOWN_MS){
+    // 冷却期内不挂 sequence：hush() 会把 token 推走，begin() 自然作废，
+    // 残留的队列反而会让 nextInSequence() 推进一个并不存在的句子。
+    setTimeout(begin,SPEECH_CANCEL_COOLDOWN_MS-sinceCancel)
+    return true
+  }
+  begin()
   return true
 }
 
-// A spoken line is the same Chinese string the panel shows, so it goes through
-// the same table the panel goes through. That is the whole reason display and
-// narration cannot drift: there is one wording, translated once, and the two
-// paths only differ in where the result is sent.
+// A spoken line is the same string the panel shows, so it goes through the same
+// table the panel goes through. That is the whole reason display and narration
+// cannot drift: there is one wording, translated once, and the two paths only
+// differ in where the result is sent.
 //
 // A caller that names a language is teaching a word rather than narrating the
 // island ("tap the clam" while the island speaks Chinese), and that line must
@@ -591,9 +719,16 @@ export async function say(text,lang){
   return speakSeq((lang?spoken:spoken.map(line=>t(line))).map(line=>({text:line,lang})))
 }
 
-function speakOne(segment){
+// A line written only in Latin letters and spaces is an English word or
+// sentence even when the caller did not name a language: the diving vocabulary
+// teaches "clownfish" while the island still narrates in Chinese, and a
+// Mandarin voice reading that word is noise. Detecting it here keeps every
+// caller from having to remember to pass the language for a single word.
+const looksEnglish=phrase=>/^[a-z]+(?:[ -][a-z]+)*[.!?]?$/i.test(phrase)
+
+function speakOne(segment,token){
   const phrase=segment.text
-  const lang=segment.lang
+  const lang=segment.lang||(looksEnglish(phrase)?'en':undefined)
   if(phrase==='海之歌'){play('seaSong');nextInSequence();return}
   // A recording always wins: it carries the island's language and needs no
   // speech engine. Devices without one still hear every line.
@@ -612,22 +747,23 @@ function speakOne(segment){
       const urls=pieces.map(piece=>clipUrl(piece,lang))
       // onFail returns the line to the reader below, so a recording that never
       // arrives is still spoken rather than replaced by a cue tone.
-      if(playClips(urls,nextInSequence,()=>readAloud(phrase,lang)))return
+      if(playClips(urls,nextInSequence,()=>readAloud(phrase,lang,token)))return
     }
   }catch{}
 
-  readAloud(phrase,lang)
+  readAloud(phrase,lang,token)
 }
 
 // The device reader, used only when no recording exists or its decode failed.
 // Never let the platform choose its default voice: it may be a network service.
 // Some browsers publish the voice list asynchronously after the first tap.
-function readAloud(phrase,lang){
+function readAloud(phrase,lang,token){
   const chain=lang?chainOf(lang).voices:speechChain
   try{
     const synth=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance
     if(!synth?.getVoices||!Utterance){voiceCue();nextInSequence();return}
     function attempt(){
+      if(token!==speechToken||!sound||hidden())return false
       const voice=localVoice(synth,chain)
       if(!voice)return false
       stopWaiting?.()
@@ -654,8 +790,9 @@ function readAloud(phrase,lang){
       current.timer=setTimeout(()=>{
         if(narration===current)hush()
       },Math.max(9000,phrase.length*700))
-      // A queue left paused by an interrupted line swallows new utterances.
-      try{if(synth.paused)synth.resume()}catch{}
+      // Clear an externally paused global queue (we never call pause()
+      // ourselves — on macOS Chromium that is the other process-wide wedge).
+      try{ if(synth.paused&&typeof synth.resume==='function')synth.resume() }catch{}
       synth.speak(utterance)
       return true
     }
@@ -666,7 +803,7 @@ function readAloud(phrase,lang){
     // any voice is usable. So poll the list as well and keep trying for longer
     // than the old single 1.4 s window.
     const ready=()=>{
-      if(stopWaiting!==cancel||!sound||hidden())return
+      if(stopWaiting!==cancel||token!==speechToken||!sound||hidden())return
       try{if(attempt())cancel(false)}catch{hush()}
     }
     const cancel=expired=>{
@@ -682,7 +819,7 @@ function readAloud(phrase,lang){
       if(++polls>16)return
       ready()
     },250)
-    const timeout=setTimeout(()=>cancel(true),4200)
+    const timeout=setTimeout(()=>cancel(true),SPEECH_VOICE_WAIT_MS)
     stopWaiting=cancel
     synth.addEventListener('voiceschanged',ready)
   }catch{hush()}

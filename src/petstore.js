@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {group,mesh,box,ball,cyl,stick,batch,TAU} from './shapes.js'
+import {xmasTree,giftBox,wreath,xmasLights} from './christmas.js'
+import {isChristmas} from './theme.js'
 
 // Hit target uses camera-plane radii, just like the furniture in the cottage.
 export const robotSpot=[0,2.48,-1.80,1.86,1.62]
@@ -475,8 +477,41 @@ export function buildStore(scene){
     fern(room,s*7.068,0,-.854,1.206)
   }
   checkout(room)
+  // Christmas overlay: a tree and presents in the front-left corner, wreaths on the
+  // window and desk, a tabletop tree on the counter and a string along the sill.
+  const xg=group()
+  xmasTree(xg,{x:-5.15,y:0,z:4.1,scale:.65})
+  giftBox(xg,{x:-4.38,y:0,z:4.24,w:.4,h:.33,d:.38,color:0xe5324c,ribbon:0xffc654}).rotation.y=.32
+  giftBox(xg,{x:-5.86,y:0,z:4.42,w:.34,h:.28,d:.34,color:0x2f8f5b,ribbon:0xffc654}).rotation.y=-.28
+  giftBox(xg,{x:-4.36,y:.33,z:4.25,w:.24,h:.2,d:.24,color:0xffc654,ribbon:0xe5324c}).rotation.y=.5
+  xmasTree(xg,{x:1.35,y:1.3465,z:-.726,scale:.32})
+  giftBox(xg,{x:.86,y:1.3465,z:-.6,w:.22,h:.18,d:.22,color:0xe5324c,ribbon:0xffc654}).rotation.y=.3
+  wreath(xg,{x:0,y:2.15,z:-4.5,r:.56})
+  for(const s of sides)wreath(xg,{x:s*1.48,y:.66,z:.37,r:.23})
+  const coords=[]
+  const palette=[0xffdb70,0xfff6e8,0xff5062,0x3fa36a]
+  const add=(list,off)=>list.forEach(([x,y,z],i)=>coords.push([x,y,z,palette[(i+off)%4]]))
+  add([[1.62,1.49,-.61],[1.16,1.61,-.66],[1.45,1.73,-.92],[1.4,1.86,-.52],[1.23,1.98,-.81],[1.47,2.1,-.75]],0)
+  add([[-4.6,.29,4.33],[-5.6,.45,4.26],[-4.88,.61,3.59],[-5.03,.77,4.55],[-5.45,.93,3.91],[-4.75,1.09,4.03],[-5.35,1.25,4.35],[-5.17,1.4,3.87],[-4.98,1.56,4.26],[-5.31,1.72,4.1]],1)
+  let prev=null
+  for(let i=0;i<11;i++){
+    const t=i/10,x=-3+6*t,y=1.14-.06*Math.sin(Math.PI*t),z=-4.28
+    if(prev)stick(xg,0x2f8f5b,prev,[x,y,z],.026,.026,6)
+    prev=[x,y,z]
+    coords.push([x,y-.07,z+.03,[0xffdb70,0xfff6e8,0xff5062][i%3]])
+  }
   const shop=batch(room)
   shop.name='pet store'
-  scene.add(shop,view)
-  return clerk(scene)
+  const xmas=batch(xg)
+  xmas.name='pet store christmas'
+  xmas.visible=false
+  scene.add(shop,view,xmas)
+  const xmasGlow=xmasLights(scene,coords)
+  function setTheme(theme){
+    const on=isChristmas(theme)
+    xmas.visible=on
+    xmasGlow.node.visible=on
+  }
+  const run=clerk(scene)
+  return {update(t,happy){run(t,happy);xmasGlow.update(t)},setTheme}
 }

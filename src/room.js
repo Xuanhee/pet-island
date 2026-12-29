@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {group, box, ball, mesh, cyl, batch, TAU} from './shapes.js'
+import {group, box, ball, mesh, cyl, stick, batch, TAU} from './shapes.js'
+import {xmasTree, giftBox, xmasLights} from './christmas.js'
+import {isChristmas} from './theme.js'
 
 const milk = '#fff6d6', maple = '#df9454', oak = '#b56c3b', honey = '#ffc654'
 const coral = '#ff7865', jade = '#40b8ab', leaf = '#71bc64', pine = '#329a64'
@@ -266,8 +268,51 @@ export function bedroom() {
   plant(g,2.397,floor,-.611,1.883,'#ff9d6c')
   bunting(g)
   toys(g)
+  // Christmas overlay: a small tree in the nook beside the window, presents, stockings
+  // across the cabinet, a swag of lights and a snowy scene inside the round window.
+  const xg = group()
+  xmasTree(xg, { x: -.3, y: floor, z: -1.0, scale: .44 })
+  ball(xg, 0xfffdf4, -.3, floor + .02, -1.0, .43, .03, .41, 12)
+  giftBox(xg, { x: -.56, y: floor, z: -.56, w: .24, h: .2, d: .24, color: 0xe5324c, ribbon: 0xffc654 }).rotation.y = .28
+  giftBox(xg, { x: -.66, y: floor, z: -1.12, w: .22, h: .18, d: .22, color: 0x2f8f5b, ribbon: 0xffc654 }).rotation.y = -.34
+  giftBox(xg, { x: .22, y: 0, z: -.68, w: .19, h: .16, d: .19, color: 0xffc654, ribbon: 0xe5324c }).rotation.y = -.22
+  for (const [sx, c] of [[.96, 0xe5324c], [1.42, 0x2f8f5b], [1.875, 0xe5324c]]) {
+    box(xg, 0xfff6e8, sx, .355, -.712, .19, .075, .075, .03)
+    box(xg, c, sx, .24, -.714, .16, .21, .06, .028)
+    ball(xg, c, sx + .052, .13, -.708, .1, .068, .055, 8)
+  }
+  const coords = []
+  const palette = [0xffdb70, 0xff5062, 0xfff6e8, 0x3fa36a]
+  let prev = null
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8, sx = .78 + 1.3 * t, y = .615 - .05 * Math.sin(Math.PI * t), z = -.705
+    if (prev) stick(xg, 0x2f8f5b, prev, [sx, y, z], .022, .022, 6)
+    prev = [sx, y, z]
+    coords.push([sx, y - .06, z + .02, palette[i % 4]])
+  }
+  const win = group(xg, -1.256, 1.026, back + .047)
+  ball(win, 0xfffdf4, .098, -.238, .066, .235, .078, .008, 12)
+  ball(win, 0xfff6e8, -.136, -.243, .067, .205, .068, .008, 12)
+  ball(win, 0xfffdf4, 0, -.332, .066, .275, .052, .008, 12)
+  ball(win, 0xfff6e8, -.235, -.145, .069, .05, .047, .01, 8)
+  ball(win, 0xfffdf4, -.235, -.082, .069, .035, .034, .009, 8)
+  box(win, 0xe5324c, -.235, -.05, .07, .062, .026, .012, .006)
+  ball(win, 0xff9a3c, -.2, -.078, .073, .02, .01, .007, 6)
+  for (const [fx, fy, fs] of [[-.06, -.06, .011], [.25, -.07, .01], [-.345, .005, .01], [.12, .075, .009]])
+    ball(win, 0xfffdf4, fx, fy, .073, fs, fs, .006, 6)
   const room = group()
   room.name = 'bedroom'
   room.add(batch(g))
+  const xmas = batch(xg)
+  xmas.name = 'xmas'
+  xmas.visible = false
+  room.add(xmas)
+  const xmasGlow = xmasLights(room, coords)
+  room.userData.setTheme = theme => {
+    const on = isChristmas(theme)
+    xmas.visible = on
+    xmasGlow.node.visible = on
+  }
+  room.userData.update = t => xmasGlow.update(t)
   return room
 }

@@ -7,7 +7,7 @@ function near(area,dx,dz){
 }
 
 // The bends follow the open paths around the fountain, the east farm fence,
-// the beach palms and the mailbox. Reverse them for a counterclockwise walk.
+// the beach palms, the paper workshop and the mailbox. Reverse them for a counterclockwise walk.
 const circuit=[
   {stops:[[-10.5,-17.2]],via:[]},
   {stops:[[-12.5,-13.35],[-9.2,-16.15]],
@@ -19,23 +19,23 @@ const circuit=[
   {stops:[near('garden',-3,.85),near('garden',2,.5)],
     via:[[10.94,1.52],[8.91,2.44],[8.91,4.53]]},
   {stops:[near('beach',-1.25,1.55),near('beach',-.6,2.4)],
-    via:[[7.74,5.1],[5.61,3.92],[3.6,1.75]]},
+    via:[[7.74,5.1],[3,5.4]]},
   {stops:[near('plaza',-1.35,-.95),near('plaza',2.7,-.5)],
     via:[[-3.7,.07],[-4.6,.12],[-6.2,.65],[-8.54,.48]]},
   {stops:[near('harbor',-.4,-4.1),near('harbor',1.3,-4)],
     via:[[-10.67,-5.85],[-11.04,-11.48],[-10.38,-14.8]]}
 ]
 
-export function createRoamer(random=Math.random){
-  const [x,z]=circuit[0].stops[0]
+export function createRoamer(random=Math.random,loop=circuit){
+  const [x,z]=loop[0].stops[0]
   const npc={x,z,yaw:0,walking:false,update}
   let stop=0,direction=1,rest=20,speed=0,route=[]
 
   function depart(){
     if(stop===0)direction=random()<.5?1:-1
-    const next=(stop+direction+circuit.length)%circuit.length
-    const bends=direction===1?circuit[stop].via:[...circuit[next].via].reverse()
-    const options=circuit[next].stops
+    const next=(stop+direction+loop.length)%loop.length
+    const bends=direction===1?loop[stop].via:[...loop[next].via].reverse()
+    const options=loop[next].stops
     const destination=options.length===1||random()<.5?options[0]:options[1]
     const steps=[]
     let from=[npc.x,npc.z]
@@ -84,4 +84,17 @@ export function createRoamer(random=Math.random){
     }
   }
   return npc
+}
+
+// The clown paces a small loop around his fountain stall, well clear of the
+// basin, the trees and the prayer landing spot.
+export const clownCircuit=[
+  {stops:[[-3.45,-12]],via:[]},
+  {stops:[[-2.8,-13.6]],via:[]},
+  {stops:[[.3,-14.9]],via:[[-1.9,-14.6]]},
+  {stops:[[2,-13]],via:[]},
+  {stops:[[1.7,-10.4]],via:[[2.1,-11.3]]}
+]
+export function createClownRoamer(random=Math.random){
+  return createRoamer(random,clownCircuit)
 }

@@ -95,13 +95,14 @@ function audioHarness(t){
   env('SpeechSynthesisUtterance',class{constructor(text){this.text=text}})
   t.mock.method(globalThis,'setInterval',cb=>{intervals.set(++handle,cb);return handle})
   t.mock.method(globalThis,'clearInterval',id=>intervals.delete(id))
-  t.mock.method(globalThis,'setTimeout',cb=>{timeouts.set(++handle,cb);return handle})
+  t.mock.method(globalThis,'setTimeout',(cb,ms=0)=>{timeouts.set(++handle,{cb,ms:Number(ms)||0});return handle})
   t.mock.method(globalThis,'clearTimeout',id=>timeouts.delete(id))
   return {
     instances,intervals,synth,
     hide(flag){doc.hidden=flag;listener()},
     tick(){for(const fn of intervals.values())fn()},
-    finish(){for(const [id,fn] of [...timeouts])if(timeouts.delete(id))fn()}
+    finish(){for(const [id,t] of [...timeouts])if(timeouts.delete(id))t.cb()},
+    advance(ms=0){for(const [id,t] of [...timeouts])if(t.ms<=ms&&timeouts.delete(id))t.cb()}
   }
 }
 
@@ -113,7 +114,7 @@ test('only local Chinese voices read complete prompts and old callbacks cannot i
     {lang:'zh-CN',localService:false},{lang:'zh-CN'},
     {lang:'en-US',localService:true},{lang:'zh-TW',localService:true},preferred
   ]
-  const {configureAudio,say}=await import('../src/sound.js?local')
+  const {configureAudio,say,SPEECH_CANCEL_COOLDOWN_MS}=await import('../src/sound.js?local')
   configureAudio({music:true})
   const prompt='一百减去七十六，等于几？'
   await say(prompt)
@@ -121,8 +122,11 @@ test('only local Chinese voices read complete prompts and old callbacks cannot i
   assert.equal(first.text,prompt)
   assert.equal(first.voice,preferred)
   assert.equal(first.lang,'zh-CN')
-  await say(['算对啦！','再来一次吧！'])
+  const second=say(['算对啦！','再来一次吧！'])
   assert.equal(synth.cancelled,1)
+  assert.equal(synth.calls.length,1,'the next prompt waits for the cancel cooldown')
+  env.advance(SPEECH_CANCEL_COOLDOWN_MS)
+  await second
   assert.equal(synth.calls[1].text,'算对啦！ 再来一次吧！')
   const [,music]=env.instances[0].gains
   first.onerror()
@@ -131,6 +135,54 @@ test('only local Chinese voices read complete prompts and old callbacks cannot i
   assert.equal(music.gain.targets.at(-1).value,.52)
   env.finish()
   assert.equal(synth.cancelled,1)
+})
+
+test('a cancelled prompt waits one cooldown and only the newest prompt survives',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {say,hush,SPEECH_CANCEL_COOLDOWN_MS}=await import('../src/sound.js?cooldown')
+  await say('第一句')
+  assert.equal(synth.calls.length,1)
+  const second=say('第二句')
+  assert.equal(synth.cancelled,1)
+  assert.equal(synth.calls.length,1,'no same-tick cancel → speak on macOS Chromium')
+  const third=say('第三句')
+  env.advance(SPEECH_CANCEL_COOLDOWN_MS)
+  await Promise.all([second,third])
+  assert.deepEqual(synth.calls.map(u=>u.text),['第一句','第三句'],'only the newest prompt survives')
+  hush()
+})
+
+test('a page-change hush also cools down and a paused speech queue is resumed',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {say,hush,SPEECH_CANCEL_COOLDOWN_MS}=await import('../src/sound.js?page-cooldown')
+  await say('上一页')
+  hush()
+  const next=say('新页面')
+  assert.equal(synth.calls.length,1,'hush() in show() also defers the next speak')
+  synth.paused=true
+  let resumed=0
+  synth.resume=()=>{synth.paused=false;resumed++}
+  env.advance(SPEECH_CANCEL_COOLDOWN_MS)
+  await next
+  assert.equal(resumed,1,'an externally paused global queue is resumed before speak')
+  assert.deepEqual(synth.calls.map(u=>u.text),['上一页','新页面'])
+  hush()
+})
+
+test('slow voice startup survives beyond the old 1400ms cutoff',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  synth.voices=[]
+  const {say,hush}=await import('../src/sound.js?slow-voices')
+  say('慢一点也有声音')
+  env.advance(1500)
+  assert.equal(synth.calls.length,0,'still waiting for a local voice')
+  synth.voices=[{lang:'zh-CN',localService:true}]
+  synth.dispatchEvent(new Event('voiceschanged'))
+  assert.deepEqual(synth.calls.map(u=>u.text),['慢一点也有声音'],'the delayed voice still reads the latest prompt')
+  hush()
 })
 
 test('missing local voices leave effects available without a network request or default voice',async t=>{
@@ -184,7 +236,7 @@ test('late voice discovery respects hush, mute, hidden tabs and the latest promp
 test('speech errors and stalled engines restore normal music volume',async t=>{
   const env=audioHarness(t)
   const {synth}=env
-  const {configureAudio,say}=await import('../src/sound.js?restore')
+  const {configureAudio,say,SPEECH_CANCEL_COOLDOWN_MS}=await import('../src/sound.js?restore')
   configureAudio({music:true})
   await say('出发吧！')
   const [,music]=env.instances[0].gains
@@ -195,7 +247,11 @@ test('speech errors and stalled engines restore normal music volume',async t=>{
   assert.equal(synth.cancelled,1)
   assert.equal(music.gain.targets.at(-1).value,.52)
   synth.speak=()=>{throw Error('unavailable')}
-  await say('又见面啦！')
+  // env.finish() above ran the narration watchdog → hush(), so the next say
+  // waits out the same cancel cooldown as a real interruption.
+  const last=say('又见面啦！')
+  env.advance(SPEECH_CANCEL_COOLDOWN_MS)
+  await last
   assert.equal(music.gain.targets.at(-1).value,.52)
 })
 
@@ -375,4 +431,34 @@ test('a phone with no Chinese reader still gets the fallback cue, once',async t=
   assert.equal(synth.calls.length,0)
   assert.equal(env.instances.length,1,'the cue needs a live audio context')
   assert.ok(env.instances[0].osc.length>0,'a two-note cue replaces the missing voice')
+})
+
+test('the soft reminder chime is registered and emits notes when unlocked',async t=>{
+  const env=audioHarness(t)
+  const {configureAudio,unlockAudio,play}=await import('../src/sound.js?remind')
+  configureAudio({sound:true,music:false})
+  unlockAudio()
+  const [ctx]=env.instances
+  const before=ctx.osc.length
+  play('remind')
+  const added=ctx.osc.length-before
+  assert.ok(added>=4,'remind should play its two soft notes')
+  const unknown=ctx.osc.length
+  play('not-a-sound')
+  assert.equal(ctx.osc.length,unknown,'unknown sound names stay silent')
+})
+
+test('diving words use only a local English voice, even when remote voices appear first',async t=>{
+  const {synth}=audioHarness(t)
+  const local={lang:'en-US',localService:true}
+  synth.voices=[{lang:'en-GB',localService:false},{lang:'zh-CN',localService:true}]
+  const {say,hush}=await import('../src/sound.js?diving-words')
+  await say('clownfish')
+  assert.equal(synth.calls.length,0)
+  synth.voices.push(local)
+  synth.dispatchEvent(new Event('voiceschanged'))
+  assert.equal(synth.calls.length,1)
+  assert.equal(synth.calls[0].voice,local)
+  assert.equal(synth.calls[0].text,'clownfish')
+  hush()
 })

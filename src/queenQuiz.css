@@ -1,0 +1,99 @@
+.queen-quiz {
+  pointer-events:auto; position:absolute; inset:0; display:flex; overflow:auto;
+  padding:max(9px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right))
+    max(15px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));
+  font:800 clamp(16px,min(4.8vw,3.4dvh),28px)/1.3 var(--round); color:#513671; text-align:center;
+  background:radial-gradient(ellipse,#40387521,#2315397a);
+}
+.qq-page {
+  width:min(100%,780px,116dvh); margin:auto; position:relative; isolation:isolate;
+  display:flex; flex-direction:column; align-items:center; gap:.56em; padding:.73em 1.05em 1.23em;
+  border-radius:1.8em; border:.16em solid #fff8d2;
+  background:radial-gradient(ellipse at 50% 100%,#d4f6f4,transparent 58%),
+    radial-gradient(ellipse at 50% 8%,#fff8df,transparent 60%),
+    linear-gradient(155deg,#fdf1ff,#efdcff 69%,#d7c4f4);
+  box-shadow:0 .2em #e7b576,0 .34em 1.4em #2c184780,inset 0 0 0 .1em #deb573,
+    inset 0 0 0 .32em #fffcfa94,inset 0 0 1.75em .18em #b287ea5c;
+}
+.qq-page:before {
+  content:""; position:absolute; inset:2.6em 4% 1.1em; z-index:-1;
+  background:radial-gradient(circle,#fffefa 0 2px,#fffcdd80 3px,transparent 6px) 11px 0/103px 78px,
+    radial-gradient(circle,#efb967ad 0 1px,transparent 2px) 0 0/89px 63px;
+}
+.qq-heading {width:100%; display:grid; grid-template-columns:1fr auto 1fr; align-items:center}
+.qq-heading strong {font-size:1.12em; letter-spacing:.055em; text-shadow:0 2px #fff}
+.qq-heading button,.qq-choices button {
+  min-height:44px; border:3px solid #fffffd; border-radius:2em; white-space:nowrap;
+  color:#583868; background:linear-gradient(#fffefa,#ffe9ad);
+  box-shadow:0 .14em #daa060,0 .23em .42em #4525542b;
+}
+.qq-heading [data-back] {justify-self:start; width:max(44px,2.12em); aspect-ratio:1}
+.qq-heading [data-back] .icon {width:1.13em; height:1.13em}
+.qq-heading [data-hint] {justify-self:end; gap:.15em; font-size:.82em; padding:.23em .63em .23em .31em}
+.qq-progress,.qq-guide,.qq-choices,.qq-subject,.qq-progress i {
+  display:flex; align-items:center; justify-content:center;
+}
+.qq-progress {position:relative; gap:1.34em; margin-top:-.34em; font-size:.8em}
+.qq-progress:before {content:""; position:absolute; z-index:-1; inset:46% 10%; background:#d7b36e}
+.qq-progress i {
+  width:1.6em; aspect-ratio:1; border-radius:50%; border:2px solid white; background:#e1d4f3; font-style:normal;
+}
+.qq-progress i .icon {width:78%; height:78%}
+.qq-progress .qq-current {color:#6d3612; background:#ffda69; box-shadow:0 0 0 2px #d4933b}
+.qq-progress .qq-complete {background:#a7efd9}
+.qq-guide {gap:.64em; min-height:3.72em}
+.qq-guide .icon {
+  width:3.7em; height:3.7em; filter:drop-shadow(0 .12em .09em #70529240);
+  animation:qq-float 2.3s ease-in-out infinite alternate;
+}
+.qq-guide span {
+  padding:.47em .88em; background:#fffdf6; border-radius:1.3em; box-shadow:0 .13em #d4b9e1;
+  position:relative; text-wrap:balance; max-width:19em;
+}
+.qq-guide span:before {
+  content:""; position:absolute; right:calc(100% - .08em); top:40%; border:.32em solid transparent;
+  border-right:.56em solid #fffdf6;
+}
+.qq-subject {
+  height:1.57em; position:relative; font-size:2.95em; line-height:1.2;
+  text-shadow:0 .05em white; color:#403162;
+}
+.qq-subject .icon {width:1.55em; height:1.55em; filter:drop-shadow(0 .07em .04em #55375338)}
+.qq-subject:before,.qq-subject:after {
+  content:""; width:.3em; height:.42em; margin:0 .48em; background:#ffbc42;
+  clip-path:polygon(50% 0,65% 38%,100% 50%,65% 62%,50% 100%,35% 62%,0 50%,35% 38%);
+}
+.qq-choices {width:100%; gap:.75em; margin-top:.4em}
+.qq-choices button {
+  min-width:0; width:30%; max-width:4.4em; height:2.17em; font-size:1.57em; border-radius:.66em;
+  background:linear-gradient(#fffffe,#fffbdf); color:#53346a;
+  box-shadow:0 .13em #c69ed5,0 .23em .38em #57355633,inset 0 -.07em #ffe9ba;
+}
+.qq-pinyin .qq-choices button,.qq-character .qq-subject {font-family:"Comic Sans MS","Trebuchet MS",sans-serif}
+.qq-pinyin .qq-choices button {font-size:1.38em; height:2.46em; max-width:5.15em}
+.qq-image .qq-choices button {height:2.62em}
+.qq-image .qq-choices .icon {width:1.94em; height:1.94em}
+.qq-choices .qq-lit {
+  background:linear-gradient(#fbffed,#9ef5ce); box-shadow:0 .12em #43b28c,0 0 .45em #5ae2ad;
+  color:#135f4c; animation:qq-pop .38s ease-out;
+}
+@keyframes qq-float {to{translate:0 -4px; rotate:3deg}}
+@keyframes qq-pop {50%{scale:1.08}}
+@media(max-width:520px){
+  .qq-page {padding:.62em .5em 1.22em; gap:.86em}
+  .qq-heading strong {font-size:1em; letter-spacing:.01em}
+  .qq-heading [data-hint] {padding-inline:.25em .43em}
+  .qq-guide {gap:.46em; font-size:.96em}
+  .qq-guide span {padding:.49em .67em}
+  .qq-subject {font-size:2.7em}
+  .qq-choices {gap:.38em}
+  .qq-choices button {width:31%; height:2.4em}
+  .qq-pinyin .qq-choices button {font-size:1.18em; height:3.1em}
+}
+@media(max-height:390px){
+  .qq-page {width:min(100%,150dvh); padding:.36em .76em .84em; gap:.32em}
+  .qq-guide {min-height:3em}
+  .qq-guide .icon {width:3em; height:3em}
+  .qq-subject {font-size:2.42em}
+  .qq-choices {margin-top:0}
+}

@@ -1,0 +1,461 @@
+/* Pet brawl: paper pop-up standees, battle stage, rewards and the wild critter dex. */
+.panel.brawl-panel{width:min(720px,98vw)}
+.panel.brawl-panel .content{overscroll-behavior:contain}
+
+/* Shared pieces */
+.brawl-stars{display:inline-flex;gap:1px;font-size:16px;line-height:1;color:#c27400;text-shadow:0 1px #7a3f08}
+.brawl-stars .off{color:#c4ad84;text-shadow:none}
+.brawl-chips{display:flex;flex-wrap:wrap;gap:5px 6px}
+.brawl-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px 3px;border-radius:999px;
+  font-size:13.5px;font-weight:900;white-space:nowrap;background:#f6ead0;color:#6b3d1e}
+.brawl-chip b{color:#0f6b53}
+.brawl-actions{margin-top:2px;gap:10px;flex-wrap:wrap}
+.brawl-zero{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:15px;font-weight:900;color:#0f5b4c}
+.brawl-zero .icon{width:1.4em;height:1.4em}
+
+/* Printed cardstock standee with a folded crease at the base */
+.brawl-standee{position:relative;border-radius:24px;border:3px solid #f4d9a4;color:#6b3d1e;
+  background:
+    radial-gradient(circle at 11px 11px,#f8e3b7 0 2px,transparent 2.6px) 0 0/22px 22px,
+    linear-gradient(160deg,#fffef8 0%,#fff6d8 100%);
+  box-shadow:0 4px #e7c27d,0 12px 18px #7a4a2433,inset 0 0 0 2px #fffdf2}
+.brawl-standee::after{content:'';position:absolute;left:9%;right:9%;bottom:0;height:7px;border-radius:0 0 18px 18px;
+  background:linear-gradient(#efd9ac,#e7c27d);opacity:.7;pointer-events:none}
+.brawl-standee.animate{animation:brawl-fold-up .38s cubic-bezier(.3,1.2,.4,1) both;transform-origin:50% 100%}
+.brawl-standee.foe.animate{animation-delay:70ms}
+@keyframes brawl-fold-up{
+  0%{opacity:0;transform:perspective(760px) rotateX(-38deg) translateY(10px) scale(.94)}
+  62%{opacity:1;transform:perspective(760px) rotateX(4deg) translateY(-2px) scale(1.015)}
+  100%{opacity:1;transform:none}}
+
+/* Pick stage */
+.brawl-pick{display:flex;flex-direction:column;gap:10px}
+.brawl-wild-card{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 16px 14px}
+.brawl-art{display:block;width:clamp(84px,14vmin,112px);aspect-ratio:1;flex:none}
+.brawl-art .icon{width:100%;height:100%;filter:drop-shadow(0 4px #8a512a33)}
+.brawl-meta{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding-right:8px}
+.brawl-meta strong{font-size:clamp(22px,3.2vmin,28px);line-height:1.1;color:#5a3219}
+.brawl-trait{display:inline-flex;align-items:center;gap:4px;padding:2px 10px 3px;border-radius:999px;
+  font-size:13.5px;font-weight:900;background:#ffe9b0;color:#8a4a1c;box-shadow:inset 0 1px #fff6d4}
+.brawl-wild-badge{position:absolute;top:9px;right:10px;padding:1px 9px 2px;border-radius:999px;
+  font-size:12.5px;font-weight:900;color:#fff;background:linear-gradient(#d92b47,#a81b35);
+  border:2px solid #fffdf2;box-shadow:0 2px #7a1225;text-shadow:0 1px #7a1225}
+.brawl-pick-hint{display:flex;align-items:center;justify-content:center;gap:5px;margin:2px 0 0;
+  font-size:15.5px;font-weight:900;color:#8a5a2f}
+.brawl-pick-hint .icon{width:1.4em;height:1.4em}
+.brawl-allies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.brawl-ally{flex-direction:column;gap:3px;min-width:0;padding:8px 5px 9px;border-radius:20px;
+  border:3px solid #f4d9a4;color:#6b3d1e;background:linear-gradient(160deg,#fffef8,#fff6d8);
+  box-shadow:0 4px #e7c27d,inset 0 0 0 2px #fffdf2;
+  transition:transform .16s cubic-bezier(.34,1.56,.64,1),box-shadow .16s,filter .16s}
+.brawl-ally:hover{transform:translateY(-2px);box-shadow:0 6px #e7c27d,0 10px 14px #7a4a2426,inset 0 0 0 2px #fffdf2}
+.brawl-ally:active{transform:translateY(2px) scale(.98);box-shadow:0 2px #e7c27d,inset 0 0 0 2px #fffdf2}
+.brawl-ally.chosen{outline:3px solid #25b595;outline-offset:2px;background:linear-gradient(160deg,#f4ffe6,#deffd0);
+  border-color:#a6dc84;box-shadow:0 4px #7fc064,inset 0 0 0 2px #fbfff3}
+.brawl-ally-art{display:block;width:clamp(46px,7.6vmin,62px);aspect-ratio:1}
+.brawl-ally-art .icon{width:100%;height:100%;filter:drop-shadow(0 3px #93512a22)}
+.brawl-ally strong{max-width:100%;font-size:clamp(15px,2.2vmin,18px);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brawl-ally-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 6px;
+  font-size:12.5px;font-weight:900;line-height:1.35;color:#8a5a2f}
+.brawl-loot-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 6px;
+  font-size:15px;font-weight:900;color:#7a4a24}
+.brawl-loot-line b{color:#0f6b53;font-size:1.15em}
+.brawl-loot-line .icon{width:1.45em;height:1.45em}
+
+/* Fight stage: a paper pop-up diorama with both critters as the stars */
+.brawl-fight{display:flex;flex-direction:column}
+.brawl-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:2px 6px;
+  padding:16px 10px 11px;border-radius:24px;border:3px solid #f0d7a2;overflow:hidden;isolation:isolate;
+  background:
+    radial-gradient(circle at 11px 11px,#ffffff4d 0 2px,transparent 2.6px) 0 0/22px 22px,
+    linear-gradient(#a7e1f6 0%,#d8f4fd 43%,#c9ecb0 43.6%,#93cf7d 70%,#76b865 100%);
+  box-shadow:inset 0 2px 0 #fff,inset 0 -10px 18px #4b83402e,0 4px #e7c27d}
+.brawl-stage::before{content:'';position:absolute;right:8%;top:9%;width:clamp(34px,6.2vmin,48px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,#fff9cf,#ffe37a 62%,#ffcd52);
+  box-shadow:0 0 0 6px #fff3b04d,0 4px 0 #e9b94055;z-index:0;pointer-events:none}
+.brawl-stage::after{content:'';position:absolute;left:-12%;right:-12%;bottom:-26%;height:46%;border-radius:50% 50% 0 0;
+  background:linear-gradient(#a3d986,#7dbf6c);box-shadow:inset 0 5px #c6eda4;z-index:0;pointer-events:none}
+.brawl-side{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.brawl-side.ally{--dir:1;--ko-tilt:-18deg}
+.brawl-side.foe{--dir:-1;--ko-tilt:18deg}
+.brawl-actor{--lunge:40px;position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;
+  width:clamp(88px,13.5vmin,118px);aspect-ratio:1;transform-origin:50% 92%}
+.brawl-actor::before{content:'';position:absolute;inset:-6% -8%;border-radius:50%;z-index:0;opacity:0;pointer-events:none;
+  background:radial-gradient(circle,#c7ecffcc 0%,#8fd4f744 58%,transparent 72%);
+  box-shadow:inset 0 0 0 4px #8fd4f766,0 0 14px #8fd4f766}
+.brawl-actor::after{content:'';position:absolute;left:50%;bottom:-1px;z-index:0;width:70%;height:12%;translate:-50% 0;border-radius:50%;
+  background:radial-gradient(#3f6b3355,#3f6b3300 72%);pointer-events:none}
+.brawl-actor-art{position:relative;z-index:1;display:block;width:100%;height:100%;
+  animation:brawl-idle 1.9s ease-in-out infinite alternate}
+.brawl-side.foe .brawl-actor-art{animation-delay:.45s}
+.brawl-actor-art .icon{width:100%;height:100%;filter:drop-shadow(0 5px #6b442633)}
+.brawl-plate{width:100%;max-width:238px;padding:5px 8px 7px;border-radius:16px;border:2.5px solid #f4d9a4;color:#6b3d1e;text-align:center;
+  background:linear-gradient(160deg,#fffef8,#fff6d8);box-shadow:0 3px #e7c27d,inset 0 0 0 2px #fffdf2}
+.brawl-plate-head{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px 6px;min-height:22px}
+.brawl-plate-head strong{max-width:100%;font-size:clamp(16px,2.4vmin,19px);line-height:1.15;color:#5a3219;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brawl-plate-sub{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:900;color:#8a5a2f}
+.brawl-plate-sub .brawl-stars{font-size:14px}
+.brawl-plate .brawl-hp{margin-top:2px}
+.brawl-plate-stats{display:block;margin-top:3px;font-size:12.5px;font-weight:900;color:#8a5a2f;white-space:nowrap}
+.brawl-float{position:absolute;left:calc(50% + var(--fx,0px));top:0;z-index:3;translate:-50% 0;pointer-events:none;
+  font-family:'Trebuchet MS',var(--round);font-weight:900;font-size:clamp(19px,3.4vmin,27px);line-height:1;white-space:nowrap;
+  color:#e8452c;text-shadow:0 2px 0 #fffdf2,0 0 9px #fff3c4;animation:brawl-float-up .74s cubic-bezier(.22,.7,.3,1) both}
+.brawl-float.heal{color:#0f8b59}
+.brawl-float.miss{color:#7c6a50;font-size:clamp(16px,2.7vmin,21px)}
+.brawl-float.crit{color:#fff;padding:2px 10px 3px;border-radius:999px;border:2.5px solid #fffdf2;text-shadow:0 2px 0 #a52c14;
+  background:linear-gradient(#ffb445,#ff6a3a);box-shadow:0 3px #c2471e}
+@keyframes brawl-float-up{
+  0%{opacity:0;transform:translateY(6px) scale(.72)}
+  18%{opacity:1;transform:translateY(-6px) scale(1.14)}
+  32%{transform:translateY(-12px) scale(1)}
+  100%{opacity:0;transform:translateY(-38px) scale(1)}}
+.brawl-guard-tag{position:absolute;top:-8px;left:50%;translate:-50% 0;display:inline-flex;align-items:center;gap:3px;z-index:2;
+  padding:1px 8px 2px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap;color:#0f5b4c;
+  background:linear-gradient(#e4f8ff,#bfe9f7);border:2px solid #fffdf2;box-shadow:0 2px #8dbfd3}
+.brawl-guard-tag .icon{width:1.3em;height:1.3em}
+.brawl-vs{display:grid;place-items:center;align-self:center;z-index:1;margin-top:14px;
+  width:clamp(44px,7vmin,56px);aspect-ratio:1;border-radius:50%;
+  font-family:'Trebuchet MS',var(--round);font-weight:900;font-size:clamp(17px,2.6vmin,21px);letter-spacing:.02em;
+  color:#fff;border:3px solid #fffdf2;text-shadow:0 2px #a3451f;transform:rotate(-6deg);
+  background:radial-gradient(circle at 35% 30%,#ffd76a,#ff9b3f 70%,#e36a2f);
+  box-shadow:0 4px #c25a28,0 8px 12px #7a4a2433}
+.brawl-vs.animate{animation:brawl-vs-pop .36s cubic-bezier(.34,1.56,.64,1) .12s both}
+@keyframes brawl-vs-pop{
+  0%{opacity:0;transform:rotate(-16deg) scale(.4)}
+  70%{opacity:1;transform:rotate(-4deg) scale(1.08)}
+  100%{opacity:1;transform:rotate(-6deg) scale(1)}}
+.brawl-hp{position:relative;width:100%;height:19px;border-radius:999px;border:2px solid #fffdf2;
+  background:#ead7b0;box-shadow:inset 0 2px 3px #9c733a44,0 1px #e7c27d;overflow:hidden}
+.brawl-hp-fill{position:absolute;inset:0;border-radius:999px;transform-origin:left center;
+  transform:scaleX(var(--hp,1));background:linear-gradient(#8fe6b0,#2ebf8a);box-shadow:inset 0 2px #c9f7d4;
+  transition:transform .32s cubic-bezier(.3,1,.4,1)}
+.brawl-hp.low .brawl-hp-fill{background:linear-gradient(#ffb27d,#ef6a4a);box-shadow:inset 0 2px #ffe0c9}
+.brawl-hp b{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;line-height:1;
+  color:#5a3219;text-shadow:0 1px #fffdf2;pointer-events:none}
+.brawl-hp-fill.draining{animation:brawl-hp-drain .42s cubic-bezier(.3,1,.4,1) both}
+@keyframes brawl-hp-drain{from{transform:scaleX(var(--from,1))}to{transform:scaleX(var(--hp,1))}}
+/* Turn choreography: lunge, hurt, guard glow, whiff, knockout and cheer */
+.brawl-side.enter{animation:brawl-enter .42s cubic-bezier(.24,1.3,.4,1) both}
+.brawl-side.enter.foe{animation-delay:90ms}
+@keyframes brawl-enter{
+  0%{opacity:0;transform:translateY(22px) scale(.86)}
+  65%{opacity:1;transform:translateY(-3px) scale(1.02)}
+  100%{opacity:1;transform:none}}
+@keyframes brawl-idle{from{transform:translateY(1px) rotate(1.1deg)}to{transform:translateY(-4px) rotate(-1.1deg)}}
+.brawl-side.struck .brawl-actor-art{animation:brawl-hurt .34s ease-out .16s both}
+.brawl-side.crit-struck .brawl-actor-art{animation:brawl-hurt-crit .42s ease-out .16s both}
+@keyframes brawl-hurt{
+  0%,100%{transform:none;filter:drop-shadow(0 5px #6b442633)}
+  18%{transform:translateX(-7px) rotate(-3deg);filter:brightness(1.75) saturate(1.15) drop-shadow(0 5px #6b442633)}
+  38%{transform:translateX(6px) rotate(2deg);filter:brightness(1.3) drop-shadow(0 5px #6b442633)}
+  60%{transform:translateX(-4px);filter:drop-shadow(0 5px #6b442633)}
+  80%{transform:translateX(2px)}}
+@keyframes brawl-hurt-crit{
+  0%,100%{transform:none;filter:drop-shadow(0 5px #6b442633)}
+  14%{transform:translateX(-10px) rotate(-5deg) scale(.97);filter:brightness(2.1) saturate(1.25) drop-shadow(0 5px #6b442633)}
+  34%{transform:translateX(9px) rotate(4deg);filter:brightness(1.5) drop-shadow(0 5px #6b442633)}
+  56%{transform:translateX(-6px) rotate(-2deg);filter:drop-shadow(0 5px #6b442633)}
+  78%{transform:translateX(3px)}}
+.brawl-side.guarding .brawl-actor::before{opacity:1;animation:brawl-shield 1.05s ease-in-out infinite alternate}
+@keyframes brawl-shield{from{transform:scale(.92);opacity:.72}to{transform:scale(1.05);opacity:1}}
+.brawl-side.striking .brawl-actor{animation:brawl-lunge .36s cubic-bezier(.3,1.15,.4,1) both}
+.brawl-side.striking.won .brawl-actor{animation:brawl-lunge .34s cubic-bezier(.3,1.15,.4,1) both,brawl-cheer .44s cubic-bezier(.34,1.56,.64,1) .34s}
+.brawl-side.won:not(.striking) .brawl-actor{animation:brawl-cheer .5s cubic-bezier(.34,1.56,.64,1) .2s both}
+@keyframes brawl-lunge{
+  0%{transform:none}
+  42%{transform:translateX(calc(var(--dir,1) * var(--lunge,40px))) rotate(calc(var(--dir,1) * 4deg)) scale(1.05)}
+  60%{transform:translateX(calc(var(--dir,1) * var(--lunge,40px) * .94)) rotate(calc(var(--dir,1) * 3deg)) scale(1.03)}
+  100%{transform:none}}
+@keyframes brawl-cheer{
+  0%{transform:none}
+  35%{transform:translateY(-16px) rotate(-4deg) scale(1.06)}
+  64%{transform:translateY(0) rotate(3deg) scale(1)}
+  84%{transform:translateY(-7px) rotate(-2deg)}
+  100%{transform:none}}
+.brawl-side.missed .brawl-actor{animation:brawl-dodge .42s cubic-bezier(.3,1.2,.4,1) both}
+@keyframes brawl-dodge{
+  0%{transform:none}
+  36%{transform:translateX(calc(var(--dir,1) * var(--lunge,40px) * .95)) translateY(-14px) rotate(calc(var(--dir,1) * -5deg))}
+  62%{transform:translateX(calc(var(--dir,1) * var(--lunge,40px) * .7)) translateY(-6px) rotate(calc(var(--dir,1) * 3deg))}
+  100%{transform:none}}
+.brawl-side.ko .brawl-actor{animation:brawl-ko .56s cubic-bezier(.5,.05,.75,.4) .22s both}
+@keyframes brawl-ko{
+  0%{transform:none;opacity:1}
+  70%{transform:translateY(10px) rotate(var(--ko-tilt,-16deg)) scale(.94);opacity:.55}
+  100%{transform:translateY(14px) rotate(var(--ko-tilt,-16deg)) scale(.92);opacity:.42}}
+.brawl-turnbar{display:flex;align-items:center;justify-content:center;gap:6px;margin:9px 0 2px;
+  font-size:15px;font-weight:900;color:#8a5a2f}
+.brawl-turnbar b{color:#0f6b53;font-size:1.2em}
+.brawl-log{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:34px;padding:4px 2px 2px}
+.brawl-event{display:inline-flex;align-items:center;padding:4px 11px 5px;border-radius:999px;
+  font-size:14px;font-weight:900;line-height:1.3;background:#fbebc6;color:#6b3d1e;
+  box-shadow:inset 0 1px #fff6d8,0 2px #dfbf8a;
+  animation:brawl-chip-in .26s cubic-bezier(.34,1.56,.64,1) both}
+.brawl-event.ally{background:#d9f5e9;color:#0f5b4c;box-shadow:inset 0 1px #f1fff9,0 2px #96cec3}
+.brawl-event.foe{background:#ffe1d3;color:#8a381c;box-shadow:inset 0 1px #fff4ec,0 2px #e6a08a}
+.brawl-event.crit{background:linear-gradient(#ffe46a,#ffc23d);color:#7a3512;box-shadow:inset 0 1px #fff3b0,0 2px #d08b2c}
+.brawl-event.miss{background:#e8e2d4;color:#6f6555;box-shadow:inset 0 1px #f6f2e8,0 2px #c8bda9}
+.brawl-event.guard{background:#dbeaf6;color:#23567a;box-shadow:inset 0 1px #f1f8ff,0 2px #a3c1d8}
+.brawl-event.hint{background:transparent;box-shadow:none;color:#8a5a2f;animation:none}
+@keyframes brawl-chip-in{0%{opacity:0;transform:translateY(6px) scale(.8)}100%{opacity:1;transform:none}}
+.brawl-fight-row{margin-top:2px}
+
+/* Quiz duel: the countdown is the claw about to fall, not a stopwatch */
+.brawl-charge{position:relative;display:block;width:100%;max-width:190px;height:14px;margin:0 auto -2px;
+  border-radius:999px;border:2px solid #fffdf2;background:#f0dcb4;box-shadow:inset 0 2px 3px #9c733a44;overflow:hidden}
+.brawl-charge-fill{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--charge,0));
+  background:linear-gradient(#ffd76a,#f0a229)}
+.brawl-charge[data-intent=heavy] .brawl-charge-fill{background:linear-gradient(#ff8f7c,#d84154)}
+.brawl-charge[data-intent=harden] .brawl-charge-fill{background:linear-gradient(#b9e6f7,#4d9dc0)}
+.brawl-charge[data-phase=urgent] .brawl-charge-fill{background:linear-gradient(#ffb27d,#e8452c);
+  animation:brawl-pulse .5s ease-in-out 2}
+.brawl-charge em{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:900;
+  font-style:normal;line-height:1;color:#5a3219;text-shadow:0 1px #fffdf2;pointer-events:none}
+@keyframes brawl-pulse{0%,100%{filter:none}50%{filter:brightness(1.28)}}
+.brawl-charge[data-phase=locked]{animation:brawl-shatter .3s ease-out both}
+@keyframes brawl-shatter{
+  0%{opacity:1;transform:none}
+  34%{transform:translateY(-2px) scale(1.04)}
+  100%{opacity:0;transform:translateY(7px) scale(.96)}}
+/* The foe loads the blow while the answer window is open, then drives it in */
+.brawl-charge+.brawl-actor{transition:transform .26s cubic-bezier(.34,1.56,.64,1)}
+.brawl-side.foe.winding .brawl-charge+.brawl-actor{transform:translateX(calc(var(--dir,1) * -12px)) rotate(calc(var(--dir,1) * -5deg)) scale(1.04)}
+.brawl-side.foe.winding .brawl-charge[data-phase=urgent]+.brawl-actor{transform:translateX(calc(var(--dir,1) * 9px)) rotate(calc(var(--dir,1) * 4deg)) scale(1.08)}
+.brawl-side.foe.winding .brawl-charge[data-phase=locked]+.brawl-actor{transform:none}
+.brawl-side.countered .brawl-actor-art{animation:brawl-deflate .42s ease-out both}
+@keyframes brawl-deflate{0%{transform:translateX(calc(var(--dir,1) * -18px)) scale(1.06)}
+  100%{transform:none;filter:saturate(.6)}}
+.brawl-side.heavy-struck .brawl-actor{animation:brawl-shake .34s ease-out both}
+@keyframes brawl-shake{0%,100%{transform:none}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+.brawl-float.heavy{font-size:clamp(23px,4.1vmin,32px);color:#c22b1c}
+/* The stage edge flushes red for the heavy blow. It starts invisible so that switching
+   the animation off (reduced motion) leaves nothing painted over the diorama. */
+.brawl-counter-flash{position:absolute;inset:0;z-index:2;border-radius:24px;opacity:0;pointer-events:none;
+  box-shadow:inset 0 0 0 5px #d8415466;animation:brawl-danger .34s ease-out both}
+@keyframes brawl-danger{0%{opacity:1}100%{opacity:0}}
+/* Answer drawer: pinned to the bottom of the panel so it can never cover the stage */
+.brawl-quiz{position:sticky;bottom:0;margin:6px 0 8px;padding:9px 10px 10px;border-radius:22px;
+  border:3px solid #f4d9a4;background:linear-gradient(160deg,#fffef8,#fff6d8);
+  box-shadow:0 4px #e7c27d,inset 0 0 0 2px #fffdf2;animation:brawl-quiz-in .4s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes brawl-quiz-in{0%{opacity:0;transform:translateY(28px) scale(.96)}100%{opacity:1;transform:none}}
+.brawl-stem{margin:0;font-family:'Trebuchet MS',var(--round);font-weight:900;
+  font-size:clamp(24px,4.2vmin,34px);line-height:1.1;text-align:center;color:#5a3219;letter-spacing:1px}
+.brawl-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:8px}
+.brawl-option{min-height:56px;border-radius:18px;border:3px solid #f4d9a4;font-family:'Trebuchet MS',var(--round);
+  font-size:clamp(20px,3.4vmin,26px);font-weight:900;color:#5a3219;background:linear-gradient(160deg,#fffef8,#fff6d8);
+  box-shadow:0 4px #e7c27d;transition:transform .16s cubic-bezier(.34,1.56,.64,1),box-shadow .16s,opacity .2s}
+.brawl-option:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px #e7c27d,0 10px 14px #7a4a2426}
+.brawl-option:active:not(:disabled){transform:translateY(2px) scale(.98);box-shadow:0 2px #e7c27d}
+.brawl-option.eliminated{opacity:.34;text-decoration:line-through}
+/* Round verdict: the pressed card and the right answer stay readable while the blow plays.
+   Colour is never the only signal — wrong shakes, right and revealed both pop in. */
+.brawl-option.was-right{border-color:#25b595;color:#0f5b4c;background:linear-gradient(160deg,#eafff7,#c4f2e0);
+  box-shadow:0 4px #0f5b4c59;animation:brawl-pop .34s cubic-bezier(.34,1.56,.64,1) both}
+.brawl-option.was-wrong{border-color:#d84154;color:#a02536;background:linear-gradient(160deg,#fff2f3,#ffd7dd);
+  box-shadow:0 4px #a0253659;animation:brawl-shake .36s ease-out both}
+/* The spec teaches before it punishes: jade means "this was the answer", whether the child
+   found it (was-right) or missed it (reveal, dashed). The two never share a paint, so they
+   share the palette tints and differ only by border style and delay. */
+.brawl-option.reveal{border-style:dashed;border-color:#25b595;color:#0f5b4c;background:linear-gradient(160deg,#eafff7,#c4f2e0);
+  box-shadow:0 4px #0f5b4c59;animation:brawl-pop .34s .1s cubic-bezier(.34,1.56,.64,1) both}
+.brawl-quiz-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
+.brawl-time{font-family:'Trebuchet MS',var(--round);font-size:14px;font-weight:900;color:#8a5a2f;white-space:nowrap}
+.brawl-hint{min-height:44px;font-size:14px;padding:6px 12px}
+
+/* Result stage */
+.brawl-result{display:flex;flex-direction:column;align-items:center;gap:7px}
+.brawl-result-art{width:clamp(96px,17vmin,138px);aspect-ratio:1;animation:brawl-pop .4s cubic-bezier(.34,1.56,.64,1) both}
+.brawl-result-art .icon{width:100%;height:100%;filter:drop-shadow(0 6px #93512a29)}
+@keyframes brawl-pop{0%{opacity:.3;transform:scale(.7)}70%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+.brawl-result .greeting{margin:0;font-size:clamp(22px,3.2vmin,27px);text-align:center;color:#5a3219}
+.brawl-rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:2px 0}
+.brawl-loot{display:inline-flex;align-items:center;gap:5px;padding:7px 14px 8px;border-radius:18px;
+  border:3px solid #f4d9a4;background:linear-gradient(160deg,#fffef8,#fff6d8);
+  box-shadow:0 4px #e7c27d,inset 0 0 0 2px #fffdf2;font-size:19px;font-weight:900;color:#5a3219;
+  animation:brawl-loot-pop .3s cubic-bezier(.34,1.56,.64,1) both}
+.brawl-loot .icon{width:1.5em;height:1.5em}
+.brawl-loot.coin{color:#8a4a12}
+.brawl-loot.xp{color:#0f6b53}
+.brawl-loot.mat{color:#7a3d18}
+@keyframes brawl-loot-pop{
+  0%{opacity:0;transform:scale(.6) translateY(8px)}
+  70%{opacity:1;transform:scale(1.06) translateY(-1px)}
+  100%{opacity:1;transform:none}}
+.brawl-capped{display:flex;align-items:center;gap:6px;margin:2px 0;padding:7px 14px 8px;border-radius:999px;
+  font-size:15.5px;font-weight:900;color:#7a441c;background:#ffefbf;box-shadow:inset 0 2px #fff7d6}
+.brawl-capped .icon{width:1.4em;height:1.4em}
+.brawl-notes{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.brawl-note{display:inline-flex;align-items:center;gap:4px;padding:3px 11px 4px;border-radius:999px;
+  font-size:14px;font-weight:900;background:#d9f5e9;color:#0f5b4c;box-shadow:inset 0 1px #f1fff9,0 2px #96cec3}
+.brawl-note.gold{background:#ffe9b0;color:#8a4a1c;box-shadow:inset 0 1px #fff6d4,0 2px #e0b065}
+.brawl-note .icon{width:1.35em;height:1.35em}
+
+/* Dex stage */
+.brawl-dex{display:flex;flex-direction:column;gap:8px}
+.brawl-dex-top{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;font-size:17px;font-weight:900;color:#8a5a2f}
+.brawl-dex-top b{color:#0f6b53;font-size:1.14em}
+.brawl-dex-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.brawl-dex-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;
+  padding:8px 4px 9px;border-radius:18px;border:3px solid #f4d9a4;color:#6b3d1e;text-align:center;
+  background:linear-gradient(160deg,#fffef8,#fff6d8);box-shadow:0 4px #e7c27d,inset 0 0 0 2px #fffdf2}
+.brawl-dex-art{position:relative;display:block;width:clamp(44px,7.4vmin,60px);aspect-ratio:1}
+.brawl-dex-art .icon{width:100%;height:100%;filter:drop-shadow(0 3px #93512a22)}
+.brawl-dex-q{position:absolute;inset:0;display:grid;place-items:center;font-family:'Trebuchet MS',var(--round);
+  font-size:1.9em;font-weight:900;color:#8a6a45;text-shadow:0 2px #fffdf2}
+.brawl-dex-card strong{max-width:100%;font-size:clamp(14px,2vmin,16px);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brawl-dex-home{display:block;max-width:100%;font-size:11px;font-weight:800;line-height:1.2;color:#96714a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brawl-dex-tag{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;min-height:24px;
+  padding:2px 8px 3px;border-radius:999px;font-size:12.5px;font-weight:900;white-space:nowrap;background:#ffefbf;color:#79411a}
+.brawl-dex-tag .icon{width:1.25em;height:1.25em}
+.brawl-dex-card.defeated{background:linear-gradient(160deg,#f4ffe6,#deffd0);border-color:#a6dc84;box-shadow:0 4px #7fc064,inset 0 0 0 2px #fbfff3}
+.brawl-dex-card.defeated .brawl-dex-tag{background:#c9f3df;color:#0f5b4c}
+.brawl-dex-card.locked{filter:saturate(.5);background:linear-gradient(160deg,#fbf3dd,#f3e4c2);border-color:#e6d0a4;box-shadow:0 4px #d9bf90}
+.brawl-dex-card.locked .brawl-dex-art .icon{filter:grayscale(.7) opacity(.5)}
+.brawl-dex-card.locked strong{color:#8a6a45}
+.brawl-dex-card.locked .brawl-dex-tag{background:#efe2c8;color:#7d5a36}
+.brawl-dex-tip{margin:2px 0 0;font-size:14.5px;line-height:1.45;text-align:center;color:#8a5a2f}
+.brawl-dex-tip .icon{width:1.4em;height:1.4em}
+
+/* Floating PK bubble above the wild critter: appears up close, never over the art */
+.roaming-wild{position:absolute;translate:-50% -50%;min-width:48px;min-height:48px;z-index:2;border-radius:40%;
+  pointer-events:auto;display:flex;align-items:center;justify-content:center}
+.roaming-wild[hidden]{display:none}
+.roaming-wild span{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:46px;min-height:38px;
+  padding:.1em .65em .14em;border-radius:999px;font-family:'Trebuchet MS',var(--round);font-weight:900;
+  font-size:clamp(16px,2.3vmin,21px);letter-spacing:.04em;line-height:1.1;white-space:nowrap;color:#fff;
+  border:3px solid #fffdf2;background:linear-gradient(#ffd85a,#ff8f3f);
+  box-shadow:0 3px #c2541f,inset 0 2px #fff3b0,0 6px 10px #5b3a2755;text-shadow:0 2px #b5451c;
+  animation:brawl-pk-in .28s cubic-bezier(.34,1.56,.64,1) backwards,brawl-pk-bob 1.4s ease-in-out .28s infinite alternate}
+.roaming-wild span::after{content:'';position:absolute;left:50%;bottom:-9px;width:12px;height:12px;translate:-50% 0;rotate:45deg;
+  background:#ff983f;border:solid #fffdf2;border-width:0 3px 3px 0;border-radius:0 0 4px 0;box-shadow:2px 3px 4px #5b3a2744}
+.roaming-wild:hover span{filter:brightness(1.06)}
+.roaming-wild:active span{transform:scale(.94)}
+.roaming-wild:focus-visible{outline:4px solid #20a897;outline-offset:4px}
+@keyframes brawl-pk-bob{from{translate:0 -3px}to{translate:0 3px}}
+@keyframes brawl-pk-in{
+  0%{opacity:0;transform:scale(.35)}
+  70%{opacity:1;transform:scale(1.1)}
+  100%{opacity:1;transform:scale(1)}}
+
+@media(max-width:680px){
+  .panel.brawl-panel{padding:14px 14px 16px;border-radius:28px}
+  .panel.brawl-panel header{gap:6px;margin-bottom:8px}
+  .panel.brawl-panel h2{font-size:21px;gap:6px}
+  .panel.brawl-panel .tools{gap:8px}
+  .panel.brawl-panel .circle{width:44px;height:44px}
+  .brawl-pick{gap:8px}
+  .brawl-wild-card{gap:10px;padding:8px 10px 12px}
+  .brawl-wild-card .brawl-art{width:74px}
+  .brawl-meta strong{font-size:21px}
+  .brawl-chips{gap:4px 5px}
+  .brawl-chip{font-size:12.5px;padding:2px 7px 3px}
+  .brawl-allies{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .brawl-ally{padding:7px 3px 8px;border-radius:16px;border-width:2.5px}
+  .brawl-ally .brawl-ally-art{width:44px}
+  .brawl-ally strong{font-size:15px}
+  .brawl-ally-stats{font-size:11.5px;gap:1px 5px}
+  .brawl-actions{gap:8px}
+  .brawl-actions .big{font-size:17px;padding:8px 14px;min-height:52px}
+  .brawl-zero{font-size:14px}
+  .brawl-loot-line{font-size:14px}
+  .brawl-stage{padding:11px 6px 9px;border-radius:20px;gap:2px 4px}
+  .brawl-side{gap:5px}
+  .brawl-actor{width:clamp(70px,19vw,92px);--lunge:26px}
+  .brawl-plate{padding:4px 5px 6px;border-radius:13px;border-width:2px}
+  .brawl-plate-head strong{font-size:16px}
+  .brawl-plate-sub{font-size:11.5px;gap:3px}
+  .brawl-plate-sub .brawl-stars{font-size:12.5px}
+  .brawl-plate-stats{font-size:11.5px}
+  .brawl-vs{margin-top:8px}
+  .brawl-float{font-size:19px}
+  .brawl-hp{height:17px}
+  .brawl-hp b{font-size:11.5px}
+  .brawl-charge{height:12px;max-width:140px}
+  .brawl-options{gap:7px;margin-top:6px}
+  .brawl-option{min-height:60px;border-width:2.5px;border-radius:15px}
+  .brawl-flee{min-height:52px;font-size:17px}
+  .brawl-result-art{width:104px}
+  .brawl-loot{font-size:17px;padding:6px 11px 7px}
+  .brawl-dex-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .brawl-dex-card{border-width:2.5px;border-radius:15px;padding:7px 3px 8px}
+  .brawl-dex-art{width:48px}
+  .brawl-dex-card strong{font-size:14.5px}
+  .brawl-dex-home{font-size:10.5px}
+  .brawl-dex-tag{font-size:12px;padding:2px 5px 3px;gap:2px}
+  .brawl-dex-tag .icon{width:1.15em;height:1.15em}
+  .brawl-dex-tip{font-size:13.5px}
+}
+@media(max-height:580px){
+  .brawl-pick{gap:6px}
+  .brawl-wild-card{padding:6px 10px 10px}
+  .brawl-wild-card .brawl-art{width:62px}
+  .brawl-meta strong{font-size:20px}
+  .brawl-ally{padding:5px 4px 6px}
+  .brawl-ally .brawl-ally-art{width:38px}
+  .brawl-ally-stats{font-size:11px}
+  .brawl-stage{padding:8px 6px 7px}
+  .brawl-actor{width:60px;--lunge:22px}
+  .brawl-plate{padding:3px 5px 4px}
+  .brawl-plate-head strong{font-size:15px}
+  .brawl-plate-stats{font-size:11px}
+  .brawl-turnbar{margin:5px 0 1px}
+  .brawl-log{min-height:26px;padding:2px 0}
+  .brawl-quiz{margin:4px 0 6px;padding:6px 8px 7px;border-radius:18px}
+  .brawl-stem{font-size:22px}
+  .brawl-option{min-height:48px}
+  .brawl-charge{height:11px;margin-bottom:-3px}
+  .brawl-result{gap:4px}
+  .brawl-result-art{width:70px}
+  .brawl-result .greeting{margin:0;font-size:20px}
+  .brawl-dex-art{width:36px}
+  .brawl-dex-tip{font-size:13px}
+}
+/* A 390x400 window is the smallest the duel has to play in. The answer drawer is sticky,
+   so anything that does not fit does not scroll away — it gets painted over. Everything
+   this fold drops is either decorative or already stated by the header and the plates. */
+@media(max-height:440px){
+  .panel.brawl-panel{padding:7px 10px 7px}
+  .panel.brawl-panel header{margin-bottom:4px}
+  .panel.brawl-panel h2{font-size:17px}
+  .panel.brawl-panel .circle{width:34px;height:34px}
+  .brawl-stage{padding:3px 5px 3px;gap:0 4px;border-width:2px;border-radius:16px}
+  .brawl-side{gap:2px}
+  .brawl-actor{width:44px;--lunge:16px}
+  .brawl-plate{padding:1px 4px 2px;border-radius:10px;border-width:2px;box-shadow:0 2px #e7c27d}
+  .brawl-plate-head{min-height:0;gap:0 4px}
+  .brawl-plate-head strong{font-size:13px}
+  .brawl-plate-sub{font-size:10.5px;gap:2px}
+  .brawl-plate-sub .brawl-stars{font-size:11px}
+  .brawl-plate-stats{display:none}
+  .brawl-hp{height:12px}
+  .brawl-hp b{font-size:10px}
+  /* The bar is the only place the foe's shape is written down, so it keeps the height
+     its label needs to read instead of shrinking with the rest. */
+  .brawl-charge{height:15px;max-width:110px;margin-bottom:-2px}
+  .brawl-charge em{font-size:10px}
+  .brawl-vs{display:none}
+  .brawl-turnbar{margin:2px 0 0;font-size:12px}
+  .brawl-log{min-height:0;gap:3px;padding:0}
+  .brawl-event{font-size:12px;padding:2px 7px 3px}
+  .brawl-quiz{margin:2px 0 0;padding:5px 7px 6px;border-radius:15px;box-shadow:0 3px #e7c27d}
+  .brawl-stem{font-size:17px}
+  .brawl-options{gap:5px;margin-top:4px}
+  .brawl-option{min-height:34px;border-width:2px;border-radius:12px}
+  .brawl-quiz-foot{margin-top:4px;gap:6px}
+  .brawl-time{font-size:12px}
+  .brawl-hint{min-height:30px;font-size:12.5px;padding:4px 9px}
+  .brawl-fight-row{margin:0}
+  .brawl-fight-row .big{min-height:30px;font-size:13px;padding:3px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .brawl-standee.animate,.brawl-vs,.brawl-event,.brawl-loot,.brawl-result-art,.brawl-hp-fill.draining,
+  .brawl-side.enter,.brawl-actor-art,.brawl-side.striking .brawl-actor,.brawl-side.struck .brawl-actor-art,
+  .brawl-side.crit-struck .brawl-actor-art,.brawl-side.missed .brawl-actor,.brawl-side.ko .brawl-actor,
+  .brawl-side.won .brawl-actor,.brawl-side.guarding .brawl-actor::before,.brawl-float,
+  .brawl-counter-flash,.brawl-quiz,.brawl-charge[data-phase=locked],.brawl-charge[data-phase=urgent] .brawl-charge-fill,
+  .brawl-side.countered .brawl-actor-art,.brawl-side.heavy-struck .brawl-actor,
+  .brawl-option.was-right,.brawl-option.was-wrong,.brawl-option.reveal,
+  .roaming-wild span{animation:none!important}
+  .brawl-hp-fill,.brawl-ally,.brawl-option,.brawl-charge+.brawl-actor{transition:none!important}
+}

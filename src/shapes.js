@@ -14,10 +14,23 @@ export function group(parent, x=0,y=0,z=0){
 const mats=new Map(), geos=new Map()
 export function material(color){
   if(color?.isMaterial) return color
-  if(!mats.has(color)) mats.set(color,new T.MeshStandardMaterial({color, roughness:.92}))
+  if(!mats.has(color)){
+    const m=new T.MeshStandardMaterial({color, roughness:.92})
+    // Shared across scenes: a scene that disposes its own meshes must not
+    // release this one, or every other held model loses its shader.
+    m.userData.shared=true
+    mats.set(color,m)
+  }
   return mats.get(color)
 }
-function cached(key, fn){ if(!geos.has(key)) geos.set(key,fn()); return geos.get(key) }
+function cached(key, fn){
+  if(!geos.has(key)){
+    const g=fn()
+    g.userData.shared=true
+    geos.set(key,g)
+  }
+  return geos.get(key)
+}
 export function mesh(parent,geo,m,x=0,y=0,z=0){
   const o=new T.Mesh(geo, material(m))
   o.position.set(x,y,z)
@@ -48,6 +61,15 @@ export function stick(parent,color,from,to,r=.04,rEnd=r,n=8){
   const o=cyl(parent,color,...center.toArray(),rEnd,r,dir.length(),n)
   o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize())
   return o
+}
+// Every flattened piece is drawn with vertex colours, so one material serves
+// all of them. A fresh material per piece made the renderer compile a separate
+// shader program for each animal built mid-game, which stalled the tab for
+// seconds on the first tap in a new scene.
+let batchMaterial
+function batchedMaterial(){
+  if(!batchMaterial)batchMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
+  return batchMaterial
 }
 // Flatten opaque scenery once. Shared colors and indexed vertices keep the island inexpensive on tablets.
 export function batch(root){
@@ -93,7 +115,7 @@ export function batch(root){
   g.setAttribute('normal',new T.BufferAttribute(norm,3))
   g.setAttribute('color',new T.BufferAttribute(rgb,3))
   g.setIndex(new T.BufferAttribute(index,1))
-  const obj=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.9}))
+  const obj=new T.Mesh(g,batchedMaterial())
   obj.castShadow=obj.receiveShadow=true
   obj.position.copy(root.position)
   obj.quaternion.copy(root.quaternion)

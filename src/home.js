@@ -3,13 +3,20 @@ import * as T from 'three'
 import {buildCottage,petSpots,girlSpot,furniture} from './cottage.js'
 import {buildStore,robotSpot,guestSpot,palSpot} from './petstore.js'
 import {buildLibrary,librarySpots} from './library.js'
+import {buildWorkshop,paperDisplaySlots} from './paperWorkshop.js'
+import {createPaperPartner} from './paperPartner.js'
+import {activePartner,partnerOrder} from './paper.js'
+import {paperSpots} from './paperSpots.js'
 import {createElf} from './leafelf.js'
 import {contact} from './shapes.js'
 import {playerRig,createPet} from './characters.js'
 import {homeLimit,playerRank,hungry,canGoOut,moodValue} from './game.js'
 import {i,button,big,ib} from './views.js'
 import {createIndoorWalk,floorPoint,roomTilt} from './indoorWalk.js'
+import {buildStarBankInterior, bankSpots, bankView} from './starBankInterior.js'
+import {isChristmas} from './theme.js'
 import './home.css'
+export {bankView}
 
 const cos=Math.cos(roomTilt),sin=Math.sin(roomTilt)
 const fixtures={
@@ -62,7 +69,7 @@ export function libraryView(s){
   const gates=['steps','lock'].map(id=>{
     const [sx,sy,sz,rx,ry]=librarySpots[id]
     return '<div class="at-home stair-'+id+'" '+anchor(sx,sy,sz,rx*2,ry*2)+'>'+
-      button('upstairs','','furniture',open?'前往精灵王国':id==='lock'?'二楼的锁':'旋转楼梯')+'</div>'
+      button('upstairs',open&&id==='lock'?'<span class="kingdom-label">精灵王国</span>':'','furniture',open?'前往精灵王国':id==='lock'?'二楼的锁':'旋转楼梯')+'</div>'
   }).join('')
   return '<div class="home-world">'+gates+
     '<div class="at-home elf-in-library" '+anchor(x,.94,z,1.65,1.9)+'>'+
@@ -71,20 +78,56 @@ export function libraryView(s){
     '<div class="home-exit">'+big('outside','outside','出门','small')+'</div>'
 }
 
+// The pet shop's normal indoor daylight recipe. The star bank archive room
+// uses the exact same values, day AND night: the bank keeps its `night` state
+// for the awake owl and the faint lift of its portal haze, but its room
+// lighting stays at shop-level brightness (no custom dark night mix, no
+// pendant lamp, no window). `interiorLighting('bank', anything)` therefore
+// returns this same recipe; only the sun casts shadows, exactly as before.
+export const STORE_DAY_LIGHT={sun:2.176,sunColor:0xfff0d1,hemi:1.516,hemiSky:0xfffbf5,hemiGround:null,rim:null,rimColor:null,lamp:0,background:0xf5c692}
+
+// Which rooms carry the small warm point lamp built in makeHome? The bank
+// doesn't: its old pendant (and that lamp) was removed. Every other room keeps
+// the exact same lamp object as before (the store still has it at intensity 0).
+export function interiorHasLamp(room){return room!=='bank'}
+
+// Pure light recipe per indoor room. home/library keep their original day /
+// night values; the store always uses the shop daylight recipe and the bank
+// mirrors the store. The sun remains the only shadow-casting light. The
+// christmas theme only nudges the cottage: cooler daylight, one extra lamp
+// step and a deeper night sky, so snow reads as cold light rather than dusk.
+export function interiorLighting(room,night,theme='normal'){
+  if(room==='bank'||room==='store')return {...STORE_DAY_LIGHT}
+  // The workshop folds paper by daylight only: night never reaches it
+  // (sync stops the flag at the door), so its background is its own warm tint.
+  if(room==='paper')return {...STORE_DAY_LIGHT,background:0xffe4b2}
+  const snow=isChristmas(theme)
+  return {
+    sun:night?.58:2.176,sunColor:night?0xb2ceff:(snow?0xfff4e4:0xfff0d1),
+    hemi:night?.69:1.516,hemiSky:night?0x809dfc:(snow?0xf6fbff:0xfffbf5),hemiGround:null,
+    rim:null,rimColor:null,
+    lamp:night?(snow?7:6):0,
+    background:room==='library'?0xb7d989:night?(snow?0x3c3b5c:0x454466):0xf5c692
+  }
+}
+
 // The cottage and the island use one WebGL context. Only the visible scene
 // is drawn. Each resident has independent animation phase and outfit.
 export function makeHome(lights,disposeModel,room='home'){
-  const store=room==='store',library=room==='library'
+  const store=room==='store',library=room==='library',bank=room==='bank',workshop=room==='paper'
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-9,9,6,-6,.1,80)
   const sunlight=lights(scene,true)
   const sky=scene.children.find(light=>light.isHemisphereLight)
   const lamp=new T.PointLight(0xffbe63,0,13,1.34)
   lamp.position.set(-3.58,2.43,-3.03)
-  scene.add(lamp)
+  // The bank has no pendant lamp and no bank-specific point light at all; the
+  // old lamp object stays only for the rooms that always had it.
+  if(interiorHasLamp(room))scene.add(lamp)
   scene.background=new T.Color(0xf5c692)
-  const setNight=store||library?null:buildCottage(scene)
-  const tick=store?buildStore(scene):library?buildLibrary(scene):null
-  const [gx,gz]=store?guestSpot:library?librarySpots.girl:girlSpot
+  const built=store?buildStore(scene):library?buildLibrary(scene):workshop?buildWorkshop(scene):bank?null:buildCottage(scene)
+  const setNight=built?built.setNight:null
+  const tick=built?built.update:(bank?buildStarBankInterior(scene):null)
+  const [gx,gz]=store?guestSpot:library?librarySpots.girl:bank?bankSpots.girl:workshop?paperSpots.girl:girlSpot
   const motion=createIndoorWalk(room,[gx,gz])
   const elf=library?createElf():null
   let helloAt=-Infinity
@@ -107,42 +150,105 @@ export function makeHome(lights,disposeModel,room='home'){
   marker.visible=false
   scene.add(marker)
   const companions=new Map()
+  const displays=new Map()
+  let mate=null
   let cheerUntil=-1,now=0,width=0,height=0,homeUI=null
-  let portalOpen=false
+  let portalOpen=false,nightNow=false
   function sync(s,night){
     portalOpen=library&&s.mushroom.invitation&&playerRank(s).level>=20
-    night=night&&!store&&!library
+    night=night&&!store&&!library&&!workshop
+    nightNow=night
     setNight?.(night,s.bag)
-    const ids=store||library?(canGoOut(s.friends[s.active])?[s.active]:[]):s.residents
-    motion.sync(ids,store?[palSpot]:library?[librarySpots.pet]:petSpots)
+    built?.setTheme(s.theme)
+    let ids,spots
+    if(workshop){
+      ids=[];spots=[]
+      if(canGoOut(s.friends[s.active])){ids.push(s.active);spots.push(paperSpots.pet)}
+      const active=activePartner(s)
+      if(active){ids.push('paper:'+active);spots.push(paperSpots.mate)}
+    }else{
+      ids=store||library||bank?(canGoOut(s.friends[s.active])?[s.active]:[]):s.residents
+      spots=store?[palSpot]:library?[librarySpots.pet]:bank?[bankSpots.pet]:petSpots
+    }
+    motion.sync(ids,spots)
+    const petIds=ids.filter(id=>!id.startsWith('paper:'))
     homeUI=null
-    sunlight.intensity=night?.58:2.176
-    sunlight.color.set(night?0xb2ceff:0xfff0d1)
-    sky.intensity=night?.69:1.516
-    sky.color.set(night?0x809dfc:0xfffbf5)
-    lamp.intensity=night?6:0
-    scene.background.set(library?0xb7d989:night?0x454466:0xf5c692)
+    // Room-specific light recipe. `night` is still true for the bank (it
+    // drives the awake owl + portal haze), while interiorLighting('bank', …)
+    // returns the store's bright recipe. Only the existing sun/hemi/rim and
+    // (for non-bank rooms) lamp are touched — no new shadow-casting light.
+    const li=interiorLighting(room,night,s.theme)
+    sunlight.intensity=li.sun
+    sunlight.color.set(li.sunColor)
+    sky.intensity=li.hemi
+    sky.color.set(li.hemiSky)
+    if(li.hemiGround!=null)sky.groundColor.set(li.hemiGround)
+    if(li.rim!=null){
+      const rim=scene.children.find(l=>l.isDirectionalLight&&l!==sunlight)
+      if(rim){rim.intensity=li.rim;rim.color.set(li.rimColor)}
+    }
+    if(interiorHasLamp(room))lamp.intensity=li.lamp
+    scene.background.set(li.background)
     if(library)helloAt=-Infinity
     for(const [id,model] of companions){
-      if(!ids.includes(id)||model.outfit!==s.friends[id].outfit){
+      if(!petIds.includes(id)||model.outfit!==s.friends[id].outfit||model.gear!==JSON.stringify(s.friends[id].equip)){
         scene.remove(model.pet,model.shadow)
         disposeModel(model.pet)
         model.shadow.material.dispose()
         companions.delete(id)
       }
     }
-    ids.forEach((id,j)=>{
+    petIds.forEach((id,j)=>{
       const outfit=s.friends[id].outfit
       if(!companions.has(id)){
-        const pet=createPet(id,outfit),shadow=contact(scene,1.36,.97,.4)
+        const pet=createPet(id,outfit,null,s.friends[id].equip),shadow=contact(scene,1.36,.97,.4)
         scene.add(pet)
         pet.scale.setScalar(.98)
-        companions.set(id,{pet,shadow,outfit})
+        companions.set(id,{pet,shadow,outfit,gear:JSON.stringify(s.friends[id].equip)})
       }
       const model=companions.get(id)
       model.body=motion.pets.get(id)
       model.phase=.98*j
       model.active=id===s.active
+    })
+    const mateId=workshop?activePartner(s):''
+    if(mate&&mate.id!==mateId){
+      scene.remove(mate.pet,mate.shadow)
+      disposeModel(mate.pet)
+      mate.shadow.material.dispose()
+      mate=null
+    }
+    if(workshop&&mateId&&!mate){
+      const pet=createPaperPartner(mateId),shadow=contact(scene,1.26,.92,.36)
+      scene.add(pet)
+      pet.scale.setScalar(.9)
+      mate={id:mateId,pet,shadow,phase:.7}
+    }
+    if(mate)mate.body=motion.pets.get('paper:'+mateId)
+    const shown=workshop?partnerOrder.filter(id=>s.paper.folded.includes(id)&&id!==mateId):[]
+    for(const [id,model] of displays){
+      if(shown.includes(id))continue
+      scene.remove(model.pet,model.shadow)
+      disposeModel(model.pet)
+      model.shadow.material.dispose()
+      displays.delete(id)
+    }
+    shown.forEach((id,i)=>{
+      const slot=paperDisplaySlots[i]
+      let model=displays.get(id)
+      if(!model){
+        const pet=createPaperPartner(id),shadow=contact(scene,.66,.44,.3)
+        pet.scale.setScalar(.54)
+        scene.add(pet,shadow)
+        model={pet,shadow,slot:null,phase:i*.83}
+        displays.set(id,model)
+      }
+      if(model.slot!==slot){
+        model.slot=slot
+        model.pet.position.set(slot.x,slot.y,slot.z)
+        model.pet.rotation.y=slot.rot
+        model.shadow.position.set(slot.x,slot.shadowY,slot.z)
+      }
     })
   }
   function petAt(px,py){
@@ -202,7 +308,7 @@ export function makeHome(lights,disposeModel,room='home'){
       cam.updateProjectionMatrix()
     }
     const happy=t<cheerUntil
-    tick?.(t,happy,portalOpen)
+    tick?.(t,happy,portalOpen,nightNow)
     if(elf){
       const age=(t-helloAt)/3
       elf.rotation.y=-.11+.08*Math.sin(t*1.2)
@@ -219,8 +325,18 @@ export function makeHome(lights,disposeModel,room='home'){
       const patting=(t-patAt)/2.25
       pet.userData.update(t+phase,body.moving,happy||patting<1||(active&&Math.sin(t*1.03+phase)>.985),patting<1?patting:0)
     }
+    if(mate){
+      const body=mate.body
+      if(body){
+        pose(mate.pet,mate.shadow,body,.019,-.043*body.x+.163*Math.sin(t*.99+mate.phase),dt)
+        mate.pet.userData.update(t+mate.phase,body.moving,happy)
+      }
+    }
+    for(const model of displays.values()){
+      model.pet.userData.update(t+model.phase,false,happy||Math.sin(t*.9+model.phase)>.992)
+    }
     if(room==='home')updateTags()
     renderer.render(scene,cam)
   }
-  return {refreshPlayer,sync,draw,walk,petAt,pat,greet(){helloAt=now},cheer(){cheerUntil=now+1.5}}
+  return {refreshPlayer,sync,draw,walk,petAt,pat,greet(){helloAt=now},cheer(){cheerUntil=now+1.5},wakeOwl(){if(bank)tick?.wakeOwl?.()},nudgeOwl(){if(bank)tick?.nudgeOwl?.()},rerollBankClocks(){if(bank)tick?.rerollClocks?.()}}
 }

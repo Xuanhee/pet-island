@@ -154,10 +154,10 @@ function accents(scene,duck){
   })
 }
 
-export function createPlaytime({id,outfit,toy,night,indoors,done}){
+export function createPlaytime({id,outfit,equip,toy,night,indoors,done}){
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-3,3,2,-2,.1,42)
   const floor=setting(indoors)
-  const girl=createPlayer(),pal=createPet(id,outfit),item=makeToy(toy)
+  const girl=createPlayer(),pal=createPet(id,outfit,null,equip),item=makeToy(toy)
   const sky=new T.HemisphereLight(night?0xb0c1ff:0xfffaee,night?0xaea4f8:0xffdfbf,night?.99:1.71)
   const sun=new T.DirectionalLight(night?0x88a8ff:0xffefd7,night?.56:2.18)
   sun.position.set(-5,9,5)

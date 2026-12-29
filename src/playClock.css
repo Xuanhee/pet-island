@@ -4,11 +4,13 @@
   position:fixed;
   inset:auto;
   left:var(--left);
-  /* The hunger pill hangs 15px below .status, which is where this clock used to
-     start, so the two sat on top of each other on every viewport. --clock-lift
-     is 0 until the pill exists; then it clears the pill's real height. */
+  /* The hunger pill hangs below .status, which is where this clock used to
+     start, so the two sat on top of each other. --clock-lift is 0 until the
+     pill exists; then it clears the pill's real height, measured in
+     playClock.js because it changes with the locale, the pet's name and the
+     viewport. */
   --clock-lift:0px;
-  top:calc(var(--top) + var(--hud) * 1.4 + var(--clock-lift));
+  top:calc(var(--top) + var(--hud) * 1.4 + var(--clock-drop) + var(--clock-lift));
   z-index:2147483647;
   margin:0;
   padding:0;

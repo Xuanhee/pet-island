@@ -1,0 +1,38 @@
+.panel.balloon-panel{width:min(640px,98vw)}
+.balloon-info{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 8px;padding:6px 14px;border-radius:18px;background:#f7e9bf;box-shadow:inset 0 2px 2px #a36e2333;font-size:15px;font-weight:900;color:#6b3d1e;text-align:center;line-height:1.35}
+.balloon-info .icon{width:1.35em;height:1.35em}
+.balloon-cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.balloon-card{flex-direction:column;gap:2px;min-height:112px;min-width:44px;padding:8px 2px 9px;border-radius:20px;border:3px solid #f4d9a4;background:linear-gradient(160deg,#fffef8,#fff6d8);box-shadow:0 4px #e7c27d,inset 0 0 0 2px #fffdf2;color:#6b3d1e;transition:transform .16s cubic-bezier(.34,1.56,.64,1),filter .16s,opacity .16s}
+@media(hover:hover){.balloon-card:hover:not(:disabled){transform:translateY(-3px);filter:brightness(1.04);box-shadow:0 7px #e7c27d,0 10px 14px #7a4a2426,inset 0 0 0 2px #fffdf2}}
+.balloon-card:active:not(:disabled){transform:translateY(2px) scale(.96);box-shadow:0 2px #e7c27d,inset 0 0 0 2px #fffdf2}
+.balloon-card.chosen{border-color:#ffd24a;background:linear-gradient(160deg,#fffbe0,#fff0b8);box-shadow:0 4px #e2a93b,0 8px 14px #b07a2733,inset 0 0 0 2px #fffef2;animation:balloon-chosen .18s cubic-bezier(.34,1.56,.64,1)}
+@keyframes balloon-chosen{0%{transform:scale(1)}55%{transform:translateY(-4px) scale(1.06)}100%{transform:none}}
+.balloon-card:disabled{opacity:.55;filter:saturate(.35);cursor:default;box-shadow:0 2px #e7c27d,inset 0 0 0 2px #fffdf2}
+.balloon-card strong{font-size:clamp(15px,2vmin,17px);line-height:1.15;color:#5a3219}
+.balloon-state{min-height:1.15em;font-size:12.5px;font-weight:900;line-height:1.15;color:#8a5a2f}
+.balloon-card.chosen .balloon-state{color:#0f6b53}
+.balloon-card.gone .balloon-state{color:#9a8a74}
+.balloon-art{position:relative;display:block;width:clamp(36px,5.2vmin,46px);aspect-ratio:44/66;margin-bottom:2px}
+.balloon-body{position:absolute;left:50%;top:0;width:76%;height:62%;translate:-50% 0;border-radius:50% 50% 46% 46%/54% 54% 46% 46%;background:radial-gradient(circle at 34% 26%,#ffffffcc 0 9%,#ffffff00 12%),radial-gradient(circle at 38% 32%,#ffffff55 0,#ffffff00 46%),var(--c);box-shadow:inset -5px -7px 10px #4a2a1a38,inset 4px 5px 8px #ffffff40;filter:drop-shadow(0 2px 0 #7a4a2430)}
+.balloon-knot{position:absolute;left:50%;top:60%;width:13%;height:9%;translate:-50% 0;background:var(--c);clip-path:polygon(50% 100%,8% 0,92% 0);filter:brightness(.88)}
+.balloon-string{position:absolute;left:50%;top:68%;width:30%;height:30%;translate:-50% 0;border-left:2.5px solid #b98a5c;border-bottom-left-radius:100%;transform:rotate(8deg);transform-origin:0 0}
+.balloon-actions{margin-top:12px;gap:10px}
+.balloon-go{min-width:min(280px,100%);padding-inline:26px}
+.balloon-done{margin:0;padding:9px 14px;border-radius:18px;background:#f7e9bf;box-shadow:inset 0 2px 2px #a36e2333;text-align:center;font-size:15.5px;font-weight:900;line-height:1.4;color:#7a4a24}
+.roaming-clown{position:absolute;translate:-50% -50%;min-width:44px;min-height:48px;border-radius:40%;z-index:1}
+.roaming-clown[hidden]{display:none}
+.roaming-clown span{position:absolute;bottom:102%;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;border-radius:32px;font-size:clamp(14px,2vmin,19px);padding:.11em .61em .17em;pointer-events:auto;color:#7a3b1c;border:2px solid white;background:linear-gradient(#fff3c4,#ffd27d);box-shadow:0 3px #b96834,0 5px 10px #5b623755;transition:transform .14s,filter .14s}
+.roaming-clown span .icon{width:1.54em;height:1.54em}
+@media(hover:hover){.roaming-clown:hover span{filter:brightness(1.06)}}
+.roaming-clown:active span{transform:scale(.94)}
+.roaming-clown:focus-visible{outline:4px solid #20a897;outline-offset:4px}
+@media(max-width:560px){.balloon-cards{grid-template-columns:repeat(4,minmax(0,1fr))}.balloon-card{min-height:104px}.balloon-actions{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.balloon-card,.balloon-card.chosen{animation:none!important;transition:none!important}.roaming-clown span{transition:none!important}}
+/* the sightseeing balloon ticketing panel */
+.panel.ride-panel{width:min(560px,98vw)}
+.ride-info{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 12px;padding:6px 14px;border-radius:18px;background:#f7e9bf;box-shadow:inset 0 2px 2px #a36e2333;font-size:15px;font-weight:900;color:#6b3d1e;text-align:center;line-height:1.35}
+.ride-info .icon{width:1.35em;height:1.35em}
+.ride-info .price{display:inline-flex;align-items:center;gap:2px;padding:.06em .55em;border-radius:36px;background:#ffe493;color:#76401f;white-space:nowrap}
+.ride-info{flex-wrap:wrap}
+.ride-poor{display:flex;align-items:center;justify-content:center;gap:5px;margin:0 0 12px;padding:7px 14px;border-radius:18px;background:#fbe3d8;box-shadow:inset 0 2px 2px #b34a2e33;font-size:14px;font-weight:900;color:#a03c28;text-align:center;line-height:1.35}
+.ride-poor .icon{width:1.2em;height:1.2em}

@@ -2,16 +2,36 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   key as saveKey, newGame, validate, buy, adopt, startCooking, finishCooking, cookSeconds, love, feed, garden, digClam,
-  remainingHarvest, gather, names,
+  remainingHarvest, gather, names, equips, equip, equipSlots,
   question, answer, cropLeft, cropQuestion, answerCrop, toys, gear, cost, animals, recipes, crops,
   meals, ingredients, resources, homeLimit, cans, food, foodFullness, hungry, canGoOut,
   playerRank, xpLimit, xpThresholds, xpLeft, addXp, canSkill, useSkill, skillCost, skills,
-  waterAll, hint, dailyStatus, today, rewardLimits, login
+  waterAll, hint, dailyStatus, today, rewardLimits, login, redeemUnicorn, unicornCost
 } from '../src/game.js'
+import {
+  STAR_BANK_VERSION, LEDGER_LIMIT, LEDGER_BYTE_LIMIT,
+  completeTask, confirmAchievement, manualAdjustStars
+} from '../src/starBank.js'
+import {STAR_BANK_DEFAULTS} from '../src/starBankDefaults.js'
 
 const reload = s => validate(JSON.parse(JSON.stringify(s)))
 const hour = 3600000
 const freshDay = () => ({date:today(),count:0,login:0,math:0,games:0,freeHint:true})
+
+function withCompanion(id,extraCoins=0){
+  const s=newGame()
+  if(id==='unicorn'){
+    s.xp=xpThresholds[19]
+    s.mushroom.invitation=true
+    s.kingdom.relics=unicornCost
+    s.coins=extraCoins
+    assert.ok(redeemUnicorn(s))
+  }else{
+    s.coins=animals[id].price+extraCoins
+    assert.ok(adopt(s,id))
+  }
+  return s
+}
 
 function rejected(s, action, expected = false) {
   const before = structuredClone(s)
@@ -231,15 +251,14 @@ test('each food restores its own value, caps at 100 and can still be shared when
   assert.deepEqual(foodFullness,{
     carrot:15,berry:15,corn:15,fish:25,apple:20,cookie:20,
     salad:35,soup:40,rice:45,cake:45,noodles:55,royal:70,bento:75,
-    dogCan:60,catCan:60,bunnyCan:60,foxCan:60,parrotCan:60,penguinCan:60,
+    dogCan:60,catCan:60,bunnyCan:60,foxCan:60,parrotCan:60,penguinCan:60,unicornCan:60,
     clownfishMeal:35,blueTangMeal:38,pufferMeal:40,butterflyfishMeal:45,squidMeal:48,
     seahorseMeal:50,lobsterMeal:60,dungenessMeal:65,mantaMeal:75,kingCrabMeal:85
   })
   for(const item of food){
-    const s=newGame()
+
     const id=cans.includes(item)?item.slice(0,-3):'dog'
-    s.coins=animals[id].price
-    assert.ok(adopt(s,id))
+    const s=withCompanion(id),xp=s.xp
     const p=s.friends[id]
     s.bag[item]=3
     p.fullness=0
@@ -252,20 +271,18 @@ test('each food restores its own value, caps at 100 and can still be shared when
     assert.equal(p.fullness,100)
     assert.equal(s.bag[item],0)
     assert.equal(p.fed,3)
-    assert.equal(s.xp,30)
+    assert.equal(s.xp,xp+30)
     rejected(s,()=>feed(s,item),null)
     assert.deepEqual(reload(s),s)
   }
 })
 
-test('all six companions spend only their own fullness and can recharge with food',()=>{
+test('all seven companions spend only their own fullness and can recharge with food',()=>{
   assert.equal(skillCost,20)
   assert.deepEqual(Object.keys(skills),Object.keys(animals))
   for(const [id,{title,help,icon}] of Object.entries(skills)){
     assert.ok(title&&help&&icon)
-    const s=newGame()
-    s.coins=animals[id].price
-    assert.ok(adopt(s,id))
+    const s=withCompanion(id),xp=s.xp
     const other=id==='dog'?'cat':'dog'
     assert.equal(canSkill(s,other),false)
     rejected(s,()=>useSkill(s,other))
@@ -276,7 +293,7 @@ test('all six companions spend only their own fullness and can recharge with foo
     }
     assert.equal(canSkill(s,id),false)
     rejected(s,()=>useSkill(s,id))
-    assert.equal(s.xp,0)
+    assert.equal(s.xp,xp)
     assert.ok(feed(s,'corn'))
     assert.equal(s.friends[id].fullness,15)
     rejected(s,()=>useSkill(s,id))
@@ -457,13 +474,11 @@ test('the shop stacks consumables, allows exact change and rejects unaffordable 
   rejected(s, () => buy(s, 'dogCan'))
 })
 
-test('the shop only sells toys, outfits and one type of canned food per companion', () => {
+test('the shop sells toys, outfits, companion accessories and one kind of can per pet', () => {
   assert.deepEqual(cans, Object.keys(animals).map(id => id + 'Can'))
-  assert.deepEqual(Object.keys(cost).sort(), [...toys, ...gear, ...cans].sort())
-  for (const [id, pet] of Object.entries(animals)) {
-    const s = newGame(), can = id + 'Can'
-    s.coins = pet.price + cost[can]
-    assert.ok(adopt(s, id))
+  assert.deepEqual(Object.keys(cost).sort(), [...toys, ...gear, ...cans, ...Object.keys(equips)].sort())
+  for (const id of Object.keys(animals)) {
+    const can = id + 'Can', s = withCompanion(id,cost[can])
     assert.ok(buy(s, can))
     assert.equal(s.coins, 0)
     if (id === 'dog') s.coins = animals.cat.price
@@ -790,7 +805,7 @@ test('adoption charges once and each pet remembers its name, food, clothing and 
   assert.ok(buy(s, 'scarf'))
   s.friends.dog.outfit = 'scarf'
   s.friends.dog.name = '黑豆'
-  for (const id of Object.keys(animals).filter(id => id !== 'dog')) {
+  for (const id of ['cat','bunny','fox','parrot','penguin']) {
     const {price, fav} = animals[id]
     s.coins = price - 1
     rejected(s, () => adopt(s, id))
@@ -976,7 +991,12 @@ test('one occupied pot blocks other recipes and credits an overdue meal after of
   rejected(s,()=>startCooking(s,'soup'))
   now+=4*hour
   const restored=reload(s)
-  assert.deepEqual(restored,s)
+  // The three activity counters advance on load, not when cooking was started.
+  assert.deepEqual(restored,{...s,
+    paper:{...s.paper,daily:{date:today(),drops:0}},
+    brawl:{...s.brawl,daily:{date:today(),wins:0}},
+    deep:{...s.deep,day:{date:today(),count:0}}
+  })
   assert.equal(finishCooking(restored),'salad')
   assert.deepEqual(restored.bag,{berry:3,carrot:3,corn:2,clam:2,salad:1})
   const collected=reload(restored)
@@ -1318,3 +1338,202 @@ for (const [reason, corrupt] of [
     assert.throws(() => validate(s))
   })
 }
+
+// ---------------------------------------------------------------------------
+// 星光时间银行（state.starBank）的存档接入 / 旧存档迁移
+// ---------------------------------------------------------------------------
+
+test('newGame includes a validated Star Bank with an empty wallet, default pools and today\'s tasks', () => {
+  const s = newGame()
+  const sb = s.starBank
+  assert.ok(sb, 'newGame must include state.starBank')
+  assert.equal(sb.version, STAR_BANK_VERSION)
+  assert.equal(sb.balance, 0)
+  assert.deepEqual(sb.ledger, [])
+  assert.equal(sb.ledgerSeq, 1)
+  assert.equal(sb.pending, null)
+  assert.equal(sb.config.tasks.length, 7)
+  assert.equal(sb.config.achievements.length, 4)
+  assert.deepEqual(sb.config.fixedTaskIds, [])
+  assert.equal(sb.config.defaultsVersion, STAR_BANK_DEFAULTS.version)
+  assert.equal(sb.daily.date, today())
+  assert.equal(sb.daily.tasks.length, 3)
+  assert.equal(new Set(sb.daily.tasks.map(task => task.id)).size, 3)
+  assert.ok(sb.daily.tasks.every(task => task.done === false && task.doneAt === null &&
+    typeof task.desc === 'string' && task.desc.length > 0))
+  assert.deepEqual(Object.keys(sb.achievements).sort(), STAR_BANK_DEFAULTS.achievements.map(item => item.id).sort())
+  assert.deepEqual(reload(s), s)
+
+  // 每个新存档都有独立的星 bank 对象，不与另一个存档或默认模块共享引用。
+  const other = newGame()
+  assert.notEqual(other.starBank, sb)
+  assert.notEqual(other.starBank.daily.tasks, sb.daily.tasks)
+  assert.notEqual(other.starBank.config.tasks, sb.config.tasks)
+})
+
+test('old saves without starBank migrate to an empty wallet with the default pools and today\'s three tasks', () => {
+  const legacy = newGame()
+  legacy.coins = 123
+  legacy.total = 0
+  delete legacy.starBank
+  assert.equal(Object.hasOwn(legacy, 'starBank'), false)
+
+  const migrated = validate(legacy)
+  assert.ok(migrated.starBank, 'validate must add a Star Bank for old saves')
+  assert.equal(migrated.starBank.version, STAR_BANK_VERSION)
+  assert.equal(migrated.starBank.balance, 0)
+  assert.deepEqual(migrated.starBank.ledger, [])
+  assert.equal(migrated.starBank.config.tasks.length, 7)
+  assert.equal(migrated.starBank.config.achievements.length, 4)
+  assert.deepEqual(migrated.starBank.config.fixedTaskIds, [])
+  assert.equal(migrated.starBank.daily.date, today())
+  assert.equal(migrated.starBank.daily.tasks.length, 3)
+  assert.equal(new Set(migrated.starBank.daily.tasks.map(task => task.id)).size, 3)
+  assert.ok(migrated.starBank.daily.tasks.every(task => task.done === false && task.doneAt === null))
+  // 旧存档原有进度保持合法且不变。
+  assert.equal(migrated.coins, 123)
+  assert.deepEqual(migrated.friends, legacy.friends)
+  assert.deepEqual(migrated.bag, legacy.bag)
+  assert.equal(migrated.daily.date, legacy.daily.date)
+  assert.deepEqual(reload(migrated), migrated)
+})
+
+test('Star Bank progress round-trips through validate, stays independent from coins/XP, and corrupt fields are rejected', () => {
+  const s = newGame()
+  const date = today()
+  const task = s.starBank.daily.tasks[0]
+  assert.equal(completeTask(s.starBank, task.id, {date, now: 123456}).ok, true)
+  assert.equal(confirmAchievement(s.starBank, 'ach_2', {date, now: 123457}).ok, true)
+  assert.equal(manualAdjustStars(s.starBank, {direction:'add',amount:2,date, now: 123458, reason: '测试'}).ok, true)
+  const before = {coins: s.coins, xp: s.xp, total: s.total, xpDay: structuredClone(s.xpDay)}
+  assert.equal(s.starBank.balance, task.reward + 10 + 2)
+  assert.equal(s.starBank.ledger.length, 3)
+
+  const restored = reload(s)
+  assert.deepEqual(restored.starBank, s.starBank)
+  assert.equal(restored.starBank.balance, task.reward + 10 + 2)
+  assert.equal(restored.starBank.daily.tasks[0].done, true)
+  assert.equal(restored.starBank.ledger.length, 3)
+  // 星光时间银行不改金币、经验、答题统计。
+  assert.deepEqual({coins: restored.coins, xp: restored.xp, total: restored.total, xpDay: restored.xpDay}, before)
+
+  for (const [reason, corrupt] of [
+    ['negative balance', sb => { sb.balance = -1 }],
+    ['only two daily tasks', sb => { sb.daily.tasks.pop() }],
+    ['invalid daily date', sb => { sb.daily.date = '2026-2-30' }],
+    ['tampered ledger balance', sb => { sb.ledger[0].balanceAfter += 1 }],
+    ['fewer than 3 enabled tasks', sb => { for (const item of sb.config.tasks.slice(2)) item.enabled = false }],
+    ['missing achievement record', sb => { delete sb.achievements.ach_2 }],
+    ['daily done without a time', sb => { sb.daily.tasks[0].doneAt = null }]
+  ]) {
+    const bad = structuredClone(s)
+    corrupt(bad.starBank)
+    assert.throws(() => validate(bad), /星光时间银行记录不完整/, reason)
+    assert.throws(() => reload(bad), /星光时间银行记录不完整/, reason)
+  }
+})
+
+test('a trimmed Star Bank ledger keeps the full exported save under the original 80,000-byte size for default settings', () => {
+  const saveBytes = state => Buffer.byteLength(JSON.stringify(state), 'utf8')
+
+  // 普通流水：500 条 1 星手动调整。
+  const typical = newGame()
+  const date = today()
+  for (let i = 0; i < 505; i++) {
+    assert.equal(manualAdjustStars(typical.starBank, {direction:"add",amount:1,reason:"测试",date, now: 1766080000000 + i}).ok, true)
+  }
+  assert.equal(typical.starBank.balance, 505)
+  assert.ok(typical.starBank.ledger.length <= LEDGER_LIMIT)
+  assert.ok(typical.starBank.ledger.length < LEDGER_LIMIT, 'byte budget should bind before 500 entries')
+  assert.ok(Buffer.byteLength(JSON.stringify(typical.starBank.ledger), 'utf8') <= LEDGER_BYTE_LIMIT)
+  assert.ok(saveBytes(typical) < 80000, `exported save is ${saveBytes(typical)} bytes, must stay under 80,000`)
+  assert.deepEqual(reload(typical), typical)
+
+  // 长备注：更早裁剪，但整份存档同样不超过导入上限。
+  const verbose = newGame()
+  for (let i = 0; i < 300; i++) {
+    assert.equal(manualAdjustStars(verbose.starBank, {direction:"add",amount:1,date, now: 1766080000000 + i, reason: '很长的备注'.repeat(20)}).ok, true)
+  }
+  assert.equal(verbose.starBank.balance, 300)
+  assert.ok(verbose.starBank.ledger.length < 150)
+  assert.ok(Buffer.byteLength(JSON.stringify(verbose.starBank.ledger), 'utf8') <= LEDGER_BYTE_LIMIT)
+  assert.ok(saveBytes(verbose) < 80000, `exported save is ${saveBytes(verbose)} bytes, must stay under 80,000`)
+  assert.deepEqual(reload(verbose), verbose)
+})
+
+test('all six island friends and their food survive a pre-equipment save upgrade',()=>{
+  const s=newGame()
+  s.coins=10000
+  for(const id of ['dog','cat','bunny','fox','parrot','penguin']){
+    assert.ok(adopt(s,id))
+    assert.ok(buy(s,id+'Can'))
+    delete s.friends[id].equip
+  }
+  s.friends.cat.name='小橘'
+  for(const k of ['paper','brawl','deep','theme','balloons'])delete s[k]
+  const migrated=reload(s)
+  assert.equal(migrated.active,'penguin')
+  assert.deepEqual(migrated.residents,s.residents)
+  assert.deepEqual(migrated.bag,s.bag)
+  assert.deepEqual(Object.keys(migrated.friends),Object.keys(s.friends))
+  for(const [id,pet] of Object.entries(s.friends)){
+    assert.deepEqual(migrated.friends[id],{...pet,equip:{hat:'',pack:'',badge:''}})
+  }
+  assert.deepEqual(reload(migrated),migrated)
+})
+
+test('each wearable is purchased once, tied to one pet and slot, and saved separately',()=>{
+  assert.equal(Object.keys(equips).length,18)
+  for(const [key,{pet,slot,price}] of Object.entries(equips)){
+    const s=withCompanion(pet,price*2+animals.cat.price)
+    rejected(s,()=>equip(s,slot,key))
+    const before=s.coins
+    assert.ok(buy(s,key))
+    assert.equal(s.coins,before-price)
+    rejected(s,()=>buy(s,key))
+    for(const other of Object.keys(equipSlots)){
+      if(other!==slot)rejected(s,()=>equip(s,other,key))
+    }
+    assert.ok(equip(s,slot,key))
+    assert.equal(reload(s).friends[pet].equip[slot],key)
+    const wrong=pet==='dog'?'cat':'dog'
+    assert.ok(adopt(s,wrong))
+    rejected(s,()=>equip(s,slot,key))
+    const bad=structuredClone(s)
+    bad.friends[wrong].equip[slot]=key
+    assert.throws(()=>reload(bad))
+    delete bad.bag[key]
+    assert.throws(()=>reload(bad))
+    assert.ok(adopt(s,pet))
+    assert.ok(equip(s,slot,''))
+    assert.equal(s.friends[pet].equip[slot],'')
+    assert.equal(s.bag[key],1)
+  }
+})
+
+test('wearable models keep the original animated joints and batch their geometry',async()=>{
+  const {createPet}=await import('../src/characters.js')
+  function measure(model){
+    let meshes=0,vertices=0
+    model.traverse(node=>{
+      if(!node.isMesh)return
+      meshes++
+      vertices+=node.geometry.getAttribute('position').count
+      node.geometry.computeBoundingSphere()
+      assert.ok(Number.isFinite(node.geometry.boundingSphere.radius))
+    })
+    for(const progress of [0,.4,1])model.userData.update(1,true,false,progress)
+    model.updateMatrixWorld(true)
+    model.traverse(n=>assert.ok(n.matrixWorld.elements.every(Number.isFinite)))
+    model.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}})
+    return {meshes,vertices}
+  }
+  for(const id of Object.keys(animals).filter(id=>id!=='unicorn')){
+    const set=Object.fromEntries(Object.entries(equips).filter(([,e])=>e.pet===id).map(([k,e])=>[e.slot,k]))
+    assert.deepEqual(Object.keys(set),Object.keys(equipSlots))
+    const plain=measure(createPet(id,'cape'))
+    const dressed=measure(createPet(id,'cape',null,set))
+    assert.equal(dressed.meshes,plain.meshes)
+    assert.ok(dressed.vertices>plain.vertices)
+  }
+})

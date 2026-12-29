@@ -59,7 +59,7 @@ export function buildTreeFade(scene){
   const trees=[]
   const depth=new T.MeshBasicMaterial({transparent:true,colorWrite:false,depthWrite:true})
   scene.traverse(root=>{
-    if(!root.userData.tree)return
+    if(!root.userData.tree&&!root.userData.occluder)return
     const parts=[]
     root.traverse(mesh=>{
       if(mesh.isMesh&&!mesh.material.transparent)parts.push({mesh,solid:mesh.material,order:mesh.renderOrder})
@@ -71,12 +71,13 @@ export function buildTreeFade(scene){
   function update(dt,sin,cos,girl,pet){
     for(const tree of trees){
       tree.blocked=overlaps(tree,girl,false,sin,cos)||overlaps(tree,pet,true,sin,cos)
-      const alpha=tree.blocked?Math.max(.32,tree.alpha-dt*5):Math.min(1,tree.alpha+dt*2.5)
+      const minimum=tree.root.userData.occluder ? .18 : .32
+      const alpha=tree.blocked?Math.max(minimum,tree.alpha-dt*5):Math.min(1,tree.alpha+dt*2.5)
       if(tree.alpha===alpha)continue
       tree.alpha=alpha
       for(const part of tree.parts)fadePart(part,alpha,depth)
     }
   }
-  update.faded=id=>trees.some(tree=>tree.root.userData.tree===id&&tree.alpha<1)
+  update.faded=id=>trees.some(tree=>(tree.root.userData.tree||tree.root.userData.occluder)===id&&tree.alpha<1)
   return update
 }

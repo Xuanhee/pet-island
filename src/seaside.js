@@ -31,7 +31,7 @@ const tileLabel=id=>names[id]||animals[id]?.name||labels[id]||id
 
 // Each visit has its own callbacks. Leaving while a pair fades or a clam pops
 // cannot open a result card over a different game, or pay the reward twice.
-export function seaside(mode,{host,s,world,save,commit,burst}){
+export function seaside(mode,{host,s,world,save,commit,burst,craftDrop}){
   const tasks=new Set()
   function later(ms,fn){
     const timer=setTimeout(()=>{tasks.delete(timer);fn()},ms)
@@ -47,12 +47,12 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
   const instructions=()=>view==='dig'?(model.taps?speech.digMore:speech.digStart):view==='stages'?speech.choosePool:
     view==='win'?mode==='dig'?(lastReward?.shells===2?'三个沙坑都挖完啦！伙伴又找到一枚，一共两枚贝壳！':speech.digDone):board.level===lastLevel?speech.poolDone:speech.poolClear:
     [speech.pairStart,speech.pairRule]
-  function cheer(reward){
+  function cheer(reward,drop){
     world.celebrate();play('correct')
     burst('star',16)
-    if(reward)commit()
+    if(reward||drop)commit()
   }
-  function result(reward,repeat=false){
+  function result(reward,repeat=false,drop=null){
     view='win';cancel()
     lastReward=reward
     const dig=mode==='dig'
@@ -62,7 +62,8 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
       '<span class="'+(id?'got':'missed')+'">'+i(id||'bubbles')+(id?names[id]:'没挖到')+'</span>').join('')+'</div>':''
     const earned=reward?.coins?i('coin')+'+'+reward.coins:'小游戏金币已领完'
     const prize='<div class="sea-bonus">'+earned+(dig?i('shell')+'贝壳 +'+reward.shells:'')+
-      (reward?.xp?i('heart')+'经验 +'+reward.xp:'')+(reward?.yarn?i('yarn')+'+1':'')+'</div>'
+      (reward?.xp?i('heart')+'经验 +'+reward.xp:'')+(reward?.yarn?i('yarn')+'+1':'')+
+      (drop?i(drop.item)+names[drop.item]+' +'+(drop.n||1):'')+'</div>'
     const bonus=dig&&reward.shells===1&&canSkill(s,'dog')?button('dogShell',i('dog')+'寻宝 +1 '+i('satiety')+'−20','sea-tool dog-bonus'):''
     const choices=dig?(clamLeft(s)?big('repeat','shovel','再挖一次','gold'):'')+big('exit','house','回沙滩','small'):
       big('stages','stages','选关','small')+(all?big('exit','duck','回泳池','gold'):big('startLevel:'+(board.level+1),'next','下一关','gold'))
@@ -197,8 +198,9 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     if(isCleared(board)){
       locked=true
       const reward=clearPool(s,board)
-      cheer(reward)
-      later(620,()=>result(reward))
+      const drop=craftDrop?craftDrop('pool'):null
+      cheer(reward,drop)
+      later(620,()=>result(reward,false,drop))
     }else{
       if(board===s.pool.board)save()
       if(isStuck(board)){locked=true;later(520,reorder)}
@@ -314,6 +316,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
     }
     const {item}=hit,finished=hit.kind==='complete'
     const announcement=item?'挖到'+names[item]+'啦！':speech.digMiss
+    const drop=finished&&craftDrop?craftDrop('dig'):null
     if(finished){
       get('.open-basket').disabled=true
       commit(announcement)
@@ -329,7 +332,7 @@ export function seaside(mode,{host,s,world,save,commit,burst}){
       burst('star',item==='kingRazor'||item==='octopus'?16:6,rect.x+rect.width/2,rect.y+rect.height/2)
     }else play('bubble')
     say(announcement)
-    if(finished)later(2230,()=>result(hit))
+    if(finished)later(2230,()=>result(hit,false,drop))
     else{
       // The next pit is playable as soon as the sand settles. Keep the catch
       // label up a little longer if the player is still looking for bubbles.

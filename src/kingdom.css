@@ -1,0 +1,51 @@
+.kingdom-label {
+  position:absolute;top:87%;white-space:nowrap;color:#164c47;
+  font-size:clamp(13px,2vmin,19px);border-radius:24px;
+  padding:.21em .72em;background:linear-gradient(#fffee1,#ffe884);
+  border:2px solid #fff;box-shadow:0 3px #b67939,0 4px 12px #59471754
+}
+.kingdom-ground::before {display:none}
+.kingdom-title h2 {
+  color:#37507e;box-shadow:0 4px #a48bc9,0 8px 18px #1927534d;
+  background:linear-gradient(#fffef6,#ede3ff)
+}
+.kingdom-nav {
+  position:absolute;left:50%;translate:-50% 0;bottom:max(3dvh,14px,env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:clamp(10px,2.5vmin,22px);white-space:nowrap;
+  font-size:clamp(16px,2.75vmin,24px)
+}
+.kingdom-nav button {
+  min-height:2.7em;position:relative;padding:.31em .85em .35em .58em;border-radius:2em;
+  color:#493767;background:linear-gradient(#fffef6,#eee0ff);border:3px solid #fffdf5;
+  box-shadow:0 4px #8f6ab6,0 6px 12px #241b4954
+}
+.kingdom-nav .kingdom-hunt,.kingdom-nav .ready {
+  background:linear-gradient(#fff8c0,#ffd552);color:#693611;
+  box-shadow:0 4px #cf7f2f,0 8px 20px #3f233c4d
+}
+.kingdom-nav .kingdom-hunt {gap:0}
+.kingdom-hunt span {display:inline-flex;filter:grayscale(1) brightness(.89);opacity:.62}
+.kingdom-hunt span.lit {filter:drop-shadow(0 0 3px #fff);opacity:1}
+.kingdom-hunt b {margin-left:.32em}
+.kingdom-go .icon {width:1.78em;height:1.78em}
+.kingdom-nav .kingdom-bloom {padding:.21em .87em .24em .38em}
+.kingdom-bloom .icon {position:absolute;right:-.3em;top:-.33em;width:1.19em;height:1.19em;border-radius:50%;background:#faffeb}
+.royal-flower {width:1.96em;height:1.96em;filter:drop-shadow(0 2px 1px #68264478)}
+.royal-flower.color-0 {color:#ff80ad}
+.royal-flower.color-1 {color:#ffbb2b}
+.royal-flower.color-2 {color:#50beff}
+.kingdom-nav .grown {background:linear-gradient(#f2fff8,#9decd4);box-shadow:0 4px #26a996,0 6px 12px #241b4954}
+.kingdom-flash {position:absolute;inset:0;z-index:4}
+.kingdom-flash {
+  pointer-events:none;opacity:0;animation:magic-arrival .88s ease-out;
+  background:radial-gradient(circle,#fffacf 6%,#75f9d9a3 45%,#9973ed66)
+}
+@keyframes magic-arrival {from {opacity:.98} to {opacity:0}}
+@media(max-width:520px) {
+  .kingdom-nav {font-size:15px}
+  .kingdom-nav button {padding:.3em .7em;min-height:45px}
+  .kingdom-title .tools {gap:7px}
+  .kingdom-title h2 {font-size:15px}
+  .kingdom-title .big {padding:.32em .66em}
+}
+@media(prefers-reduced-motion:reduce) {.kingdom-flash{animation:none}}

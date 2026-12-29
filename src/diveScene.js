@@ -63,7 +63,7 @@ function netModel(){
 }
 function companion(camera,pet){
   if(!pet)return
-  const rig=group(camera),pal=createPet(pet.id,pet.outfit)
+  const rig=group(camera),pal=createPet(pet.id,pet.outfit,null,pet.equip)
   rig.add(pal)
   pal.scale.setScalar(.26);pal.position.y=-.162
   const bubble=mesh(rig,new T.SphereGeometry(.258,24,16),new T.ShaderMaterial({

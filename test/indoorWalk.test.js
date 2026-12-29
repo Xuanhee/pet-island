@@ -4,11 +4,13 @@ import {indoorFloor,indoorPath,createIndoorWalk,floorPoint,roomTilt} from '../sr
 import {girlSpot,petSpots} from '../src/cottage.js'
 import {guestSpot,palSpot} from '../src/petstore.js'
 import {librarySpots} from '../src/library.js'
+import {bankSpots} from '../src/starBankInterior.js'
 
 const rooms=[
   ['home',girlSpot,petSpots,[-2.38,-1.7],[4.66,-2.3]],
   ['store',guestSpot,[palSpot],[-5.22,-1.25],[5.22,-1.25]],
-  ['library',librarySpots.girl,[librarySpots.pet],[-5,-1.22],[5.5,4.05]]
+  ['library',librarySpots.girl,[librarySpots.pet],[-5,-1.22],[5.5,4.05]],
+  ['bank',bankSpots.girl,[bankSpots.pet],bankSpots.left,bankSpots.right]
 ]
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function seeded(){
@@ -32,9 +34,57 @@ test('floor excludes solid furniture, the cashier, the elf, stairs and walls',()
   for(const [room,points] of Object.entries({
     home:[[-5.76,-2.7],[-3,-3.81],[.93,-1.8],[-.69,-1.73],[-5.8,1.9],[5,-4],[6.7,.62],[5.83,3.07],[3.9,2.55]],
     store:[[0,-.47],[0,-1.8],[5.53,1.72],[-5.53,1.72],[5.4,-3.82]],
-    library:[[-5,1.67],[-4.55,3.5],[-2.7,-3.45],librarySpots.elf,[5.13,1.14],[3.1,1.52]]
+    library:[[-5,1.67],[-4.55,3.5],[-2.7,-3.45],librarySpots.elf,[5.13,1.14],[3.1,1.52]],
+    bank:[[1.25,.5],bankSpots.owl,bankSpots.tasks,bankSpots.achievements,[0,0],[0,.5],[2.2,-1.55],[-4.9,-2.2],[5.5,-2]]
   })){
     for(const point of [...points,[0,5],[0,-5],[8,0],[-8,0]])assert.equal(indoorFloor(room,...point),false)
+  }
+})
+
+test('the full-length star bank counter seals the staff side: only the customer floor is walkable',()=>{
+  for(const p of [bankSpots.girl,bankSpots.pet,bankSpots.left,bankSpots.right,[.15,2.5],[.15,2.2],[-3.3,2.0],[3.3,2.0],[0,3],[-5.5,1.0],[5.5,1.0],[-5.5,3.8],[5.5,3.8]]){
+    assert.ok(indoorFloor('bank',...p),'walkable customer point '+p)
+  }
+  // the full-length counter, its two countertop stands, the owl, the pendulum
+  // clock and the whole archive side behind it are solid / unreachable.
+  for(const p of [bankSpots.owl,bankSpots.tasks,bankSpots.achievements,[2.2,-1.55],[0,-1],[0,0],[0,.5],[-3.3,-1.2],[4.4,-1.2],[-5.5,-2],[5.5,-2],[-3.3,.4],[3.3,.4],[0,.8],[-6.1,.6],[6.1,.6],[0,4.05]]){
+    assert.equal(indoorFloor('bank',...p),false,'sealed bank point '+p)
+  }
+  // no wrap-around gap: at every x the counter body is solid and the whole
+  // area behind it is unreachable (the old left/right wings are gone)
+  for(let x=-5.6;x<=5.6;x+=.4){
+    assert.equal(indoorFloor('bank',x,.5),false,'counter body is solid at x='+x.toFixed(1))
+    assert.equal(indoorFloor('bank',x,-1.5),false,'staff side behind the counter is sealed at x='+x.toFixed(1))
+    assert.ok(indoorFloor('bank',x,2.6),'customer floor is open at x='+x.toFixed(1))
+  }
+  // every customer goal is reachable, and every route stays on the customer floor
+  for(const from of [bankSpots.girl,[.15,2.2],[-3.35,2.55],[4.25,2.6]]){
+    for(const to of [[.15,2.2],bankSpots.left,bankSpots.right,bankSpots.girl]){
+      const path=indoorPath('bank',{x:from[0],z:from[1]},{x:to[0],z:to[1]})
+      assert.ok(path.length,'no bank route from '+from+' to '+to)
+      let a={x:from[0],z:from[1]}
+      for(const b of path){
+        for(let k=0;k<50;k++)assert.ok(indoorFloor('bank',a.x+(b.x-a.x)*k/50,a.z+(b.z-a.z)*k/50),'route stays on the customer floor')
+        a=b
+      }
+      assert.deepEqual([a.x,a.z],to)
+    }
+  }
+})
+
+test('the companion follows through the bank and settles beside the girl',()=>{
+  const sim=createIndoorWalk('bank',bankSpots.girl,seeded())
+  sim.sync(['dog'],[bankSpots.pet])
+  const pet=sim.pets.get('dog')
+  for(const goal of [bankSpots.left,bankSpots.right,bankSpots.girl]){
+    assert.ok(sim.walk(...goal))
+    for(let i=0;i<200;i++){
+      sim.update(.04)
+      assert.ok(indoorFloor('bank',sim.girl.x,sim.girl.z))
+      assert.ok(indoorFloor('bank',pet.x,pet.z))
+    }
+    assert.equal(pet.moving,false)
+    assert.ok(distance(sim.girl,pet)>1.05&&distance(sim.girl,pet)<2.2,'pet rests by the girl at '+goal)
   }
 })
 
@@ -47,7 +97,7 @@ for(const [room,start,spots,left,right] of rooms){
       const goal=i?{x:random()*16-8,z:random()*10-5}:{x:right[0],z:right[1]}
       const steps=indoorPath(room,from,goal)
       assert.ok(steps.length>0)
-      if(!i)assert.ok(steps.length>1)
+      if(!i&&room!=='bank')assert.ok(steps.length>1)   // the bank customer floor is one open strip: left→right is a straight walk
       if(indoorFloor(room,goal.x,goal.z))assert.deepEqual(steps.at(-1),goal)
       for(const next of steps){
         for(let k=0;k<60;k++){

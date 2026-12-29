@@ -14,6 +14,10 @@
 .friend-fox{--sky:#ffb99d;--tint:#ffe1bf;--edge:#ed9d71}
 .friend-parrot{--sky:#9ce9d2;--tint:#e2f8d6;--edge:#77cbac}
 .friend-penguin{--sky:#a4d6ff;--tint:#e2f8ff;--edge:#84bddd}
+.friend-unicorn{--sky:#c6b3ff;--tint:#ffe2f3;--edge:#b490db}
+.friend-book .friend-unicorn{grid-column:2}
+.pet-place .summon-gem{background:linear-gradient(#fffdef,#f2ddff);color:#563c83;min-height:49px;border:2px solid #fff;box-shadow:0 3px #9983ce}
+.summon-gem:disabled{filter:grayscale(.65)}
 .friend-card.selected{border-color:#44bd91;box-shadow:0 4px #219d75,0 7px 10px #5e9d612b;background:#f3ffec}
 .friend-art{
   display:grid;place-items:center;width:100%;height:clamp(92px,14.3vmin,128px);

@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {group,mesh,box,ball,cyl,stick,batch,TAU,randomSequence} from './shapes.js'
+import {xmasTree,giftBox,wreath,xmasLights} from './christmas.js'
+import {isChristmas} from './theme.js'
 
 export const librarySpots={
   girl:[-1.18,2.04],pet:[.68,2.94],elf:[.48,-.59],
@@ -584,15 +586,41 @@ export function buildLibrary(scene){
   gate(entrance)
   const locked=batch(entrance)
   decor(g)
+  // Christmas overlay: a tree in the front-right corner, presents at its foot,
+  // a wreath above the middle shelf and a gift beside the reading-desk book.
+  const xg=group()
+  xmasTree(xg,{x:6.55,y:0,z:3.55,scale:.62})
+  giftBox(xg,{x:5.92,y:0,z:3.92,w:.34,h:.28,d:.34,color:0xe5324c,ribbon:0xffc654}).rotation.y=.3
+  giftBox(xg,{x:7.02,y:0,z:2.98,w:.28,h:.24,d:.28,color:0x2f8f5b,ribbon:0xffc654}).rotation.y=-.4
+  wreath(xg,{x:.417,y:3.86,z:-4.85,r:.28,rotY:-.053})
+  giftBox(xg,{x:-3.69,y:1.39,z:1.9,w:.26,h:.22,d:.26,color:0xffc654,ribbon:0xe5324c}).rotation.y=.24
+  const coords=[]
+  const palette=[0xffdb70,0xfff6e8,0xff5062,0x3fa36a]
+  const add=(list,off)=>list.forEach(([x,y,z],i)=>coords.push([x,y,z,palette[(i+off)%4]]))
+  add([[7.08,.28,3.77],[6.12,.43,3.7],[6.81,.58,3.07],[6.66,.73,3.98],[6.27,.89,3.37],[6.93,1.04,3.49],[6.36,1.19,3.79],[6.53,1.34,3.33],[6.71,1.49,3.7],[6.4,1.64,3.55]],0)
+  add([[-1.25,3.28,-4.26],[-1.59,3.75,-4.2],[-2.07,4.07,-4.11],[-2.63,4.18,-4],[-3.2,4.07,-3.89],[-3.68,3.75,-3.8],[-4.01,3.28,-3.73]],1)
   const room=batch(g)
   room.name='treehouse-library'
   const view=batch(outside)
   view.castShadow=view.receiveShadow=false
-  scene.add(room,view,locked)
+  const xmas=batch(xg)
+  xmas.name='library christmas'
+  xmas.visible=false
+  scene.add(room,view,locked,xmas)
   const lights=fairyLights(scene),portal=leafPortal(scene)
-  return function update(t,happy,open=false){
-    lights(t)
-    locked.visible=!open
-    portal(t,open)
+  const xmasGlow=xmasLights(scene,coords)
+  function setTheme(theme){
+    const on=isChristmas(theme)
+    xmas.visible=on
+    xmasGlow.node.visible=on
+  }
+  return {
+    update(t,happy,open=false){
+      lights(t)
+      locked.visible=!open
+      portal(t,open)
+      xmasGlow.update(t)
+    },
+    setTheme
   }
 }

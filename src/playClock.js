@@ -1,5 +1,5 @@
 import {clockMarkup, clockHandAngles} from './clock.js'
-import {CLOCK_MESSAGES, CLOCK_NOTICE_MS, CLOCK_UI, clockChipLabel, clockChipText, finalNotice, playClockStage} from './playClockRules.js'
+import {CLOCK_MESSAGES, CLOCK_NOTICE_MS, clockLabel, finalNotice, playClockStage} from './playClockRules.js'
 import {play as playSound} from './sound.js'
 import './playClock.css'
 
@@ -20,12 +20,12 @@ export function createPlayClock({onAddTime, onReadTime} = {}) {
   root.innerHTML =
     '<div class="play-clock-row">' +
       (canReadTime
-        ? '<button type="button" class="play-clock-chip" title="' + CLOCK_UI.readTime + '">'
+        ? '<button type="button" class="play-clock-chip" title="朗读现在的时间">'
         : '<span class="play-clock-chip" role="timer" aria-live="off">') +
         clockMarkup() + '<span class="play-clock-text"></span>' +
       (canReadTime ? '</button>' : '</span>') +
       (canAddTime
-        ? '<button type="button" class="play-clock-add" aria-label="' + CLOCK_UI.addTime + '" title="' + CLOCK_UI.addTime + '">' +
+        ? '<button type="button" class="play-clock-add" aria-label="用星光兑换游玩时间" title="用星光兑换游玩时间">' +
             '<span class="play-clock-add-face" aria-hidden="true">＋</span></button>'
         : '') +
     '</div>' +
@@ -87,6 +87,8 @@ export function createPlayClock({onAddTime, onReadTime} = {}) {
     // A hidden element has no box, so measuring it would yield a bogus lift.
     // update() re-runs this right after the clock is shown.
     if (root.hidden) return
+    // The unit tests build the widget without a CSSOM, so nothing to set.
+    if (!root.style) return
     const tag = document.querySelector('.hunger-tag')
     if (!tag) {
       if (lastLift !== 0) {
@@ -120,8 +122,9 @@ export function createPlayClock({onAddTime, onReadTime} = {}) {
   }
   // A wider viewport changes --hud, so the clock's natural top moves even when
   // the pill's own box does not. Listen from the start so a resize that lands
-  // before the first tick is still honoured.
-  addEventListener('resize', syncLift, {passive: true})
+  // before the first tick is still honoured. Guarded because the unit tests
+  // build the widget in a bare context with no window.
+  if (typeof addEventListener === 'function') addEventListener('resize', syncLift, {passive: true})
 
   function setRootShown(show) {
     if (show === shownRoot) return
@@ -169,11 +172,11 @@ export function createPlayClock({onAddTime, onReadTime} = {}) {
   }
 
   function paint(remaining) {
-    const text = clockChipText(remaining)
+    const text = clockLabel(remaining)
     if (text !== shownText) {
       shownText = text
-      label.textContent = text
-      chip.setAttribute('aria-label', clockChipLabel(remaining, canReadTime))
+      label.textContent = '剩余 ' + text
+      chip.setAttribute('aria-label', (canReadTime ? '朗读现在的时间，' : '') + '今天剩余游玩时间 ' + text)
     }
     root.classList.toggle('warning', remaining <= 60 * 1000)
     root.classList.toggle('final', remaining <= 10 * 1000)
@@ -249,10 +252,6 @@ export function createPlayClock({onAddTime, onReadTime} = {}) {
       reset()
     }
     apply(baseRemaining)
-    // The pill can appear or vanish mid-session (the pet gets hungry, or gets
-    // fed), and the store tick is the cheapest place to notice that.
-    syncLift()
-    watchLift()
     if (!raf) raf = requestAnimationFrame(loop)
   }
 

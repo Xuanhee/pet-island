@@ -133,7 +133,7 @@ export function buildFireflies(scene){
   const lights=layer(root,groups.length*6+10,false)
   const pools=layer(root,groups.length+2,true)
   let last=null
-  return function update(t,night,focusX=0,focusZ=0){
+  return function update(t,night,focusX=0,focusZ=0,focusY=null){
     const strength=clamp(Number(night)||0,0,1)
     root.visible=strength>0
     if(!root.visible){
@@ -191,12 +191,17 @@ export function buildFireflies(scene){
       const blend=last===null||hypot(guide.x-x,guide.z-z)>6?1:1-Math.exp(-dt*3.41)
       guide.x+=(x-guide.x)*blend
       guide.z+=(z-guide.z)*blend
-      const u=guide.x,v=guide.z,y=surface(u,v)
+      const u=guide.x,v=guide.z
+      // Aloft (the balloon ride passes the basket height): the guides orbit the
+      // basket instead of chasing its shadow along the ground, and their glow
+      // pools stay home on the meadow.
+      const aloft=Number.isFinite(focusY)
+      const y=aloft?focusY:surface(u,v)
       const pulse=.5+.5*sin(t*2.347+side*2.16)
       const h=y+1.843+.561*game+.281*sin(angle*2.1)
       lamp.position.set(u,h,v)
       lamp.intensity=(6.22+1.033*pulse)*strength*(1-.296*game)
-      pools.add(u,y+.031,v,2.659+.314*pulse,honey,.092+.058*pulse)
+      if(!aloft)pools.add(u,y+.031,v,2.659+.314*pulse,honey,.092+.058*pulse)
       fly(u,h,v,.948+.161*pulse,amber,1.06)
       for(let j=0;j<4;j++){
         const a=t*(.88+.098*j)+j*1.629+side

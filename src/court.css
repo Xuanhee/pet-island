@@ -1,0 +1,67 @@
+.fairy-tag{position:absolute;top:0;left:0;background:#fff8d9;color:#624025;padding:.16em .77em;border-radius:30px;border:2px solid white;box-shadow:0 3px #c58b47,0 5px 12px #6448344f;white-space:nowrap;font-size:clamp(14px,2.2vmin,20px);transition:none}
+.fairy-tag[hidden]{display:none}
+.fairy-tag[data-act="meet:7"]{background:linear-gradient(#fffbdb,#ffce62)}
+.queen-go span{display:flex;align-items:center;font-size:.83em;gap:.15em;padding:.05em .6em .05em .32em;border-radius:99px;background:#fffbe0}
+#game[data-mode=far]:has(.royal-quiz,.royal-panel) #toast{top:var(--top);bottom:auto}
+.court-shade,.realm-spell{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#16234266;touch-action:none}
+.court-face{display:block;background-image:var(--portraits);background-size:300% 300%;aspect-ratio:1;pointer-events:none;filter:drop-shadow(0 5px 4px #4a2d561f)}
+.court-close{position:absolute;right:.59em;top:.59em;z-index:1;width:clamp(40px,6vmin,56px);height:clamp(40px,6vmin,56px)}
+.royal-panel,.fairy-hello,.court-atlas{
+  font-size:clamp(16px,3vmin,25px);position:relative;max-height:96%;overflow:auto;
+  background:linear-gradient(#fffcdf,#fff9f9);border:.21em solid #fffef8;
+  border-radius:1.7em;box-shadow:0 6px #ce9459,0 17px 42px #1d285455,inset 0 0 0 3px #f6d98b;
+  text-align:center;color:#603861;animation:court-rise .26s ease-out
+}
+@keyframes court-rise{from{opacity:.3;transform:translateY(14px)}}
+.court-shade h2{margin:0;font-size:1.32em;color:#573a75}
+.court-atlas{
+  width:min(96%,125dvh,1080px);height:min(92dvh,95vw,820px);overflow:hidden;
+  background:#9694dc url('./courtAtlas.svg?inline') center/100% 100% no-repeat;
+  border-color:#fffbe2;box-shadow:0 5px #8472bc,0 13px 40px #38265f60,inset 0 0 0 2px #ffe5a773
+}
+.court-atlas h2{
+  position:absolute;top:6.6%;left:50%;translate:-50% -50%;color:#fff8c5;white-space:nowrap;
+  font-size:clamp(18px,4.25vmin,37px);letter-spacing:.08em;text-shadow:0 3px #765092,0 0 14px #ffe2b083
+}
+.court-atlas h2:before,.court-atlas h2:after{content:"✦";vertical-align:.13em;margin:0 .5em;font-size:.64em;color:#ffe095}
+.court-atlas .court-close{z-index:2}
+.court-stop{position:absolute;translate:-50% -50%;width:14%}
+.court-pin{position:relative;flex-direction:column;gap:0;width:100%;border-radius:50%;background:radial-gradient(ellipse 54% 49% at 50% 46%,#fffce6 21%,#fff6ccbc 61%,#fff5b600 98%)}
+.court-pin .court-face{width:100%;filter:drop-shadow(0 2px 1px #fff) drop-shadow(0 4px 4px #48275359)}
+.court-pin b{
+  margin-top:-.46em;color:#48365e;font-size:clamp(13px,2.55vmin,21px);white-space:nowrap;
+  padding:.11em .5em;border:2px solid white;border-radius:24px;
+  background:linear-gradient(white,#fff4d9);box-shadow:0 4px var(--hue),0 6px 7px #57457155;z-index:1
+}
+@media(max-aspect-ratio:1){.court-stop{width:16%}}
+@media(max-width:500px){.court-stop{width:17%}.court-atlas{height:min(92dvh,111vw)}.court-pin b{padding:.08em .32em}}
+.fairy-hello{width:min(92%,655px);padding:1.2em .9em;display:flex;align-items:center;gap:.4em;justify-content:center}
+.fairy-hello>.court-face{width:33%;flex:none;background-color:var(--hue);border-radius:50%;border:.15em solid white}
+.fairy-hello h2 span{display:block;margin-top:.1em;font-size:.6em;color:#976134}
+.fairy-hello p{margin:.68em auto;font-size:.9em}
+.royal-panel{width:min(95%,690px);padding:.82em .8em 1.27em}
+.royal-pair,.royal-center,.royal-count,.royal-actions{display:flex;align-items:center;justify-content:center}
+.royal-pair{margin:.56em 0;width:100%;border-radius:1.27em;overflow:hidden;background:radial-gradient(ellipse at center,#fffecf,#ffd796 23%,#ffb2df 55%,#9585da 100%);box-shadow:inset 0 -6px 0 #855eb744}
+.royal-pair .court-face{width:min(34%,26dvh,210px)}
+.royal-center{width:25%;flex-direction:column}
+.royal-center .icon{width:80%;height:auto;filter:drop-shadow(0 5px 6px #ffc862);animation:bob 1.2s infinite alternate}
+.royal-center b{font-size:.79em;white-space:nowrap;color:#683c66;background:#fffde4eb;padding:.16em .63em;border-radius:100px}
+.royal-count{gap:.46em;margin:.67em auto 0}
+.royal-meter{display:flex;width:45%;height:.83em;border:2px solid #fff;border-radius:99px;background:#e3d8ea;box-shadow:inset 0 2px 4px #48336933}
+.royal-meter span{border-radius:inherit;background:linear-gradient(90deg,#ff729e,#ffc457,#8cdf83,#3bcacf,#9774ec)}
+.royal-panel p{font-size:.81em;color:#8b6130;margin:.65em 0 1em}
+.royal-actions{gap:.67em}
+.royal-actions .big{font-size:clamp(15px,2.8vmin,23px);padding:.4em .96em;white-space:nowrap}
+.royal-actions button:disabled{filter:saturate(.47);opacity:.84}
+.realm-spell{background:none;pointer-events:none;overflow:hidden}
+.realm-spell span{position:absolute;top:-12%;color:#ffbd42;filter:drop-shadow(0 0 4px white);animation:royal-rain 3s ease-in both}
+.spell-4 span,.spell-1 span{animation-direction:reverse}
+.spell-5 span{color:white}
+.spell-6 span{animation-name:royal-meteor}
+@keyframes royal-rain{to{transform:translate(var(--slide),125dvh) rotate(215deg)}}
+@keyframes royal-meteor{from{transform:translateX(30vw)}to{transform:translate(-39vw,121dvh)}}
+@media(max-aspect-ratio:4/5){.royal-actions{flex-wrap:wrap}.fairy-hello{flex-direction:column}}
+@media(max-width:570px){.kingdom-nav{gap:6px}.kingdom-nav button{gap:2px;padding:.24em .51em}.kingdom-hunt b{display:none}.kingdom-hunt span{font-size:.85em}.kingdom-nav .kingdom-go{font-size:14px}.queen-go span{padding:.1em .24em}.kingdom-go .icon{width:1.5em;height:1.5em}}
+@media(max-width:370px){.queen-go b{display:none}}
+@media(max-height:460px){.royal-pair{margin:.24em 0}.royal-panel{padding:.52em .64em .89em}}
+@media(prefers-reduced-motion:reduce){.realm-spell span{animation-duration:1.2s}.royal-center .icon{animation:none}}

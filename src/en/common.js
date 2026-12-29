@@ -291,5 +291,13 @@ export default [
   ['试试不同的衣服吧。喜欢的衣服，可以去商店买。',
     'Try on different clothes. If you like something, you can buy it at the shop.'],
   ['点一下伙伴，它会帮你给所有种子浇水哦。',
-    'Tap your friend and it will water every seed for you.']
+    'Tap your friend and it will water every seed for you.'],
+  // Parent panel: the temporary play-time controls and the clear confirmation.
+  ['仅今天有效，不扣星光，不改每日固定时长。',
+    'Only for today. It costs no starlight and does not change the daily limit.'],
+  ['临时增加分钟数','Minutes to add'],
+  ['确认增加','Add time'],
+  ['确认要清除今日已增加的临时游玩时长吗？',
+    'Clear the extra play time added today?'],
+  ['关闭清除确认','Close the clear confirmation']
 ]

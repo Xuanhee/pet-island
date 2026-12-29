@@ -1,0 +1,1180 @@
+/* 家长后台 · 星光时间银行设置（starBankSettings.js 专用）
+   复用 parents.css 的 .family-dialog 奶油 / 薄荷 / 蜂蜜语言；这里只补充本面板自己的布局与控件。
+   所有选择器都带 .star-bank-dialog 作用域，避免影响现有家长后台、引导或银行面板。
+   不使用外部字体 / 图片 / 网络资源；触控目标不小于 44px。 */
+
+dialog.star-bank-dialog {
+  --sb-line: #efd9a6;
+  --sb-line-strong: #e3bd77;
+  --sb-teal: #167c70;
+  --sb-teal-deep: #0d6b60;
+  --sb-gold: #ffbb21;
+  --sb-ink: #5a3620;
+  --sb-muted: #7c5a3c;
+  --sb-soft: #fffdf3;
+  --sb-cream: #fff7dd;
+  --sb-space: clamp(12px, 2.2vmin, 18px);
+  box-sizing: border-box;
+  max-width: none;
+  width: min(760px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 5px solid #fffef5;
+  border-radius: 32px;
+  background: radial-gradient(ellipse at 50% 0, #fffef4, #fff5d3);
+  box-shadow: 0 7px #e6b96e, 0 10px #99663999, 0 20px 42px #233b365e, inset 0 0 0 2px #fbe9c3;
+  color: var(--brown, #663a24);
+  font: 800 clamp(15px, 2vmin, 17px)/1.45 var(--round, ui-rounded, 'Arial Rounded MT Bold', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  text-align: left;
+}
+dialog.star-bank-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: sb-pop .21s ease-out;
+}
+dialog.star-bank-dialog::backdrop {
+  background: #14363185;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+@keyframes sb-pop {
+  from { transform: translateY(19px) scale(.94); opacity: .36; }
+  to { transform: none; opacity: 1; }
+}
+
+/* 流程确认 / 删除确认：独立的小 dialog，叠在主设置面板之上 */
+dialog.star-bank-dialog.sb-flow,
+dialog.star-bank-dialog.sb-confirm {
+  width: min(500px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: calc(var(--sb-space) + 2px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+dialog.star-bank-dialog.sb-flow[open],
+dialog.star-bank-dialog.sb-confirm[open] {
+  display: block;
+  animation: sb-pop .21s ease-out;
+}
+dialog.star-bank-dialog.sb-confirm {
+  width: min(450px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+}
+
+/* ------------------------------ 头部 / 余额 / 页签 ------------------------- */
+
+.star-bank-dialog .sb-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(var(--sb-space) + 4px) var(--sb-space) 0;
+}
+.star-bank-dialog .sb-heading { min-width: 0; }
+.star-bank-dialog .sb-kicker {
+  display: block;
+  margin: 0 0 3px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  letter-spacing: .14em;
+  font-weight: 800;
+  color: #a07141;
+}
+.star-bank-dialog .sb-head h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(21px, 3.1vmin, 26px);
+  line-height: 1.25;
+  color: #59341e;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.star-bank-dialog .sb-head h2 .icon { flex: none; width: 1.35em; height: 1.35em; }
+.star-bank-dialog .sb-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #fffdf2;
+  background: #ff976c;
+  box-shadow: 0 3px #c96545, inset 0 3px #ffc99f;
+}
+.star-bank-dialog .sb-close .icon { width: 52%; height: 52%; filter: brightness(0) invert(1); }
+
+.star-bank-dialog .sb-balance {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 10px var(--sb-space) 0;
+  padding: 8px 12px;
+  border: 2px solid #eed49a;
+  border-radius: 18px;
+  background: linear-gradient(#fffef7, #fff3cf);
+  box-shadow: inset 0 2px #fff;
+  color: #76502f;
+  font-size: .9em;
+  line-height: 1.4;
+}
+.star-bank-dialog .sb-balance > .icon { flex: none; width: 1.8em; height: 1.8em; }
+.star-bank-dialog .sb-balance b {
+  font-size: 1.45em;
+  line-height: 1;
+  color: #a85f12;
+  font-variant-numeric: tabular-nums;
+}
+.star-bank-dialog .sb-balance small {
+  margin-left: auto;
+  display: block;
+  font-size: max(11px, .72em);
+  line-height: 1.4;
+  color: #8f6b4a;
+  font-weight: 700;
+}
+
+.star-bank-dialog .sb-tabs {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  margin: 9px var(--sb-space) 0;
+  padding: 4px;
+  border-radius: 17px;
+  background: #f5e6c2;
+  box-shadow: inset 0 2px #e9d39f, 0 1px #fff;
+}
+.star-bank-dialog .sb-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  gap: 5px;
+  border-radius: 13px;
+  color: #7c5432;
+  font-size: clamp(13px, 1.9vmin, 15px);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.star-bank-dialog .sb-tabs button .icon { flex: none; width: 1.25em; height: 1.25em; }
+.star-bank-dialog .sb-tabs button[aria-selected="true"] {
+  background: linear-gradient(#3ed0ac, #1bb492);
+  color: #fff;
+  box-shadow: 0 3px #10836e, inset 0 2px #8eead0;
+  text-shadow: 0 1px #0c6c5a6b;
+}
+
+.star-bank-dialog .sb-error {
+  flex: none;
+  margin: 9px var(--sb-space) 0;
+  padding: 8px 12px;
+  border: 2px solid #f2b29d;
+  border-radius: 14px;
+  background: #fff1e8;
+  color: #a23318;
+  font-size: .86em;
+  line-height: 1.45;
+  font-weight: 800;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.star-bank-dialog .sb-error[hidden] { display: none; }
+
+/* 保存成功反馈：留在设置面板内的可见提示（不是被原生 dialog 遮住的 toast） */
+.star-bank-dialog .sb-success {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 9px var(--sb-space) 0;
+  padding: 8px 12px;
+  border: 2px solid #9fdcbf;
+  border-radius: 14px;
+  background: linear-gradient(#f3fff9, #dff9ed);
+  color: #0f6a5d;
+  font-size: .86em;
+  line-height: 1.45;
+  font-weight: 800;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.star-bank-dialog .sb-success[hidden] { display: none; }
+.star-bank-dialog .sb-success .icon { flex: none; width: 1.35em; height: 1.35em; }
+.star-bank-dialog .sb-success:focus-visible { outline: 4px solid #20a897; outline-offset: 3px; }
+
+.star-bank-dialog .sb-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.star-bank-dialog .sb-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 10px var(--sb-space) 6px;
+  outline: none;
+}
+.star-bank-dialog .sb-panel:focus-visible { outline: 3px solid #20a897; outline-offset: -3px; border-radius: 14px; }
+
+.star-bank-dialog .sb-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 2px;
+  padding: 10px var(--sb-space) calc(var(--sb-space) + 2px);
+  border-top: 2px dashed #ecd39d;
+  background: linear-gradient(#fff6ddcc, #fff1c7);
+}
+.star-bank-dialog .sb-foot > small {
+  flex: 1 1 170px;
+  display: block;
+  font-size: max(11px, .7em);
+  line-height: 1.45;
+  font-weight: 600;
+  color: #866347;
+}
+.star-bank-dialog .sb-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-left: auto;
+}
+
+/* ------------------------------ 按钮 --------------------------------------- */
+
+.star-bank-dialog button.sb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px 13px;
+  border: 2px solid #efd197;
+  border-radius: 14px;
+  background: #fffef7;
+  box-shadow: 0 3px #eac183;
+  color: #6a4327;
+  font: 800 .9em/1.2 var(--round, ui-rounded, 'Arial Rounded MT Bold', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  letter-spacing: .015em;
+  white-space: nowrap;
+  flex: none;
+}
+.star-bank-dialog button.sb-btn .icon { flex: none; width: 1.25em; height: 1.25em; }
+.star-bank-dialog button.sb-btn.sb-btn-primary {
+  border: 3px solid #ffed90;
+  border-radius: 100px;
+  padding: 8px 20px;
+  min-height: 48px;
+  background: linear-gradient(#ffe976, #ffbf34);
+  box-shadow: 0 4px #da8922, inset 0 2px #fffbb7;
+  color: #6f3719;
+  font-size: 1em;
+  text-shadow: 0 1px #fff3b5;
+}
+.star-bank-dialog button.sb-btn.sb-btn-soft {
+  border: 3px solid #fff;
+  border-radius: 100px;
+  padding: 8px 18px;
+  min-height: 48px;
+  background: linear-gradient(#edfff8, #cbf5df);
+  box-shadow: 0 4px #56b8a5, inset 0 2px #fff;
+  color: #126a61;
+  font-size: 1em;
+}
+.star-bank-dialog button.sb-btn.sb-btn-honey {
+  border-color: #f6cf8d;
+  background: linear-gradient(#fff5cd, #ffd57b);
+  box-shadow: 0 3px #dca34a;
+  color: #7a4518;
+}
+.star-bank-dialog button.sb-btn.sb-btn-quiet {
+  border: 2px solid #efd9a8;
+  background: #fffdf4;
+  box-shadow: 0 2px #e9cf9f;
+  color: #805733;
+}
+.star-bank-dialog button.sb-btn.sb-btn-warn {
+  border: 3px solid #ffe4c4;
+  border-radius: 100px;
+  padding: 8px 18px;
+  min-height: 48px;
+  background: linear-gradient(#ffd8a8, #ffab6f);
+  box-shadow: 0 4px #d58348, inset 0 2px #fff2d9;
+  color: #7c3314;
+  font-size: 1em;
+}
+.star-bank-dialog button.sb-btn.sb-btn-danger {
+  border: 3px solid #ffe0d2;
+  border-radius: 100px;
+  padding: 8px 20px;
+  min-height: 48px;
+  background: linear-gradient(#ffb99d, #ff8464);
+  box-shadow: 0 4px #c95e42, inset 0 2px #fff1e9;
+  color: #6f1f12;
+  font-size: 1em;
+}
+.star-bank-dialog button.sb-btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.star-bank-dialog button:focus-visible,
+.star-bank-dialog input:focus-visible,
+.star-bank-dialog textarea:focus-visible { outline: 4px solid #20a897; outline-offset: 3px; }
+
+/* ------------------------------ 标题 / 提示 / 信息条 ---------------------- */
+
+.star-bank-dialog .sb-tab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 8px;
+}
+.star-bank-dialog .sb-tab-head > div { min-width: 0; }
+.star-bank-dialog .sb-tab-head h3 {
+  margin: 0 0 3px;
+  font-size: 1.05em;
+  line-height: 1.3;
+  color: #5a3620;
+}
+.star-bank-dialog .sb-tab-head p {
+  margin: 0;
+  font-size: .82em;
+  line-height: 1.55;
+  font-weight: 700;
+  color: #805b3c;
+}
+.star-bank-dialog .sb-hint {
+  margin: 5px 0;
+  font-size: .78em;
+  line-height: 1.55;
+  font-weight: 600;
+  color: #886444;
+}
+.star-bank-dialog .sb-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 2px solid #f3b79f;
+  border-radius: 14px;
+  background: #fff2e8;
+  color: #9c3d20;
+  font-size: .82em;
+  line-height: 1.5;
+  font-weight: 700;
+}
+.star-bank-dialog .sb-warn .icon { flex: none; width: 1.3em; height: 1.3em; margin-top: 1px; }
+.star-bank-dialog .sb-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  margin: 0 0 8px;
+}
+.star-bank-dialog .sb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border: 2px solid #efdba9;
+  border-radius: 999px;
+  background: #fffdf4;
+  color: #775232;
+  font-size: .76em;
+  line-height: 1.45;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.star-bank-dialog .sb-chip b { color: #a35c12; font-variant-numeric: tabular-nums; }
+.star-bank-dialog .sb-chip.is-good { border-color: #a6e1c8; background: #effff7; color: #12675c; }
+.star-bank-dialog .sb-chip.is-warn { border-color: #f1b49d; background: #fff1e8; color: #9f3c1e; }
+
+.star-bank-dialog .sb-pending {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 9px;
+  padding: 9px 11px;
+  border: 2px dashed #d5b06c;
+  border-radius: 16px;
+  background: #fff9e3;
+  color: #70512e;
+  font-size: .8em;
+  line-height: 1.5;
+}
+.star-bank-dialog .sb-pending-ico { flex: none; }
+.star-bank-dialog .sb-pending-ico .icon { width: 1.5em; height: 1.5em; }
+.star-bank-dialog .sb-pending > div { min-width: 0; }
+.star-bank-dialog .sb-pending strong { display: block; margin-bottom: 2px; font-size: 1.05em; color: #87501b; }
+.star-bank-dialog .sb-pending p { margin: 0; font-size: 1em; font-weight: 600; line-height: 1.5; color: #70512e; }
+
+/* ------------------------------ 任务 / 成就列表 ---------------------------- */
+
+.star-bank-dialog .sb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.star-bank-dialog .sb-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 10px;
+  padding: 10px 10px 10px 12px;
+  border: 2px solid #f0d79c;
+  border-radius: 18px;
+  background: #fffdf3;
+  box-shadow: 0 2px 0 #ecd9a8, inset 0 2px #fff;
+}
+.star-bank-dialog .sb-item.is-off { background: #fbf6e7; border-style: dashed; }
+.star-bank-dialog .sb-item-main { min-width: 0; }
+.star-bank-dialog .sb-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+}
+.star-bank-dialog .sb-order {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f6e7c2;
+  color: #8a5d39;
+  font-size: .72em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.star-bank-dialog .sb-item-name {
+  font-size: 1em;
+  line-height: 1.4;
+  color: #56331e;
+  overflow-wrap: anywhere;
+}
+.star-bank-dialog .sb-item.is-off .sb-item-name { color: #7b6350; }
+.star-bank-dialog .sb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  font-size: .7em;
+  line-height: 1.5;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.star-bank-dialog .sb-pill .icon { flex: none; width: 1.15em; height: 1.15em; }
+.star-bank-dialog .sb-pill-reward { background: #fff2c2; border-color: #f3d27f; color: #965510; }
+.star-bank-dialog .sb-pill-on { background: #e6fbf1; border-color: #a9e3cc; color: #0f7165; }
+.star-bank-dialog .sb-pill-off { background: #f1ebde; border-color: #e0d3ba; color: #806a55; }
+.star-bank-dialog .sb-pill-fixed { background: #fff0c2; border-color: #efc768; color: #8b5410; }
+.star-bank-dialog .sb-pill-type { background: #eef7ff; border-color: #bfdcf0; color: #2f6484; }
+.star-bank-dialog .sb-pill-repeat { background: #f5ecff; border-color: #d9c2f3; color: #674396; }
+.star-bank-dialog .sb-stars { display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.star-bank-dialog .sb-stars .icon { width: 1.22em; height: 1.22em; }
+.star-bank-dialog .sb-item-desc {
+  margin: 4px 0 0;
+  font-size: .82em;
+  line-height: 1.5;
+  font-weight: 600;
+  color: #795638;
+  overflow-wrap: anywhere;
+}
+.star-bank-dialog .sb-item-desc.is-empty { color: #a08a74; }
+.star-bank-dialog .sb-item-flags { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; }
+.star-bank-dialog .sb-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin-top: 5px;
+  font-size: .78em;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #876342;
+}
+.star-bank-dialog .sb-item-meta .sb-meta-progress { color: #0f7166; }
+.star-bank-dialog .sb-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-content: flex-start;
+  gap: 5px;
+  max-width: 215px;
+}
+.star-bank-dialog .sb-item-actions button {
+  min-height: 44px;
+  padding: 5px 9px;
+  border: 2px solid #ead3a0;
+  border-radius: 12px;
+  background: #fffdf5;
+  box-shadow: 0 2px #e8d3a7;
+  color: #6d4a2e;
+  font: 800 .76em/1.1 var(--round, ui-rounded, 'Arial Rounded MT Bold', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  white-space: nowrap;
+}
+.star-bank-dialog .sb-item-actions button.is-danger { color: #a13a22; border-color: #f1c4b2; box-shadow: 0 2px #e8b6a2; }
+.star-bank-dialog .sb-item-actions button:disabled { opacity: .36; cursor: default; box-shadow: none; }
+
+.star-bank-dialog .sb-savebar {
+  position: sticky;
+  bottom: -4px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px -4px 0;
+  padding: 10px 6px 8px;
+  border-top: 2px dashed #ecd39d;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(#fff5da 0, #fff3c9 32%, #fff3c9 100%);
+  box-shadow: 0 -8px 10px -8px #fff3c9;
+}
+.star-bank-dialog .sb-dirty {
+  flex: 1 1 150px;
+  font-size: .78em;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #8a6544;
+}
+
+.star-bank-dialog .sb-empty {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 22px 14px;
+  border: 2px dashed #e6c98d;
+  border-radius: 20px;
+  background: #fffdf5;
+  text-align: center;
+  color: #7e5b3b;
+  font-size: .86em;
+  line-height: 1.55;
+}
+.star-bank-dialog .sb-empty .icon { width: 2.8em; height: 2.8em; }
+.star-bank-dialog .sb-empty strong { font-size: 1.1em; color: #5c3b22; }
+.star-bank-dialog .sb-empty p { margin: 0; font-size: 1em; font-weight: 600; line-height: 1.55; color: #7e5b3b; }
+
+/* ------------------------------ 勾选框 / 单选 ------------------------------ */
+
+.star-bank-dialog input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 2.5px solid #d6aa62;
+  border-radius: 9px;
+  background: #fffef6;
+  box-shadow: inset 0 2px #f3e6c8;
+  display: inline-grid;
+  place-items: center;
+  letter-spacing: 0;
+}
+.star-bank-dialog input[type="checkbox"]:checked {
+  background: linear-gradient(#64dab5, #22b793);
+  border-color: #128b75;
+  box-shadow: 0 2px #128b75;
+}
+.star-bank-dialog input[type="checkbox"]:checked::after {
+  content: "";
+  width: 12px;
+  height: 7px;
+  border-left: 3.5px solid #fff;
+  border-bottom: 3.5px solid #fff;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+.star-bank-dialog input[type="checkbox"]:disabled { opacity: .48; cursor: not-allowed; }
+
+.star-bank-dialog input[type="radio"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 2.5px solid #d6aa62;
+  border-radius: 50%;
+  background: #fffef6;
+  box-shadow: inset 0 2px #f3e6c8;
+  letter-spacing: 0;
+}
+.star-bank-dialog input[type="radio"]:checked {
+  border-color: #128b75;
+  background: #20b593;
+  box-shadow: inset 0 0 0 4.5px #fffef6;
+}
+
+.star-bank-dialog .sb-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 3px 4px;
+  cursor: pointer;
+  font-size: .82em;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #5f432b;
+}
+.star-bank-dialog .sb-check.is-disabled { opacity: .6; cursor: not-allowed; }
+.star-bank-dialog .sb-check-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 2px solid #efd79f;
+  border-radius: 14px;
+  background: #fffdf5;
+  box-shadow: 0 2px #ecd9a8;
+  font-size: .8em;
+  line-height: 1.45;
+  color: #5c3d24;
+}
+.star-bank-dialog .sb-check-card > span { display: grid; gap: 1px; min-width: 0; }
+.star-bank-dialog .sb-check-card small {
+  display: block;
+  font-size: .82em;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #876648;
+}
+.star-bank-dialog .sb-check-card:has(input:checked) {
+  border-color: #27bc99;
+  background: linear-gradient(#f7fffb, #e3fbef);
+  box-shadow: 0 2px #a5dfca;
+}
+.star-bank-dialog .sb-check-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+/* ------------------------------ 编辑表单 ----------------------------------- */
+
+.star-bank-dialog .sb-editor { display: grid; gap: 8px; }
+.star-bank-dialog .sb-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid #f0d79c;
+  border-radius: 20px;
+  background: #fffdf5;
+  box-shadow: inset 0 2px #fff;
+}
+.star-bank-dialog .sb-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: .82em;
+  line-height: 1.4;
+  font-weight: 800;
+  color: #6c4628;
+}
+.star-bank-dialog .sb-field > span:first-child {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.star-bank-dialog .sb-field em { font-style: normal; font-size: .8em; color: #a24d2d; font-weight: 800; }
+.star-bank-dialog .sb-field small { display: inline; font-size: .88em; font-weight: 600; color: #8d6b4d; }
+.star-bank-dialog input[type="text"],
+.star-bank-dialog input[type="number"],
+.star-bank-dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 11px;
+  border: 2px solid #eac586;
+  border-radius: 14px;
+  background: #fffef8;
+  box-shadow: inset 0 2px #f6e8ca;
+  color: var(--brown, #663a24);
+  font: 700 16px/1.4 var(--round, ui-rounded, 'Arial Rounded MT Bold', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  letter-spacing: 0;
+  scroll-margin-block: 40px;
+}
+.star-bank-dialog input[type="text"],
+.star-bank-dialog input[type="number"] { height: 48px; min-height: 48px; }
+.star-bank-dialog textarea { min-height: 86px; max-height: 220px; resize: vertical; }
+.star-bank-dialog .sb-form input::placeholder,
+.star-bank-dialog .sb-form textarea::placeholder { color: #9a7e64; font-weight: 600; opacity: 1; letter-spacing: 0; }
+.star-bank-dialog input[readonly] { background: #f7f0df; color: #866b50; }
+.star-bank-dialog .sb-input-with-unit { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.star-bank-dialog .sb-input-with-unit input { flex: 1 1 auto; width: 100%; min-width: 0; }
+.star-bank-dialog .sb-input-with-unit > span { flex: none; font-size: .92em; font-weight: 700; color: #805b3c; }
+.star-bank-dialog .sb-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: start;
+}
+.star-bank-dialog .sb-field-full { grid-column: 1 / -1; }
+.star-bank-dialog .sb-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.star-bank-dialog .sb-fieldset > legend {
+  padding: 0;
+  margin: 0 0 2px;
+  font-size: .82em;
+  line-height: 1.4;
+  font-weight: 800;
+  color: #6c4628;
+}
+.star-bank-dialog .sb-fieldset > legend small {
+  display: inline;
+  margin-left: 4px;
+  font-size: .86em;
+  font-weight: 600;
+  color: #8d6b4d;
+}
+.star-bank-dialog .sb-type-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.star-bank-dialog .sb-type-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: 7px 8px;
+  border: 2px solid #efd79f;
+  border-radius: 14px;
+  background: #fffdf5;
+  box-shadow: 0 2px #ecd9a8;
+  cursor: pointer;
+  font-size: .82em;
+  line-height: 1.35;
+}
+.star-bank-dialog .sb-type-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: #52321f;
+}
+.star-bank-dialog .sb-type-top input[type="radio"] { width: 21px; height: 21px; min-width: 21px; min-height: 21px; }
+.star-bank-dialog .sb-type-top strong { font-size: .96em; font-weight: 800; white-space: nowrap; }
+.star-bank-dialog .sb-type-opt small { display: block; font-size: .82em; font-weight: 600; line-height: 1.35; color: #7d5a3c; }
+.star-bank-dialog .sb-type-opt:has(input:checked) {
+  border-color: #27bc99;
+  background: linear-gradient(#f7fffb, #e3fbef);
+  box-shadow: 0 2px #a5dfca, inset 0 0 0 2px #fff;
+}
+.star-bank-dialog .sb-type-hint { margin: 1px 0 0; }
+.star-bank-dialog .sb-star-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.star-bank-dialog .sb-star-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 5px 7px;
+  border: 2px solid #efd79f;
+  border-radius: 13px;
+  background: #fffdf5;
+  box-shadow: 0 2px #ecd9a8;
+  cursor: pointer;
+  font-size: .82em;
+  line-height: 1.3;
+  color: #5c3d24;
+  white-space: nowrap;
+}
+.star-bank-dialog .sb-star-opt input[type="radio"] { width: 21px; height: 21px; min-width: 21px; min-height: 21px; }
+.star-bank-dialog .sb-star-opt .icon { flex: none; width: 1.2em; height: 1.2em; }
+.star-bank-dialog .sb-star-opt:has(input:checked) {
+  border-color: #27bc99;
+  background: linear-gradient(#f7fffb, #e3fbef);
+  box-shadow: 0 2px #a5dfca, inset 0 0 0 2px #fff;
+}
+.star-bank-dialog .sb-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* 任务编辑：启用勾选框顶部与左侧星光值输入框顶部对齐。
+   .sb-enable-cell 继承对话框字号：它的 padding-top 等于左侧标签行高（1.4 × .82em）+ 5px 间距，
+   再减去勾选卡片上边框 2px + 上内边距 8px，于是 checkbox 顶部 = 输入框顶部（桌面与 390 宽一致）。 */
+.star-bank-dialog .sb-enable-cell {
+  align-self: start;
+  min-width: 0;
+  padding-top: calc(1.4em * .82 + 5px - 10px);
+}
+.star-bank-dialog .sb-enable-cell .sb-check-card {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* ------------------------------ 手动增减星光 ------------------------------- */
+
+.star-bank-dialog .sb-manual {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 2px solid #ecd39d;
+  border-radius: 18px;
+  background: linear-gradient(#fffdf3, #fff8e2);
+  box-shadow: inset 0 2px #fff;
+}
+.star-bank-dialog .sb-manual-head { display: flex; justify-content: space-between; gap: 8px; }
+.star-bank-dialog .sb-manual-head h4 { margin: 0 0 2px; font-size: .95em; line-height: 1.35; color: #5a3620; }
+.star-bank-dialog .sb-manual-head p { margin: 0; font-size: .78em; line-height: 1.5; font-weight: 600; color: #805b3c; }
+.star-bank-dialog .sb-manual-buttons { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.star-bank-dialog button.sb-btn.sb-manual-add {
+  border-color: #a9e3cc;
+  background: linear-gradient(#effff7, #c9f6e0);
+  box-shadow: 0 3px #7fcfb5;
+  color: #0f6257;
+}
+.star-bank-dialog button.sb-btn.sb-manual-reduce {
+  border-color: #f3c9b1;
+  background: linear-gradient(#fff5ec, #ffdfcc);
+  box-shadow: 0 3px #dca487;
+  color: #8a3f22;
+}
+.star-bank-dialog button.sb-btn.sb-manual-add.is-active,
+.star-bank-dialog button.sb-btn.sb-manual-reduce.is-active {
+  box-shadow: inset 0 0 0 2px #fff, 0 2px #c6a06b;
+  transform: translateY(1px);
+}
+.star-bank-dialog .sb-manual-sign { font-size: 1.15em; font-weight: 900; line-height: 1; }
+.star-bank-dialog .sb-manual-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 10px 11px 11px;
+  border: 2px dashed #e4c88d;
+  border-radius: 16px;
+  background: #fffdf6;
+}
+.star-bank-dialog .sb-manual-form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.star-bank-dialog .sb-manual-form-head strong { font-size: .92em; color: #58361f; }
+.star-bank-dialog .sb-manual-form-head span { font-size: .76em; color: #86613f; font-weight: 700; }
+.star-bank-dialog .sb-manual-form-head b { color: #a85f12; font-size: 1.12em; }
+.star-bank-dialog .sb-manual-fields {
+  display: grid;
+  grid-template-columns: minmax(120px, .6fr) minmax(0, 1.4fr);
+  gap: 8px 10px;
+  align-items: start;
+}
+.star-bank-dialog .sb-manual-form .sb-field { font-size: .82em; }
+.star-bank-dialog .sb-manual-reason input { width: 100%; }
+.star-bank-dialog .sb-manual-form .sb-form-actions { margin-top: 0; }
+
+/* ------------------------------ 星光流水 ----------------------------------- */
+
+.star-bank-dialog .sb-ledger-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 14px;
+  margin: 0 0 9px;
+  padding: 9px 12px;
+  border: 2px solid #b6e6d1;
+  border-radius: 16px;
+  background: linear-gradient(#effff7, #d9f8ea);
+  box-shadow: inset 0 2px #fff;
+  color: #14675c;
+  font-size: .82em;
+  line-height: 1.5;
+}
+.star-bank-dialog .sb-ledger-summary b { font-size: 1.25em; color: #0d6b60; font-variant-numeric: tabular-nums; }
+.star-bank-dialog .sb-ledger-summary small {
+  display: block;
+  margin-left: auto;
+  font-size: max(11px, .78em);
+  font-weight: 600;
+  color: #4e7d70;
+}
+.star-bank-dialog .sb-ledger { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.star-bank-dialog .sb-ledger-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 2px solid #efd9a8;
+  border-radius: 15px;
+  background: #fffdf5;
+  box-shadow: 0 2px 0 #eeddb2;
+}
+.star-bank-dialog .sb-ledger-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 1.15em;
+  font-weight: 900;
+  line-height: 1;
+}
+.star-bank-dialog .sb-ledger-badge.is-earn { background: #d8f7e8; color: #0f7a68; border: 2px solid #9fe1c8; }
+.star-bank-dialog .sb-ledger-badge.is-spend { background: #ffe7dd; color: #a43c20; border: 2px solid #f2b99e; }
+.star-bank-dialog .sb-ledger-main { flex: 1; min-width: 0; }
+.star-bank-dialog .sb-ledger-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.star-bank-dialog .sb-ledger-top strong { font-size: .9em; line-height: 1.45; color: #57361f; }
+.star-bank-dialog .sb-ledger-amt { font-size: .94em; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.star-bank-dialog .sb-ledger-amt.is-earn { color: #0d7a67; }
+.star-bank-dialog .sb-ledger-amt.is-spend { color: #ad4024; }
+.star-bank-dialog .sb-ledger-main p {
+  margin: 2px 0 0;
+  font-size: .82em;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #745235;
+  overflow-wrap: anywhere;
+}
+.star-bank-dialog .sb-ledger-main small {
+  display: block;
+  margin-top: 2px;
+  font-size: max(11px, .72em);
+  line-height: 1.45;
+  font-weight: 600;
+  color: #947252;
+}
+.star-bank-dialog .sb-ledger-source { color: #0f7166; font-weight: 800; }
+.star-bank-dialog .sb-ledger-row.is-manual { border-color: #cfe8c2; background: linear-gradient(#fffef6, #f8fff2); }
+.star-bank-dialog .sb-more { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 10px 0 4px; }
+.star-bank-dialog .sb-more small { display: block; font-size: max(11px, .72em); color: #8c6a4b; }
+.star-bank-dialog .sb-ledger-end { text-align: center; }
+
+/* ------------------------------ 两阶段确认 / 确认框 ------------------------ */
+
+.star-bank-dialog .sb-flow-kicker {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  letter-spacing: .12em;
+  font-weight: 800;
+  color: #a07141;
+}
+.star-bank-dialog.sb-flow > h2,
+.star-bank-dialog.sb-confirm > h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.9vmin, 23px);
+  line-height: 1.35;
+  color: #57341f;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.star-bank-dialog .sb-flow-body { display: grid; gap: 9px; margin-top: 9px; }
+.star-bank-dialog .sb-flow-body p { margin: 0; font-size: .88em; line-height: 1.55; font-weight: 700; color: #6f4c2e; }
+.star-bank-dialog .sb-flow-q { margin: 0; font-size: .92em; line-height: 1.55; font-weight: 800; color: #5d3a22; }
+.star-bank-dialog .sb-flow-body .sb-hint { margin: 1px 0 0; }
+.star-bank-dialog .sb-note-box {
+  padding: 10px 12px;
+  border: 2px solid #efd9a8;
+  border-radius: 16px;
+  background: #fffdf5;
+  box-shadow: inset 0 2px #fff;
+  color: #6e4c2f;
+  font-size: .82em;
+  line-height: 1.55;
+}
+.star-bank-dialog .sb-note-box strong { display: block; margin-bottom: 3px; font-size: 1em; color: #5b3921; }
+.star-bank-dialog .sb-note-box p { margin: 2px 0 0; font-size: 1em; line-height: 1.55; font-weight: 600; color: #6e4c2f; }
+.star-bank-dialog .sb-warning-box {
+  padding: 10px 12px;
+  border: 2px solid #f0bd9f;
+  border-radius: 16px;
+  background: #fff3e8;
+  box-shadow: inset 0 2px #fff;
+  color: #7c3c20;
+  font-size: .82em;
+  line-height: 1.55;
+}
+.star-bank-dialog .sb-warning-box strong { display: block; margin-bottom: 3px; font-size: 1em; color: #8d3d1c; }
+.star-bank-dialog .sb-warning-box p { margin: 3px 0 0; font-size: 1em; line-height: 1.55; font-weight: 600; color: #7c3c20; }
+
+.star-bank-dialog .sb-choice-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+.star-bank-dialog .sb-choice-group > legend {
+  padding: 0;
+  margin: 0 0 1px;
+  font-size: .84em;
+  line-height: 1.4;
+  font-weight: 800;
+  color: #6c4729;
+}
+.star-bank-dialog .sb-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-height: 54px;
+  padding: 9px 11px;
+  border: 2px solid #efd79f;
+  border-radius: 16px;
+  background: #fffdf5;
+  box-shadow: 0 2px #ecd9a8;
+  cursor: pointer;
+  font-size: .84em;
+  line-height: 1.5;
+}
+.star-bank-dialog .sb-choice input[type="radio"] { margin-top: 2px; }
+.star-bank-dialog .sb-choice:has(input:checked) {
+  border-color: #27bc99;
+  background: linear-gradient(#f3fffa, #ddfaed);
+  box-shadow: 0 2px #9edcc6, inset 0 0 0 2px #fff;
+}
+.star-bank-dialog .sb-choice-body { display: grid; gap: 2px; min-width: 0; }
+.star-bank-dialog .sb-choice-body strong { font-size: 1.04em; color: #52321f; }
+.star-bank-dialog .sb-choice-body small { display: block; font-size: .9em; line-height: 1.5; font-weight: 600; color: #7c5a3c; }
+
+.star-bank-dialog .sb-completed {
+  padding: 9px 12px;
+  border: 2px solid #f1d7a0;
+  border-radius: 16px;
+  background: #fffaf0;
+  color: #6d4a2d;
+  font-size: .84em;
+  line-height: 1.5;
+}
+.star-bank-dialog .sb-completed strong { display: block; margin-bottom: 3px; color: #5f3b20; }
+.star-bank-dialog .sb-completed ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.star-bank-dialog .sb-completed li { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; line-height: 1.45; font-weight: 700; }
+.star-bank-dialog .sb-completed li::before { content: "✓"; color: #128b75; font-weight: 900; }
+.star-bank-dialog .sb-completed li span { margin-left: auto; font-size: .86em; color: #9a631d; font-weight: 700; white-space: nowrap; }
+
+.star-bank-dialog .sb-flow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.star-bank-dialog .sb-confirm-message {
+  margin: 8px 0 0;
+  font-size: .94em;
+  line-height: 1.6;
+  font-weight: 700;
+  color: #6c4a2e;
+  overflow-wrap: anywhere;
+}
+
+/* 聚焦滚动时给粘性保存条留出空间，避免焦点元素被保存条盖住。 */
+.star-bank-dialog .sb-panel :is(button, input, textarea) { scroll-margin-block: 76px; }
+
+/* ------------------------------ 响应式 ------------------------------------- */
+
+@media (max-width: 600px) {
+  dialog.star-bank-dialog {
+    width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border-width: 4px;
+    border-radius: 26px;
+  }
+  .star-bank-dialog .sb-head { padding: 14px 12px 0; }
+  .star-bank-dialog .sb-balance { margin: 8px 12px 0; }
+  .star-bank-dialog .sb-balance small { flex-basis: 100%; margin-left: 0; }
+  .star-bank-dialog .sb-tabs { margin: 8px 12px 0; }
+  .star-bank-dialog .sb-error { margin: 8px 12px 0; }
+  .star-bank-dialog .sb-panel { padding: 9px 12px 6px; }
+  .star-bank-dialog .sb-foot { padding: 8px 12px 12px; }
+  .star-bank-dialog .sb-foot > small { flex-basis: 100%; }
+  .star-bank-dialog .sb-foot-actions { width: 100%; }
+  .star-bank-dialog .sb-tab-head { flex-wrap: wrap; }
+  .star-bank-dialog .sb-item { grid-template-columns: minmax(0, 1fr); }
+  .star-bank-dialog .sb-item-actions { max-width: none; justify-content: flex-start; }
+  .star-bank-dialog .sb-form-grid { grid-template-columns: 1fr; }
+  /* 任务编辑在 390 宽也保持「左侧星光值 / 右侧启用」两列，勾选框与输入框顶部对齐 */
+  .star-bank-dialog .sb-form-grid.sb-task-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .star-bank-dialog .sb-check-row { grid-template-columns: 1fr; }
+  .star-bank-dialog .sb-savebar { padding: 10px 4px 8px; }
+  .star-bank-dialog .sb-manual-fields { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .star-bank-dialog .sb-tabs button { font-size: 13px; padding: 5px 6px; gap: 3px; }
+  .star-bank-dialog .sb-tabs button .icon { width: 1.1em; height: 1.1em; }
+  .star-bank-dialog .sb-balance { font-size: .82em; }
+  .star-bank-dialog button.sb-btn.sb-btn-primary { font-size: .92em; padding: 8px 14px; }
+  .star-bank-dialog .sb-type-group { gap: 5px; }
+  .star-bank-dialog .sb-type-opt { padding: 6px; }
+  .star-bank-dialog .sb-type-top { gap: 4px; }
+  .star-bank-dialog .sb-type-top input[type="radio"] { width: 19px; height: 19px; min-width: 19px; min-height: 19px; }
+  .star-bank-dialog .sb-type-top strong { font-size: .92em; }
+  .star-bank-dialog .sb-type-opt small { font-size: .78em; }
+  .star-bank-dialog .sb-form { padding: 10px; }
+  .star-bank-dialog .sb-item-actions button { flex: 1 1 auto; }
+  .star-bank-dialog .sb-enable-cell .sb-check-card { padding-left: 8px; padding-right: 8px; gap: 6px; }
+  .star-bank-dialog .sb-manual-buttons button.sb-btn { flex: 1 1 auto; }
+}
+@media (max-height: 640px) {
+  .star-bank-dialog .sb-head { padding-top: 10px; }
+  .star-bank-dialog .sb-kicker { display: none; }
+  .star-bank-dialog .sb-balance { margin-top: 6px; padding: 5px 10px; }
+  .star-bank-dialog .sb-tabs { margin-top: 6px; }
+  .star-bank-dialog .sb-foot { padding-top: 6px; padding-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.star-bank-dialog[open],
+  dialog.star-bank-dialog.sb-flow[open],
+  dialog.star-bank-dialog.sb-confirm[open] { animation: none; }
+}

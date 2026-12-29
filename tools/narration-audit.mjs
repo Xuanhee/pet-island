@@ -52,10 +52,15 @@ function literals(line){
 }
 
 // A line is a narration source when it feeds say(), read=, or the speech table.
+// Deep-sea storybook pages and science facts are spoken straight from the data
+// table (story/fact/ask), so those fields are narration sources too — without
+// this the dive's lines never reached the bake list.
+const DATA_FIELD=/^\s*(?:story|fact|ask)\s*:/
 function kindOf(line){
   if(/\bsay\s*\(/.test(line))return 'say'
   if(/\bread\s*=/.test(line))return 'read'
   if(/^\s*"[a-zA-Z]+"\s*:/.test(line))return 'table'
+  if(DATA_FIELD.test(line))return 'data'
   return null
 }
 

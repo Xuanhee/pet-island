@@ -1,6 +1,7 @@
 import {islandTime} from './daylight.js'
 import {i,ib,big} from './views.js'
 import {cropLeft,canSkill,names,today} from './game.js'
+import {partners} from './paper.js'
 import {play,say,hush} from './sound.js'
 
 export function confirmation(s,act,k,page){
@@ -14,6 +15,7 @@ export function confirmation(s,act,k,page){
       if(place)return [['clam','ship','amethyst'][index],place+' · 开始解谜？','要去'+place+'解谜吗？']
       break
     }
+    case 'deep':return ['whale','去深海秘境？','要潜进深海秘境，认识海洋动物吗？','出发']
     case 'resetReef':return ['swap','重新开始这一关？','要重新开始这一关吗？','重新开始']
     case 'math':if(page!=='math')return ['book','开始答题？','要开始答题吗？'];break
     case 'fishing':return ['fish','去钓数字小鱼？','要去钓数字小鱼吗？']
@@ -31,14 +33,23 @@ export function confirmation(s,act,k,page){
       if(act==='crop'&&plot.end>Date.now()&&cropLeft(s))
         return [plot.kind,'第 '+(Number(k)+1)+' 块地 · 答对提前 1 小时','要帮这块地答题吗？答对了，就能提前一小时！']
     }
+    case 'paperUnlock':{
+      const p=partners[k]
+      if(page==='paperShelf'&&p&&!s.paper.unlocked.includes(k)&&s.coins>=p.unlockCost)
+        return ['paper','解锁'+p.name+'？','要花 '+p.unlockCost+' 金币解锁'+p.name+'的图纸吗？','确认解锁']
+      break
+    }
   }
 }
 
 // Keep the current screen intact, including a half-played board or a ripe plot.
-export function askFirst(box,prompt,accept){
+// 第四参数可选：{speak:false} 时不朗读、也不显示「再听一遍」按钮
+// （供星光任务取消确认等“星光相关语音全部关闭”的流程使用）；其它调用保持默认朗读。
+export function askFirst(box,prompt,accept,options={}){
+  const speak=options?.speak!==false
   const [icon,title,line,label='确认开始']=prompt
   box.innerHTML='<section class="panel narrow activity-ask"><header><h2>'+i(icon)+'确认一下</h2><div class="tools">'+
-    ib('listenAsk','speak','再听一遍','listen')+ib('cancelAsk','close','关闭','close')+'</div></header>'+
+    (speak?ib('listenAsk','speak','再听一遍','listen'):'')+ib('cancelAsk','close','关闭','close')+'</div></header>'+
     '<div class="portrait">'+i(icon)+'</div><div class="greeting">'+title+'</div><div class="row">'+
     big('cancelAsk','back','取消','small')+big('acceptAsk','check',label,'gold')+'</div></section>'
   box.setAttribute('aria-label',title)
@@ -54,11 +65,11 @@ export function askFirst(box,prompt,accept){
   box.onclick=ev=>{
     ev.stopPropagation()
     const id=ev.target.closest('button')?.dataset.act
-    if(id==='listenAsk')say(line)
+    if(id==='listenAsk'){if(speak)say(line)}
     else if(id==='cancelAsk'||ev.target===box){play('tap');close()}
     else if(id==='acceptAsk'&&!start.disabled){close();accept()}
   }
   box.oncancel=ev=>{ev.preventDefault();close()}
   box.showModal()
-  say(line)
+  if(speak)say(line)
 }

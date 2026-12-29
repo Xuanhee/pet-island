@@ -218,7 +218,9 @@ function toys(root){
 }
 
 function picnic(root){
-  const g=group(root,15.42,ground,3.61)
+  // The east headland lawn now covers the old picnic spot; the blanket moved
+  // north onto the still-continuous beach, clear of every clam hole.
+  const g=group(root,15.0,ground,5.6)
   g.rotation.y=.545
   parasol(g,.313,-.286,2.014,1.173,0xffa312)
   const rug=group(g,-.355,.019,.185)
@@ -285,7 +287,7 @@ function littleCrab(scene){
   scene.add(actor)
   return t=>{
     const w=sin(t*1.03)
-    actor.position.set(14.55+.344*w,ground+.017+.03*Math.abs(sin(5*t)),5.42-.135*w)
+    actor.position.set(14.0+.344*w,ground+.017+.03*Math.abs(sin(5*t)),4.84-.135*w)
     actor.rotation.y=-.22+.18*cos(t)
     actor.rotation.z=.057*sin(5*t)
     arms[0].rotation.z=-.15-.29*cos(4*t)
@@ -306,16 +308,23 @@ export function buildBeach(scene){
   starfish(still,12.83,6.33,.95,0xfc7045)
   starfish(still,7.91,7.32,1.087,coral)
   starfish(still,14.414,4.118,.83,pink)
-  starfish(still,16.477,2.953,.767,0xff8b32)
+  // Relocated from the old (now grassy) connector: starfish + blue fan shell
+  // sit on the new sand ring north of the bank, and two small finds keep the
+  // east cape apron feeling like beach.
+  starfish(still,17.3,5.5,.767,0xff8b32)
   fanShell(still,18.32,8.84,-.438,1.036,0xf9967a)
-  fanShell(still,19.05,4.33,.127,.787,0x6abdf6)
+  fanShell(still,20.9,6.1,.127,.787,0x6abdf6)
   starfish(still,12.3,11.294,.746,0xf98439)
   starfish(still,18.233,6.176,.918,0xff7c9d)
   starfish(still,20.173,7.432,.861,0xcc85e3)
+  fanShell(still,27.05,1.66,.35,.82,0x6abdf6)
+  starfish(still,26.55,2.35,.7,0xff7c9d)
   const rng=randomSequence(808)
   const grain=new T.CircleGeometry(1,7)
-  for(let i=0;i<550;i++){
-    const x=6.872+rng()*14.887, z=1.261+rng()*11.075
+  // The scallop range now follows the whole sand crescent, including the new
+  // east headland apron (the shore filter keeps grains on dry sand only).
+  for(let i=0;i<1000;i++){
+    const x=6.872+rng()*22.6, z=-2.2+rng()*14.6
     const inland=shore(x,z)
     if(inland<.307 || coastLimit(x,z)-inland<.142)continue
     if(clamSpots.some(([cx,cz])=>(cx-x)**2+(cz-z)**2<.516))continue

@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {group,box,ball,cyl,stick,mesh,batch,TAU,randomSequence} from './shapes.js'
+import {xmasTree,giftBox,wreath,xmasLights} from './christmas.js'
+import {isChristmas} from './theme.js'
 
 export const girlSpot=[-.53,1.3]
 export const petSpots=[[1.0,1.91],[-2.37,-.88],[4.28,.16],[-3.29,3.52],[2.55,3.85]]
@@ -660,9 +662,45 @@ export function buildCottage(scene){
     const daisy=flower(mat,1.777*sin(i*1.221),.013,1.504*cos(i*1.221),.194,cream,-PI/2)
     daisy.scale.z=.042
   }
+  // Christmas overlay: a little tree under the window, stockings on the footboard,
+  // wreaths on the wall and small presents on the table and counter.
+  const xg=group()
+  xmasTree(xg,{x:.95,y:0,z:-4.02,scale:.55})
+  giftBox(xg,{x:.42,y:0,z:-3.7,w:.28,h:.23,d:.28,color:0xe5324c,ribbon:0xffc654}).rotation.y=.32
+  giftBox(xg,{x:1.44,y:0,z:-3.66,w:.24,h:.2,d:.24,color:0x2f8f5b,ribbon:0xffc654}).rotation.y=-.36
+  wreath(xg,{x:1.5,y:2.62,z:-4.9,r:.3})
+  wreath(xg,{x:-3.02,y:2.75,z:-4.9,r:.34})
+  for(let i=0;i<3;i++){
+    const sx=-6.35+i*.585,c=[0xff5062,0x2f8f5b,0xe5324c][i]
+    box(xg,0xfff6e8,sx,.7,-.92,.27,.13,.1,.035)
+    box(xg,c,sx,.55,-.915,.22,.3,.075,.028)
+    ball(xg,c,sx+.055,.395,-.91,.155,.105,.08,8)
+  }
+  giftBox(xg,{x:1.35,y:1.155,z:-1.04,w:.3,h:.26,d:.3,color:0x2f8f5b,ribbon:0xffc654}).rotation.y=.4
+  giftBox(xg,{x:5.93,y:1.457,z:-3.93,w:.34,h:.28,d:.34,color:0xe5324c,ribbon:0xffc654}).rotation.y=.3
+  const coords=[]
+  const palette=[0xffdb70,0xff5062,0xfff6e8,0x3fa36a]
+  const mini=[[1.42,.25,-3.82],[.59,.41,-3.89],[1.16,.58,-4.41],[1.03,.74,-3.7],[.66,.91,-4.21],[1.21,1.07,-4.06],[.8,1.24,-3.83],[.94,1.4,-4.18]]
+  mini.forEach(([x,y,z],i)=>coords.push([x,y,z,palette[i%4]]))
+  let prev=null
+  for(let i=0;i<9;i++){
+    const t=i/8,x=-2.05+3*t,y=3.84+.08*Math.sin(Math.PI*t),z=-4.23
+    if(prev)stick(xg,0x2f8f5b,prev,[x,y,z],.026,.026,6)
+    prev=[x,y,z]
+    coords.push([x,y-.1,z+.02,[0xffdb70,0xfff6e8,0xff5062][i%3]])
+  }
   const house=batch(room)
   house.name='cottage'
-  scene.add(house,sky,dusk,bulb,glow)
+  const xmas=batch(xg)
+  xmas.name='cottage christmas'
+  xmas.visible=false
+  scene.add(house,sky,dusk,bulb,glow,xmas)
+  const xmasGlow=xmasLights(scene,coords)
+  function setTheme(theme){
+    const on=isChristmas(theme)
+    xmas.visible=on
+    xmasGlow.node.visible=on
+  }
   function setNight(night,bag={}){
     updateDisplay(bag)
     glow.visible=dusk.visible=night
@@ -670,5 +708,5 @@ export function buildCottage(scene){
     bulb.material.emissive.set(night?0xf13b0c:0)
   }
   setNight(false)
-  return setNight
+  return {setNight,setTheme,update(t){xmasGlow.update(t)}}
 }

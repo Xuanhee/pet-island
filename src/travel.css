@@ -51,6 +51,13 @@
   .quiz .daily .icon{width:26px;height:26px}
 }
 @media(max-height:580px){#action .map-pin{font-size:14px}.district{font-size:15px}#action .fish-daily{font-size:14px}}
+@media(max-height:490px),(max-width:550px){
+  #action .map-pin{font-size:14px;min-height:38px;padding:4px 8px 4px 5px;gap:3px;border-width:2px}
+  #action .map-pin>.icon{width:22px;height:22px}
+  #action .map-pin:after{bottom:-10px;border-width:9px 8px 0}
+  #action .you{width:25px;height:25px;left:-7px;top:-21px;border-width:2px}
+  #action .you>.icon{width:20px;height:20px}
+}
 @media(max-width:1140px){
   .region-actions[data-area=beach] .district{top:auto;bottom:calc(var(--dock)*1.65);font-size:17px}
 }

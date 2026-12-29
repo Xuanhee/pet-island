@@ -2,11 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   newGame,validate,animals,adopt,canGoOut,canSkill,useSkill,food,cans,feed,foodMood,
-  moodValue,toys,toyXp,toyMood,playWithToy,addXp
+  moodValue,toys,toyXp,toyMood,playWithToy,addXp,redeemUnicorn,unicornCost,xpThresholds
 } from '../src/game.js'
 
 const week=7*24*60*60*1000,point=week/100
 const reload=s=>validate(JSON.parse(JSON.stringify(s)))
+
+function invite(s,id){
+  if(id!=='unicorn')return adopt(s,id)
+  s.xp=xpThresholds[19]
+  s.mushroom.invitation=true
+  s.kingdom.relics=unicornCost
+  return redeemUnicorn(s)
+}
 
 test('mood runs on elapsed milliseconds for exactly seven days, including multiple reloads',t=>{
   const start=Date.now()
@@ -29,7 +37,7 @@ test('mood runs on elapsed milliseconds for exactly seven days, including multip
 test('old pets start at full mood exactly once and an expired timestamp stays expired',t=>{
   const s=newGame()
   s.coins=500
-  for(const id of Object.keys(animals))adopt(s,id)
+  for(const id of Object.keys(animals))assert.ok(invite(s,id))
   const start=Date.now()
   let now=start
   t.mock.method(Date,'now',()=>now)
@@ -52,7 +60,7 @@ test('no species can spend fullness or leave home at zero mood, and food cheers 
   const s=newGame()
   s.coins=1000
   for(const id of Object.keys(animals)){
-    adopt(s,id)
+    assert.ok(invite(s,id))
     const p=s.friends[id]
     p.moodUntil=0
     assert.equal(canGoOut(p),false)
@@ -76,7 +84,7 @@ test('each suitable meal restores five points even on a full stomach, up to 100'
   for(const item of food){
     const s=newGame()
     s.coins=500
-    if(cans.includes(item))adopt(s,item.slice(0,-3))
+    if(cans.includes(item))assert.ok(invite(s,item.slice(0,-3)))
     const p=s.friends[s.active]
     p.fullness=100
     p.moodUntil=now+94*point+17

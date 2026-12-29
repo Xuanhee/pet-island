@@ -14,8 +14,6 @@ release/
 *.mp3
 *.wav
 *.m4a
-# Recorded narration ships with the game, so its clips are tracked.
-!src/audio/**/*.mp3
 *.local
 *.local.*
 *.bak
@@ -25,17 +23,7 @@ release/
 *.json
 !package.json
 !package-lock.json
-# The narration manifest is the input the voice baker reads, not local config.
-!tools/narration.manifest.json
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
-
-# Local browser harnesses and screenshots. They drive a real Edge through
-# playwright-core, which is not a dependency, so they only run on a dev box.
-tools/*.mjs
-tools/*.png
-
-# Local agent workspace data
-.workbuddy/

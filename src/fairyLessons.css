@@ -1,0 +1,165 @@
+.court-shade{pointer-events:auto}
+#game[data-mode=far]:has(.lesson-scene) #toast{top:var(--top);bottom:auto}
+.fairy-jewels,.lesson-invite span,.lesson-actions,.lesson-earned,.lesson-heading,.lesson-toolbar,.lesson-toolbar>div,.lesson-finish>div{display:flex;align-items:center;justify-content:center}
+.fairy-jewels{
+  position:relative;gap:.18em;border:.11em solid #fff4dd;border-radius:3em;padding:.19em .44em;
+  background:linear-gradient(#7762bd,#493e90);box-shadow:0 .14em 0 #cc88a1,0 .15em .52em #46346856;
+  color:white;font-size:clamp(14px,2.98vmin,26px)
+}
+.fairy-jewels b{font-size:.76em;color:#fff8c9;margin-left:.25em}
+.fairy-jewels.rainbow{box-shadow:0 0 12px #fff076,0 .13em #ffaf4e}
+.court-atlas .fairy-jewels{position:absolute;bottom:2.1%;left:50%;translate:-50% 0}
+.fairy-orb{
+  width:1em;height:1em;display:inline-grid;place-items:center;flex:none;
+  background:radial-gradient(circle at 40% 30%,#fff8,#fff1 37%),var(--ink);
+  border:.075em solid var(--accent);border-radius:50%;box-shadow:inset 0 2px 4px #280b6930;
+  color:#fff8;position:relative
+}
+.fairy-orb:before{content:'✦';font-size:.56em;line-height:1;translate:0 .02em}
+.fairy-orb.lit{
+  background:radial-gradient(ellipse at 34% 21%,white 4%,transparent 20%),radial-gradient(ellipse at 52% 71%,var(--wash),var(--accent) 43%,var(--ink) 78%);
+  border-color:#fff6b8;color:white;box-shadow:0 0 .24em #ffeb89,inset 0 -.08em .12em #ffffff6e
+}
+.fairy-medal{display:grid;place-items:center;position:absolute;right:7%;top:5%;font-size:clamp(12px,2.15vmin,19px);background:#fff6cc;border-radius:50%;border:2px solid white;box-shadow:0 2px 0 #edb058}
+.fairy-medal .icon{width:1.32em;height:1.32em}
+.lesson-intro.fairy-hello,.lesson-finish,.lesson-frame{
+  text-align:center;background:linear-gradient(#fffef4,#fff7e3);color:var(--ink);
+  border:clamp(3px,.52vmin,6px) solid #fffdf1;border-radius:clamp(24px,5vmin,48px);
+  box-shadow:0 6px var(--accent),0 11px 28px #1e1d4e55,inset 0 0 0 3px #efc880;
+  position:relative;overflow:hidden;animation:court-rise .22s ease-out
+}
+.lesson-intro.fairy-hello{
+  width:min(95vw,858px);display:block;padding:0 .78em .89em;max-height:95dvh;
+  font-size:clamp(16px,min(2.92vmin,3.45dvh),26px);overflow-y:auto;overscroll-behavior:contain
+}
+.lesson-sky{
+  display:flex;align-items:center;justify-content:center;gap:1.12em;
+  background:
+    radial-gradient(ellipse 20% 29% at 2% 105%,#fffdf0 96%,transparent),
+    radial-gradient(ellipse 16% 21% at 22% 103%,#fffdf0 96%,transparent),
+    radial-gradient(ellipse 20% 32% at 99% 109%,#fffdf0 96%,transparent),
+    radial-gradient(ellipse 16% 20% at 80% 106%,#fffdf0 96%,transparent),
+    radial-gradient(ellipse at 52% 55%,#fffaee 3%,var(--wash) 66%,var(--accent) 142%);
+  margin:0 -.78em;padding:.44em 2em .6em .6em
+}
+.lesson-sky:before,.lesson-sky:after{content:"✦";position:absolute;color:white;top:8%;left:8%;font-size:1.3em;text-shadow:0 0 12px #feca57}
+.lesson-sky:after{left:auto;right:12%;top:17%;font-size:.75em}
+.lesson-sky>.court-face{flex:none;width:min(30%,19dvh,158px);filter:drop-shadow(0 5px 0 #fffc) drop-shadow(0 7px 5px #59386531)}
+.lesson-intro .lesson-sky h2{font-size:1.28em;color:var(--ink);text-shadow:0 3px white}
+.lesson-sky b{display:inline-block;margin:.29em auto .13em;background:var(--ink);border:2px solid white;color:white;border-radius:2em;font-size:.66em;padding:.19em .94em}
+.lesson-sky p{font-weight:700;margin:.41em auto 0;font-size:.75em;color:#634458}
+.lesson-path{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.71em .52em;margin:.36em 0 1em;
+  position:relative
+}
+.lesson-step{
+  position:relative;color:var(--ink);gap:.24em;flex-direction:column;padding:.34em .05em .44em;
+  border:3px solid white;background:linear-gradient(white,var(--wash));border-radius:.87em;
+  box-shadow:0 .16em 0 var(--accent),0 .28em .38em #622a6526,inset 0 0 0 2px var(--wash)
+}
+.lesson-step.bloom-choice-0{--wash:#ffdfec;--accent:#eb82a5;--ink:#9f3563}
+.lesson-step.bloom-choice-2{--wash:#d4f3ff;--accent:#62b4ed;--ink:#315ba5}
+.lesson-step>span{display:grid;place-items:center;width:min(9.6dvh,55%,80px);aspect-ratio:1}
+.lesson-step>span>.icon{width:95%;height:95%;filter:drop-shadow(0 .09em 0 #643f5c25)}
+.lesson-step>span b{
+  position:absolute;top:.18em;left:.15em;width:1.52em;height:1.52em;border-radius:50%;
+  display:grid;place-items:center;color:white;background:var(--ink);box-shadow:0 0 0 2px white;font-size:.83em
+}
+.lesson-step.next{background:linear-gradient(#fffad3,#ffe481);box-shadow:0 .16em #e39035,0 .3em .47em #e29e395e,inset 0 0 0 3px #ffb529;color:#803e17}
+.lesson-step.next>span b{background:#df721d}
+.lesson-step>.icon{position:absolute;top:.12em;right:.05em;width:1.24em;height:1.24em;background:#f1ffeb;border:2px solid white;border-radius:50%}
+.lesson-step.passed{background:linear-gradient(#fff,#d6f7dc);box-shadow:0 .16em #68c990,0 .24em .3em #4899672d}
+.lesson-step strong{font-size:min(.83em,2.65vw);white-space:nowrap}
+.lesson-invite{display:flex;align-items:center;justify-content:space-around;gap:.38em}
+.lesson-invite>span{font-size:.72em;gap:.45em;white-space:nowrap}
+.lesson-invite>span b{background:var(--wash);padding:.24em .54em;border-radius:1em}
+.lesson-invite .fairy-orb{font-size:1.7em}
+.lesson-invite .big{background:linear-gradient(white,var(--wash));border:2px solid var(--accent);color:var(--ink);text-shadow:none;box-shadow:0 4px var(--accent);white-space:nowrap}
+.lesson-scene{background:#1c204c99;overscroll-behavior:none}
+.lesson-frame{
+  display:flex;flex-flow:column;width:min(96vw,971px);
+  padding:clamp(6px,1.45vmin,15px);gap:clamp(6px,1.1vmin,11px);
+  background:linear-gradient(var(--wash),#fffcf1 20%,var(--wash));
+  font-size:clamp(17px,3vmin,26px)
+}
+.lesson-toolbar{justify-content:space-between;flex:none;padding:0 .46em .15em;gap:.55em}
+.lesson-toolbar .circle,.lesson-tip{width:clamp(44px,7.15vmin,68px);height:clamp(44px,7.15vmin,68px)}
+.lesson-toolbar>div{gap:.52em}
+.lesson-toolbar .lesson-heading{margin-left:3.75em;color:var(--ink);gap:.42em;text-align:left}
+.lesson-heading .court-face{width:clamp(48px,9.1vmin,86px)}
+.lesson-heading b,.lesson-heading small{display:block}
+.lesson-heading b{font-size:1.08em;letter-spacing:.06em;text-shadow:0 2px white;white-space:nowrap}
+.lesson-heading small{font-size:.67em;margin-top:.13em;white-space:nowrap}
+.lesson-tip{
+  width:auto;gap:.21em;border:3px solid white;border-radius:99px;padding:0 .67em 0 .51em;
+  color:#734018;font-size:.8em;background:linear-gradient(#fff9c1,#ffce4d);box-shadow:0 4px #db8835
+}
+.lesson-tip .icon{width:1.59em;height:1.59em}
+.lesson-work{width:100%;height:min(67dvh,540px);min-height:0;overflow:hidden;position:relative;border-radius:clamp(16px,3.1vmin,31px);isolation:isolate;container-type:size}
+.lesson-finish{
+  padding:.8em 1em 1.25em;display:grid;justify-items:center;gap:.62em;
+  width:min(93vw,525px);font-size:clamp(16px,3.17vmin,27px);
+  background:radial-gradient(ellipse at 50% 14%,white,var(--wash) 46%,#fff9e7 88%)
+}
+.lesson-finish>div:first-child{position:relative}
+.lesson-finish .court-face{width:min(25dvh,40vw,190px)}
+.lesson-finish>div:first-child .fairy-orb,.lesson-finish>div:first-child>.icon{
+  position:absolute;right:-.45em;bottom:.04em;font-size:clamp(54px,10vmin,91px);
+  animation:lesson-orb 1.27s ease-in-out infinite alternate
+}
+.lesson-finish>div:first-child>.icon{width:.86em;height:.86em}
+.lesson-finish h2{color:var(--ink);font-size:1.25em;margin:0;text-shadow:0 2px white}
+.lesson-earned{gap:.17em;font-size:min(1em,5.12vw)}
+.lesson-earned .icon{display:block;width:1.32em;height:1.32em}
+.lesson-earned b:not(.done){filter:grayscale(1);opacity:.3}
+.lesson-actions{gap:.82em;margin-top:.28em}
+.lesson-actions button{white-space:nowrap}
+@keyframes lesson-orb{to{translate:0 -.1em;filter:drop-shadow(0 0 10px #ffdc67)}}
+@media(max-width:650px){
+  .lesson-frame{width:97vw}
+  .lesson-heading .court-face{display:none}
+  .lesson-toolbar .lesson-heading{margin-left:1.8em}
+  .lesson-toolbar,.lesson-toolbar>div{gap:.36em}
+  .lesson-sky{gap:.11em;padding:.72em 1.97em .65em .35em}
+  .lesson-sky:before,.lesson-sky:after{display:none}
+  .lesson-step>span b{font-size:.76em}
+  .lesson-step>.icon{font-size:.78em}
+}
+@media(max-width:570px) and (min-height:540px){
+  .lesson-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:.62em .45em;margin:.33em 0 .86em}
+  .lesson-step{flex-flow:row;gap:.21em;padding:.28em .18em;justify-content:flex-start}
+  .lesson-step>span{display:flex;width:auto;height:min(6.3dvh,11vw);aspect-ratio:auto;gap:.09em}
+  .lesson-step>span b{position:static;order:-1;font-size:.82em}
+  .lesson-step>span>.icon{height:100%;width:min(6.3dvh,11vw)}
+  .lesson-step>.icon{top:-.46em;right:-.25em;font-size:1.03em}
+  .lesson-step strong{font-size:min(.92em,3.85vw)}
+  .lesson-intro.fairy-hello{padding-inline:.5em}
+  .lesson-sky{margin:0 -.5em;padding-right:2.5em}
+  .lesson-sky p{line-height:1.4}
+  .lesson-sky>.court-face{width:min(35%,14dvh)}
+}
+@media(max-width:500px){
+  .lesson-toolbar .lesson-heading{margin-left:0}
+  .lesson-tip span{display:none}
+  .lesson-tip{padding:0;width:44px}
+  .lesson-invite .big{font-size:14px;padding:6px 9px}
+  .lesson-heading b{font-size:1em}
+  .lesson-heading small{font-size:.72em}
+  .lesson-invite .fairy-orb{font-size:1.38em}
+  .lesson-actions{gap:.51em}
+  .lesson-actions button{font-size:15px;padding-inline:11px}
+}
+@media(max-height:539px){
+  .lesson-path{gap:.56em .48em;margin:.3em 0 .77em}
+  .lesson-step{gap:.14em;padding:.2em 0}
+  .lesson-step>span{width:min(11dvh,54%,51px)}
+  .lesson-sky{padding-block:.26em}
+  .lesson-sky p{display:none}
+  .lesson-sky>.court-face{width:16dvh}
+  .lesson-toolbar .lesson-heading{margin-left:1.5em}
+  .lesson-work{height:calc(92dvh - 74px)}
+  .lesson-heading .court-face{width:46px}
+  .lesson-intro.fairy-hello{padding-bottom:.63em}
+  .lesson-finish{gap:.43em}
+}
+@media(prefers-reduced-motion:reduce){.lesson-finish>div:first-child .fairy-orb,.lesson-finish>div:first-child>.icon{animation:none}}

@@ -1,3 +1,5 @@
+import {makeKingdomWorld} from './kingdomWorld.js'
+export {terrain} from './kingdomWorld.js'
 import * as T from 'three'
 import {batch,group,mesh,ball,cyl,box,stick,randomSequence,TAU} from './shapes.js'
 import {createPlayer,createPet} from './characters.js'
@@ -574,7 +576,8 @@ function walkModel(actor,dt,speed,t,rest,happy){
 }
 
 // Created on entry only. All GPU allocations belong to the current visit.
-export function makeFarWorld(kind,onStar,petId='dog',outfit='none'){
+export function makeFarWorld(kind,onStar,petId='dog',outfit='none',quest={},equip=null){
+  if(kind==='kingdom')return makeKingdomWorld(onStar,petId,outfit,quest,equip)
   const magic=kind==='kingdom',rng=randomSequence(magic?32:29)
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-10,10,7,-7,.1,95)
   scene.background=new T.Color(magic?0x326081:0x80d9ff)
@@ -602,7 +605,7 @@ export function makeFarWorld(kind,onStar,petId='dog',outfit='none'){
   island.name=kind
   scene.add(island)
   const girl=character(scene,createPlayer(),-.254,3.216,1.151)
-  const pet=petId===null?null:character(scene,createPet(petId,outfit),1.456,3.407,1.313)
+  const pet=petId===null?null:character(scene,createPet(petId,outfit,null,equip),1.456,3.407,1.313)
   const route=makePaths(),twinkle=sparks(scene,lights,magic)
   const marker=mesh(scene,new T.RingGeometry(.288,.374,28),new T.MeshBasicMaterial({color:0xfff8ca}))
   marker.rotation.x=-PI/2
@@ -650,7 +653,7 @@ export function makeFarWorld(kind,onStar,petId='dog',outfit='none'){
         s.at=t
         happy=t+1.33
         count++
-        onStar?.(count)
+        onStar?.(count,i)
       }
       const age=s.at===null?0:Math.min(1,(t-s.at)/.929)
       m.visible=age<1

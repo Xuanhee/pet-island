@@ -6,11 +6,28 @@ import {buildForest,woodTree} from '../src/forest.js'
 import {buildPool} from '../src/pool.js'
 import {buildBeach} from '../src/beach.js'
 import {buildMermaid} from '../src/mermaid.js'
+import {paperCottage,paperSite} from '../src/paperHouse.js'
+import {batch} from '../src/shapes.js'
+import {places} from '../src/journey.js'
 
 const pos=(x,z,y=0)=>new T.Vector3(x,y,z)
 const tick=(step,girl,pet,n=1)=>{
   for(let i=0;i<n;i++)step(.04,Math.sin(.634),Math.cos(.634),girl,pet)
 }
+
+test('the workshop reveals a player standing on the garden landing and recovers on approach',()=>{
+  const scene=new T.Scene(),roof=batch(paperCottage())
+  roof.position.set(paperSite.x,0,paperSite.z)
+  roof.rotation.y=paperSite.angle
+  roof.userData.occluder='paper'
+  scene.add(roof)
+  const step=buildTreeFade(scene)
+  tick(step,pos(...places.garden.land),null,7)
+  assert.ok(step.faded('paper'))
+  assert.ok(roof.material.opacity<.25)
+  tick(step,pos(...places.paper.land),null,15)
+  assert.equal(step.faded('paper'),false)
+})
 
 test('a front tree fades gradually for either companion and recovers after both leave',()=>{
   const scene=new T.Scene()
