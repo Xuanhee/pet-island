@@ -64,6 +64,9 @@ const tables = [
   ...(await load('./src/en/common.js')),
   ...(await load('./src/en/panels.js')),
   ...(await load('./src/en/scenes.js')),
+  ...(await load('./src/en/dive.js')),
+  ...(await load('./src/en/deep.js')),
+  ...(await load('./src/en/starBank.js')),
 ];
 const { wordIds, wordSay } = await import('./src/lexicon.js');
 const { phrase } = await import('./src/phrases.js');
@@ -131,7 +134,12 @@ def wanted_lines() -> list[str]:
         lines = json.loads(result.stdout)
     except json.JSONDecodeError:
         return []
-    return [line for line in lines if line.strip() and len(line) <= 160]
+    # The length cap only guards against a stray whole-file capture, not
+    # against long prose: a science fact or a settings explanation is spoken
+    # as one line and needs its recording like any other. 160 cut off
+    # "The clownfish lives in a sea anemone..." (165 chars), so that fact fell
+    # through to the device voice and was silent on tablets without one.
+    return [line for line in lines if line.strip() and len(line) <= 600]
 
 
 async def bake_edge(text: str, voice: dict) -> bytes:

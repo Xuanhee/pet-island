@@ -504,5 +504,50 @@ export default [
     'You may find card stock anywhere on the island: picking fruit, fishing, exploring.'],
   ['探索小岛时（挖贝壳、消消乐、探险等）也可能找到贴纸。',
     'You may find stickers too: digging shells, matching games, exploring.'],
-  ['换 undefined 金币', 'Trade in for coins']
+  ['换 undefined 金币', 'Trade in for coins'],
+
+  // --- lines the seaside, the shop and the settings panel speak -------------
+  // These reached say() as whole sentences but had no entry, so an English
+  // session heard the device reader instead of the child voice.
+  ['点两个一样的图案，把它们连起来吧！',
+    'Tap two matching pictures and join them up!'],
+  ['连线不能穿过图案，最多可以拐两个弯。',
+    'The line cannot cross a picture, and it may turn twice at most.'],
+  ['这两个连不上，换一对试试吧！', 'Those two do not join. Try another pair!'],
+  ['看看这两个亮晶晶的图案！', 'Look at these two sparkly pictures!'],
+  ['换个位置，再试试看！', 'Shuffle them and try again!'],
+  ['真棒，过关啦！', 'Well done, level cleared!'],
+  ['三十关全都通过啦！你真厉害！',
+    'You cleared all thirty levels. That is amazing!'],
+  ['今天的免费提示用过啦。要花五十个金币，请伙伴帮忙吗？',
+    'You have used today\'s free hint. Spend fifty coins to ask your friend for help?'],
+  ['今天的免费提示用过啦。还需要五十个金币哦。',
+    'You have used today\'s free hint. You need fifty coins for another.'],
+  ['找一找，哪个沙坑在冒小泡泡？点它，挖五到八下吧！',
+    'Find the sand pit with little bubbles. Tap it and dig five to eight times!'],
+  ['再挖一下！', 'One more dig!'],
+  ['继续挖这个沙坑吧！', 'Keep digging this pit!'],
+  ['这次没挖到，没关系！', 'Nothing this time. That is all right!'],
+  ['找一找，哪里在冒泡泡？', 'Look around: where are the bubbles?'],
+  ['三个沙坑都挖完啦！送你一枚贝壳！',
+    'All three pits are dug. Here is a shell for you!'],
+  ['选一关，和伙伴一起玩吧！', 'Pick a level and play with your friend!'],
+  ['欢迎光临！看看罐头、玩具、宠物服饰和伙伴装备吧！',
+    'Welcome! Have a look at food, toys, pet clothes and friend gear!'],
+  ['这里可以打开或关闭声音，还可以切换节日主题。题目难度和每日奖励由家长后台设置。',
+    'Here you can turn sound on or off and switch the festival theme. Question difficulty and daily rewards are set in the parent panel.'],
+
+  // --- short lines the island says while a child plays ----------------------
+  ['时间到！', 'Time is up!'],
+  ['你好呀！点宝箱，一起来赚金币吧。',
+    'Hello! Tap the chest and let us earn some coins.'],
+  ['点地图，选择你想去的地方。', 'Tap the map and choose where to go.'],
+  ['再试一次，你可以的。', 'Try once more, you can do it.'],
+  ['这个不对，再看看另外两个吧。',
+    'That one is not right. Look at the other two again.'],
+  ['没关系，点点水果，数一数。', 'That is all right. Tap the fruit and count them.'],
+  ['去掉一个不对的，再想一想！',
+    'One wrong answer is gone. Think about it again!'],
+  ['手里的气球刚飞完，小丑马上就补满新的 7 个气球啦！',
+    'Your balloons have all flown away, so the clown is topping you up with seven new ones!']
 ]

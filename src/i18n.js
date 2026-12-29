@@ -85,6 +85,24 @@ function pieces(text, sep) {
     .trim()
 }
 
+// The star time bank spells a handful of labels before a colon; the rule below
+// keeps them in one place so a new label is added once.
+const STAR_LABELS = {
+  '去完成': 'Go do it',
+  '已经做完': 'Already done',
+  '朗读任务': 'Read the task',
+  '朗读成就': 'Read the achievement',
+  '确认今天': 'Confirm today',
+  '确认完成': 'Confirm done',
+  '正在完成星光任务': 'Star task in progress',
+  '上次确认': 'Last confirmed',
+  '今日游玩截止': "Today's play cutoff",
+  '今日已兑换': 'Redeemed today'
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December']
+
 const RULES = [
   // "还剩 3 / 5" — a remaining/limit pair, used by fishing, clams and the quiz.
   [/^还剩 (\d+) \/ (\d+)$/, m => `${m[1]} of ${m[2]} left`],
@@ -332,7 +350,14 @@ const RULES = [
   [/^(.+) (\d+) 件，每件 (\d+) 金币$/, m => `${translate(m[1])} × ${m[2]}, ${m[3]} coins each`],
   // A spoken line the panels punctuate themselves: "钻石。". The inner word is
   // looked up first, and a miss leaves the line alone rather than half-turning it.
+  //
+  // The inner part must be a single word, never a run of sentences. A spoken
+  // summary joins several finished sentences, and the greedy capture here would
+  // swallow all of them, translate only the head and append one full stop --
+  // "…, 4 of them.." with the rest of the line gone. A line that carries an
+  // inner sentence mark belongs to joinedTranslate, so this rule steps aside.
   [/^(.+)。$/, m => {
+    if (/[。；！？]/.test(m[1])) return null
     const inner = translate(m[1])
     return inner === m[1] ? null : inner + '.'
   }],
@@ -488,7 +513,80 @@ const RULES = [
     (m, tail) => `${translate(m[1])} Pick one: ${pieces(tail, '，')}`],
   [/^海洋图鉴。已经认识了 (\d+) 种海洋动物。点一只小动物，听它的科普小知识！$/,
     m => `Ocean dex. You have met ${m[1]} sea animals. Tap one to hear a little fact about it!`],
-  [/^老朋友(.+)又来找你玩啦！$/, m => `Your old friend the ${translate(m[1])} has come to play again!`]
+  [/^老朋友(.+)又来找你玩啦！$/, m => `Your old friend the ${translate(m[1])} has come to play again!`],
+
+  // --- the star time bank --------------------------------------------------
+  // The bank builds most of its lines as "label：value", where the label is one
+  // of a handful of fixed words and the value is a task name, a time or a
+  // count. Only these labels are treated as a pair, so a colon inside a task
+  // name a parent typed is never mistaken for one.
+  [/^(去完成|已经做完|朗读任务|朗读成就|确认今天|确认完成|正在完成星光任务|上次确认|今日游玩截止|今日已兑换)：(.+)$/,
+    m => `${STAR_LABELS[m[1]]}: ${translate(m[2])}`],
+  // "已经做完：读一首诗，请家长确认" — the tail is the same sentence everywhere.
+  [/^(.+)，请家长确认$/, m => `${translate(m[1])}, ask a parent to confirm`],
+  // The lock page's spoken greeting, alone and followed by a sentence.
+  [/^加油呀！(.+)$/, m => `You can do it, ${translate(m[1])}!`],
+  [/^加油呀！(.+)。(.+)$/, (m, tail) => `You can do it, ${translate(m[1])}! ${tail}`],
+  // Reward tags, which are "label + amount + unit" assembled at build time.
+  [/^完成可得 (\d+) 星光$/, m => `Earn ${m[1]} starlight`],
+  [/^达成奖励 (\d+) 星光$/, m => `Reward ${m[1]} starlight`],
+  [/^还差 (\d+) 颗$/, m => `${m[1]} short`],
+  [/^还差 (\d+) 颗星光$/, m => `${m[1]} starlight short`],
+  [/^(\d+) 星光$/, m => `${m[1]} starlight`],
+  // A star rating, which the achievement medal and the deep-sea dex share.
+  [/^(\d+) 星$/, m => `${m[1]} ${m[1] === '1' ? 'star' : 'stars'}`],
+  // The wallet and the ledger, whose numbers sit inside a sentence.
+  [/^星光余额 (\d+) 颗$/, m => `Starlight balance ${m[1]}`],
+  [/^变更后余额 (\d+) 星光$/, m => `Balance after ${m[1]} starlight`],
+  [/^余额 (\d+)$/, m => `Balance ${m[1]}`],
+  [/^(增加|减少) (\d+) 星光$/, m => `${m[1] === '增加' ? 'Add' : 'Remove'} ${m[2]} starlight`],
+  [/^共 (\d+) 条记录$/, m => `${m[1]} entries`],
+  // Task progress, achievement progress and the streak counter.
+  [/^已完成 (\d+) \/ (\d+)$/, m => `${m[1]} of ${m[2]} done`],
+  [/^连续 (\d+) \/ (\d+) 天$/, m => `${m[1]} of ${m[2]} days`],
+  [/^新一轮 (\d+) \/ (\d+) 天$/, m => `New round, ${m[1]} of ${m[2]} days`],
+  [/^进度 (\d+) \/ (\d+)$/, m => `${m[1]} / ${m[2]}`],
+  [/^已完成 ×(\d+)$/, m => `Done ×${m[1]}`],
+  // The achievement header and its filter buttons, which count what is below.
+  [/^共 (\{\d+\}|\d+) 个成就，已完成 (\{\d+\}|\d+) 个$/, m => `${m[1]} achievements, ${m[2]} done`],
+  [/^全部成就 (\d+) 个$/, m => `All achievements, ${m[1]}`],
+  [/^未完成成就 (\d+) 个$/, m => `Unfinished achievements, ${m[1]}`],
+  [/^已完成成就 (\d+) 个$/, m => `Finished achievements, ${m[1]}`],
+  // The redeem buttons: what a choice costs, and why it cannot be taken.
+  [/^用 (\d+) 颗星光兑换 (\d+) 分钟游玩时间$/, m => `Spend ${m[1]} starlight for ${m[2]} minutes of play time`],
+  [/^用 (\d+) 颗星光兑换 (\d+) 分钟游玩时间，(.+)$/,
+    (m, tail) => `Spend ${m[1]} starlight for ${m[2]} minutes of play time, ${tail}`],
+  [/^星光不足，还差 (\d+) 颗$/, m => `not enough starlight, ${m[1]} short`],
+  [/^星光余额不足，还差 (\d+) 颗星光。完成任务就能赚星光啦！$/,
+    m => `Not enough starlight yet; ${m[1]} short. Finish tasks to earn more!`],
+  // The same sentence, but the spoken summary is cut at its full stops before
+  // it reaches the rule above, so each half has to stand on its own as well.
+  [/^星光余额不足，还差 (\d+) 颗星光。$/, m => `Not enough starlight yet; ${m[1]} short.`],
+  [/^完成任务就能赚星光啦！$/, () => 'Finish tasks to earn more!'],
+  [/^(\d+) 分钟游玩时间$/, m => `${m[1]} minutes of play time`],
+  // A calendar day, as the ledger and the streak's last confirmation write it.
+  [/^(\d+)月(\d+)日(.*)$/, m => `${MONTHS[Number(m[1]) - 1] || m[1]} ${m[2]}${m[3]}`],
+  // The star bank's spoken summary, one rule per sentence it is built from.
+  // The task and achievement names inside them are looked up in the table, so
+  // a parent renaming a task keeps working without a new rule.
+  [/^(.+?)，(\d+) 颗星光，(待完成|已做完)[。；]$/,
+    m => `${translate(m[1])}, ${m[2]} starlight, ${translate(m[3])}`],
+  [/^星光成就，共 (\d+) 个，已完成 (\d+) 个，未完成 (\d+) 个。$/,
+    m => `Star achievements: ${m[1]} in all, ${m[2]} done, ${m[3]} to go.`],
+  [/^当前筛选：(.+?)，(\d+) 个。$/,
+    m => `Showing ${translate(m[1])}, ${m[2]} of them.`],
+  // The list of achievement names, joined with a Chinese enumeration comma.
+  // Each name is a table entry of its own, so the list is split and translated
+  // name by name: a whole-string lookup would leave every name in Chinese.
+  [/^包括：(.+)。$/, m => {
+    const names = m[1].split('、').map(name => translate(name.trim()))
+    if (names.some(name => hasChinese(name))) return null
+    return `Including: ${names.join(', ')}.`
+  }],
+  [/^星光时间银行，兑换时间。$/, () => 'Star time bank, redeem time.'],
+  [/^我的星光有 (\d+) 颗。$/, m => `I have ${m[1]} starlight.`],
+  [/^1 颗星光换 1 分钟，每天只能兑换 1 次。$/,
+    () => 'One starlight buys one minute, and it can be redeemed once a day.']
 ]
 
 function applyRule(key) {
@@ -542,6 +640,25 @@ function splitTranslate(text) {
   return english
 }
 
+// A spoken summary is often several finished sentences joined with a separator:
+// the star bank reads "星光时间银行。今日星光任务，已完成 0 / 3。…" as one line so
+// the whole page is described in one go. No table can key on the join, because
+// the middle parts carry live counts, so the line is cut at its sentence marks
+// and each part goes through the table on its own.
+//
+// Every part must come back English before the join is used. One unknown piece
+// would leave Chinese inside an English line, which reads worse than the whole
+// line staying Chinese and falling through to the table.
+const SENTENCE_TAIL = /[^。；！？]+[。；！？]/g
+function joinedTranslate(text) {
+  if (text.length < 8 || !/[。；！？]/.test(text)) return null
+  const parts = text.match(SENTENCE_TAIL)
+  if (!parts || parts.length < 2) return null
+  const english = parts.map(part => translate(part.trim()))
+  if (english.some(line => hasChinese(line))) return null
+  return english.join(' ')
+}
+
 // Swap one line. Whitespace around the text is preserved because the markup
 // relies on it: "还剩 " and " / " are separate text runs and dropping a space
 // would glue a number to the word before it.
@@ -550,7 +667,9 @@ export function t(text) {
   const trimmed = text.trim()
   if (!trimmed || !CJK.test(trimmed)) return text
   const direct = TABLE.get(trimmed)
-  const english = direct != null ? direct : applyRule(trimmed) ?? splitTranslate(trimmed)
+  const english = direct != null
+    ? direct
+    : applyRule(trimmed) ?? joinedTranslate(trimmed) ?? splitTranslate(trimmed)
   if (english == null) return text
   const lead = text.slice(0, text.indexOf(trimmed))
   const tail = text.slice(text.indexOf(trimmed) + trimmed.length)
