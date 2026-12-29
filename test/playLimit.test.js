@@ -114,7 +114,8 @@ test('120-minute maximum is enforced without any parent setup, even after a relo
     temporaryMs:0,temporaryMinutes:0,cutoffExtensionMs:0,effectiveLimitMs:120*min,
     budgetRemainingMs:0,remainingMs:0,locked:true,lockedReason:'exhausted',paused:false,holds:[],
     allowStarBonus:false,redeemedToday:false,canRedeem:false,redeemReason:'bonus_disabled',redeemOptions:[],cutoffRemainingMs:null,
-    hasPin:false,storageOk:true
+    hasPin:false,storageOk:true,
+    level:null,rewards:null,exp:null,coins:null,tickets:null
   })
   c.dispose()
   assert.equal(d.tab().start().locked,true)
@@ -194,7 +195,8 @@ test('midnight uses local calendar boundaries and does not reset a zero budget o
     temporaryMs:0,temporaryMinutes:0,cutoffExtensionMs:0,effectiveLimitMs:22*min,
     budgetRemainingMs:22*min-1300,remainingMs:22*min-1300,locked:false,lockedReason:null,paused:false,holds:[],
     allowStarBonus:false,redeemedToday:false,canRedeem:false,redeemReason:'bonus_disabled',redeemOptions:[],
-    cutoffRemainingMs:null,hasPin:true,storageOk:true
+    cutoffRemainingMs:null,hasPin:true,storageOk:true,
+    level:null,rewards:null,exp:null,coins:null,tickets:null
   })
   assert.ok((await c.configure({pin,limit:0})).ok)
   d.advance(24*60*min)
@@ -230,6 +232,38 @@ test('PIN setup, authenticated changes and recovery from ordinary HTTP use the s
   assert.equal((await normal.verify(pin)).ok,false)
   assert.ok((await http.verify('0888')).ok)
   assert.equal(http.snapshot().limit,11)
+})
+
+test('parent settings can also carry difficulty, reward count, experience and coins',async()=>{
+  const d=device(),c=d.tab()
+  assert.deepEqual(await c.configure({pin,limit:30,level:'20',rewards:15,exp:120,coins:340}),{ok:true})
+  const state=c.snapshot()
+  assert.equal(state.limit,30)
+  assert.equal(state.level,'20')
+  assert.equal(state.rewards,15)
+  assert.equal(state.exp,120)
+  assert.equal(state.coins,340)
+  const saved=JSON.parse(d.storage.getItem('paw.public.family.v1'))
+  assert.equal(saved.level,'20')
+  assert.equal(saved.exp,120)
+  for(const level of ['30','',null,1])
+    assert.equal((await c.configure({pin,limit:30,level})).ok,false)
+  for(const rewards of [0,7,25,'10',null])
+    assert.equal((await c.configure({pin,limit:30,rewards})).ok,false)
+  for(const tickets of [-1,1.5,'9',null,10000])
+    assert.equal((await c.configure({pin,limit:30,tickets})).ok,false)
+  assert.ok((await c.configure({pin,limit:30,tickets:5})).ok)
+  assert.equal(c.snapshot().tickets,5)
+  for(const exp of [-1,1.5,'10',null,1000000])
+    assert.equal((await c.configure({pin,limit:30,exp})).ok,false)
+  for(const coins of [-5,2.5,'9',null,10000000])
+    assert.equal((await c.configure({pin,limit:30,coins})).ok,false)
+  assert.equal(c.snapshot().exp,120)
+  assert.ok((await c.configure({pin,limit:31})).ok)
+  assert.equal(c.snapshot().exp,120)
+  assert.ok((await c.configure({pin,limit:31,exp:0,coins:0})).ok)
+  assert.equal(c.snapshot().exp,0)
+  assert.equal(c.snapshot().coins,0)
 })
 
 test('unavailable, corrupt or full storage never grants unlimited play',async()=>{

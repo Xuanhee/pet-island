@@ -97,6 +97,8 @@ h2 .icon{height:1.65em;width:1.65em;filter:drop-shadow(0 2px 0 #dcaa5c4a)}
 .big{border-radius:999px;padding:9px 22px 10px;min-height:54px;background:linear-gradient(#52d9b2,#23bc9b);color:#fff;box-shadow:0 5px #148e75,inset 0 3px #9aecd5;text-shadow:0 2px #198e7599;font-size:21px;letter-spacing:.03em}
 .big .icon{width:1.6em;height:1.6em;filter:drop-shadow(0 2px #744d3225)}
 .big.gold{background:linear-gradient(#ffe164,#ffbb31);box-shadow:0 5px #d38322,inset 0 3px #fff09f;color:#75391c;text-shadow:0 1px #fff2aa}
+.big.sky{background:linear-gradient(#8fd8ff,#3aa6e8);box-shadow:0 5px #1f7fb8,inset 0 3px #cdeeff;text-shadow:0 2px #1a6f9e99}
+.big.spent{background:linear-gradient(#8fd8ff,#3aa6e8);box-shadow:0 5px #1f7fb8,inset 0 3px #cdeeff;text-shadow:0 2px #1a6f9e99}
 .big.small{font-size:18px;padding:9px 17px;min-height:48px}
 .grid,.modes{display:grid;gap:14px}
 .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -186,6 +188,10 @@ input{display:block;font:inherit;font-size:24px;color:var(--brown);background:#f
 .quiz .big{min-width:163px;height:62px}
 .options h3{margin:3px 0 12px;font-size:20px}
 .modes{grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+/* The label above a row of choices spans the full width so the two language
+   buttons stay side by side. Without it the label ate one cell and pushed the
+   second button onto a row of its own. */
+.mode-label{grid-column:1/-1;font-size:16px;font-weight:900;color:#8b633b;margin-bottom:-4px}
 .mode,.toggle,.guide button{background:#fffef2;border:2px solid #f7df9f;box-shadow:0 3px #eed49b;padding:12px}
 .mode.chosen{border-color:#24bd97}
 .toggle{justify-content:space-between}

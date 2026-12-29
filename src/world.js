@@ -233,7 +233,12 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
     if(index<0&&ocean){ocean.dispose();ocean=null}
   }
   function setDeep(on){
-    if(on&&!deepWorld)deepWorld=makeDeepSeaWorld()
+    if(on&&!deepWorld){
+      deepWorld=makeDeepSeaWorld()
+      // Build and compile the animals while the child is still swimming down,
+      // so the first tap does not have to pay for it.
+      deepWorld.prewarm?.(renderer)
+    }
     if(!on&&deepWorld){deepWorld.dispose();deepWorld=null}
   }
   let sailing=null
@@ -346,9 +351,14 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
   }
   const {rig:girl,refresh}=playerRig(disposeModel)
   let suit=diveKit(girl.userData.suitJoints)
+  // diveKit builds the gear already visible and hides the hat only when the
+  // gear switches on, so a fresh island showed the wetsuit and the hat at the
+  // same time. Start in island clothes; diveVisit turns the kit on at the dock.
+  suit(false)
   function refreshPlayer(){
     refresh()
     suit=diveKit(girl.userData.suitJoints)
+    suit(false)
     for(const interior of rooms.values())interior.refreshPlayer()
   }
   scene.add(girl)
@@ -1036,6 +1046,10 @@ export function makeWorld({canvas,onTap,onMove,onReady}) {
       if(area==='cove'){cx=pos.x-.53;cz=pos.z-2.08}
       if(area==='harbor')cz=pos.z-1.34
       if(area==='fountain'){cx=pos.x*.57+.35;cz=pos.z-3.58}
+      if(atDiver){
+        cx=pos.x+(aspect>1?-ww*.224:.38)
+        cz=pos.z-1.36+(aspect>1?0:hh*.367)
+      }
       if(wishing){
         cx=T.MathUtils.lerp(cx,spring[0]-.34,wishing.zoom)
         cz=T.MathUtils.lerp(cz,spring[1]-2.47,wishing.zoom)

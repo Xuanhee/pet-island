@@ -3,7 +3,11 @@ import {nameOf,islandName,normalizeProfile} from './profile.js'
 import {setAvatar} from './avatar.js'
 import {openAvatarEditor} from './avatarEditor.js'
 import {createPlayLimit} from './playLimit.js'
+import {createPlayClock} from './playClock.js'
+import {clockText} from './clock.js'
+import './clock.css'
 import {familyPanel} from './parents.js'
+import {createTuningSync, tuningFields} from './tuning.js'
 import './levels.css'
 import './friends.css'
 import './travel.css'
@@ -50,9 +54,14 @@ import {titleScreen} from './title.js'
 import {atlas,alignMap,alignLand,alignDoors,alignNeighbors,floatingControls} from './atlas.js'
 import {seaside} from './seaside.js'
 import {makeWorld} from './world.js'
-import {play,say,unlockAudio,hush,setMusicScene,configureAudio,playingAudio} from './sound.js'
-import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,equip,equipSlots,equips,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,rewardLimits} from './game.js'
+import {play,say,speakSeq,unlockAudio,hush,setMusicScene,configureAudio,playingAudio,hasLocalVoice,primeVoice} from './sound.js'
+import {pray,catchButterfly,treasureValues,sellTreasure,key,animals,names,gear,toys,cans,login,ingredients,gather,remainingHarvest,newGame,validate,buy,equip,equipSlots,equips,adopt,buyShip,startCooking,finishCooking,redeemInvitation,startGroveRound,feed,love,garden,cropLeft,cropQuestion,answerCrop,fishingLeft,answerFishing,question,answer,give,today,waterAll,hint,canGoOut,moodValue,playWithToy,playerRank,addXp,dailyStatus,clamLeft,clamRounds,digRefusal,drainFullness,rewardLimits} from './game.js'
 import {i,ib,button,hud,makePanel,growthTime,gardenTip,noCropQuiz,skillSpeech,fishing} from './views.js'
+import {touchWord,sayWord,wordSegments,knows} from './touchWord.js'
+import {readBook,allWords} from './wordbook.js'
+import {setStudy, setLocale, locale} from './locale.js'
+import {spoken} from './math.js'
+import {translateTree, translateDocument, watchTree} from './i18n.js'
 import {paperView,paperPanel} from './paperUI.js'
 import {partners,activePartner,startFold,foldQuestion,checkFoldAnswer,advanceFold,unlockWithCoins,buyMaterial,setActivePartner,rollCraftDrop} from './paper.js'
 import {wildHabitats,wildCritters,encounter,shouldEncounter,findWildSpawn,rollWild,defaultAlly,allyStats,createBattle,startRound,resolveQuiz,finishBattle,wildCueNear} from './brawl.js'
@@ -62,10 +71,7 @@ import {balloonRideView} from './balloonRideUI.js'
 import {ticketBalloon,BALLOON_RIDE} from './balloonRide.js'
 import {balloonByKey,syncBalloons,remainingBalloons,releaseBalloon,resetBalloonDay} from './balloon.js'
 import {createDuel} from './brawlDuel.js'
-import {clockText} from './clock.js'
-import './clock.css'
 import {saveFile,readProgressFile,replaceProgress,starPayment} from './progress.js'
-import {createPlayClock} from './playClock.js'
 import {starTasksView, starTaskLockView, starBankView, normalizeStarBankSection, exchangeChoices, STAR_BANK_WELCOME, taskSpeech, achievementSpeech} from './starBankView.js'
 import {createStarBankSettings} from './starBankSettings.js'
 import {ensureDay, completeTask, confirmAchievement, listAchievements} from './starBank.js'
@@ -76,6 +82,19 @@ import './starBankSettings.css'
 import './starExchange.css'
 
 const $=sel=>document.querySelector(sel)
+// Every panel is built as an HTML string and handed to innerHTML, so the
+// translation pass runs here rather than in each builder: one place to write
+// markup, one place that makes sure it is in the island's language. In Chinese
+// the pass returns immediately, so the markup is byte-identical to before.
+function paint(el,html){
+  el.innerHTML=html
+  translateTree(el)
+  // Only the action layer holds pet tags, and they can only be measured once
+  // they are in the document; doing it here keeps every builder honest instead
+  // of asking each caller to remember.
+  if(el===action)fitPetTags()
+  return el
+}
 const game=$('#game'),dialog=$('#dialog'),bar=$('#hud'),action=$('#action'),land=$('#landmarks')
 const toast=$('#toast'),askBox=$('#askFirst'),toybox=$('#toybox')
 let grove=null,groveResult=null,reefAction=null,deepAction=null,nextSong=0,groveDrop=null
@@ -118,8 +137,14 @@ const starSettings=createStarBankSettings({
 })
 const family=familyPanel(playLimit,{
   onStarSettings:()=>starSettings.open('tasks'),
-  onStarExchange:()=>openRestExchange()
+  onStarExchange:()=>openRestExchange(),
+  // familyPanel reads and writes through one `player` bridge object; passing
+  // read/write at the top level left them unread, so the admin form opened blank
+  // and every save was dropped.
+  player:{read:tuning,write:applyTuning}
 })
+// The countdown clock under the avatar. It only reads the play-limit snapshot,
+// so it stays independent of the island's own day/night light.
 const playClock=createPlayClock({onAddTime:()=>{
   // 已经有原生对话框（家长后台 / 兑换窗口 / 确认框等）打开时，不重复弹出兑换。
   if(document.querySelector('dialog[open]'))return
@@ -129,6 +154,35 @@ const playClock=createPlayClock({onAddTime:()=>{
   const line=clockText()
   message(line,'clock',2600,s.sound?line:'')
 }})
+
+function tuning(){
+  return {level:s.level,rewards:s.limit,exp:s.xp,coins:s.coins,tickets:s.mushroom.tickets}
+}
+const tuningSync=createTuningSync()
+function applyTuning(values){
+  tuningSync.note(values)
+  const now=tuning()
+  if(tuningFields.every(name=>now[name]===values[name]))return
+  s.level=values.level
+  s.limit=values.rewards
+  s.xp=values.exp
+  s.xpDay.count=Math.min(s.xpDay.count,values.exp)
+  s.coins=values.coins
+  s.mushroom.tickets=values.tickets
+  q=null
+  notifyChanged('家长已调整游戏数据','check')
+}
+function pullTuning(state){
+  const changed=tuningSync.pull(state)
+  if(!changed)return false
+  if(changed.level!==undefined)s.level=changed.level
+  if(changed.rewards!==undefined)s.limit=changed.rewards
+  if(changed.exp!==undefined){s.xp=changed.exp;s.xpDay.count=Math.min(s.xpDay.count,changed.exp)}
+  if(changed.coins!==undefined)s.coins=changed.coins
+  if(changed.tickets!==undefined)s.mushroom.tickets=changed.tickets
+  q=null
+  return true
+}
 const taskLockKey='paw.public.taskLock.v1'
 let taskLock=null,onboardingBusy=false
 // 「再听一遍」 inside a generic askFirst confirmation should behave like the
@@ -168,12 +222,17 @@ function syncLimit(state){
       hush()
       configureAudio({sound:false,music:false})
     }else{
-      configureAudio(opening?{sound:s.sound,music:true}:s)
+      configureAudio(opening?{sound:s.sound,music:s.music}:s)
       heartCue?.resume(performance.now())
     }
   }
   family.update(state)
   playClock.update(state, !opening && !state.paused)
+  if(pullTuning(state)){
+    q=null
+    if(world)commit()
+    else save()
+  }
 }
 
 function ensureStarBankDay(){
@@ -471,7 +530,7 @@ function customize(first=false){
       redraw()
       show()
       world.celebrate()
-      message('新造型换好啦！','player')
+      message('新造型换好啦！','player',1900,'新造型换好啦，真好看！')
     }
   })
 }
@@ -489,16 +548,18 @@ function enterIsland(){
   show()
   play('open')
   if(loaded){claimLogin();save();updatePot(Date.now())}
-  else message('存档不可用，请检查浏览器存储','bag',4200)
+  else message('存档不可用，请检查浏览器存储','bag',4200,'存档读不出来，请让家长检查一下浏览器存储。')
 }
 
 function message(text,ico='',duration=1900,voice=''){
   clearTimeout(toastTimer)
   delete toast.dataset.signal
   toast.classList.remove('upgrade')
-  toast.innerHTML=(ico?i(ico):'')+'<b>'+text+'</b>'
+  paint(toast,(ico?i(ico):'')+'<b>'+text+'</b>')
   toast.classList.add('show')
-  if(voice)say(voice)
+  // Every toast is also read aloud, so a child who cannot read the short label
+  // still hears what just happened. Longer wordings pass their own voice line.
+  say(voice||text)
   toastTimer=setTimeout(()=>toast.classList.remove('show'),duration)
 }
 function burst(icon='star',count=15,x=innerWidth*.5,y=innerHeight*.49){
@@ -521,13 +582,72 @@ function save(){
     localStorage.setItem(key,JSON.stringify(s))
     return true
   }catch{
-    if(!waitingSave){setTimeout(()=>message('未能保存，请导出进度','bag',4500),250);waitingSave=true}
+    if(!waitingSave){setTimeout(()=>message('未能保存，请导出进度','bag',4500,'进度没能保存，请让家长帮你导出进度。'),250);waitingSave=true}
   }
 }
+let lastLandHtml=''
+// The chest book sits on the lid and never bobs, so its screen position is
+// purely a projection. Recomputing it here keeps a rebuilt landmark layer
+// from showing the book at the origin for one frame.
+function bookPoint(){
+  const [cx,cz]=mathChest
+  const point=world.project(cx,1.82,cz)
+  point[1]=Math.min(point[1],world.project(cx,1,cz)[1]-25)
+  return point
+}
+// The hunger pill holds one line, and the English wording is wider than a
+// phone. Rather than clip it, the tag drifts once it does not fit — but only
+// then, because a short tag that moves is harder to read than one that sits
+// still. The measurement has to happen after the tag is in the document, so it
+// runs here rather than in hud(), which only returns a string.
+function rollHungerTag(){
+  const tag=bar.querySelector('.hunger-tag')
+  if(!tag)return
+  const track=tag.querySelector('.tag-track')
+  if(!track)return
+  // A copy is half the track, so the tag rolls when one copy is wider than the
+  // room inside the pill. The padding is subtracted because clientWidth counts
+  // it: comparing against clientWidth alone would let a copy overflow by the
+  // two paddings and still be reported as fitting.
+  const copy=track.firstElementChild
+  if(!copy)return
+  const style=getComputedStyle(tag)
+  const room=tag.clientWidth-parseFloat(style.paddingLeft||0)-parseFloat(style.paddingRight||0)
+  const over=copy.getBoundingClientRect().width>room+1
+  tag.classList.toggle('rolling',over)
+}
+window.addEventListener('resize',rollHungerTag)
+// A pet's name tag hangs centred under the pet, which is fine until the pet
+// stands near a screen edge: the English line is longer than the pet, so half
+// of it would sit off-screen and be clipped there -- the same cut the old 6.8em
+// clamp made, just at a different place. Each tag is nudged by the smallest
+// amount that brings it back inside, so a tag that already fits does not move
+// and one near an edge slides instead of losing a word. The shift is a CSS
+// variable because the tag is positioned with translate, which keeps the pill
+// centred on the pet at --tag-shift:0.
+function fitPetTags(){
+  if(!action)return
+  const tags=action.querySelectorAll('.resident span')
+  if(!tags.length)return
+  const pad=8,width=document.documentElement.clientWidth
+  for(const tag of tags){
+    tag.style.setProperty('--tag-shift','0px')
+    const box=tag.getBoundingClientRect()
+    const shift=box.left<pad?pad-box.left:box.right>width-pad?width-pad-box.right:0
+    if(shift)tag.style.setProperty('--tag-shift',shift+'px')
+  }
+}
+window.addEventListener('resize',fitPetTags)
 function redraw(){
   lastMood=moodSignature()
-  bar.innerHTML=hud(s)
-  land.innerHTML=floatingControls(s)
+  paint(bar,hud(s))
+  rollHungerTag()
+  const controls=floatingControls(s)
+  if(controls!==lastLandHtml){
+    lastLandHtml=controls
+    paint(land,controls)
+    position(land.firstElementChild,bookPoint())
+  }
   land.querySelector('.floater.heart').hidden=true
   world.updateTrees(remainingHarvest(s,'apple'),remainingHarvest(s,'wood'))
   syncBalloons(s)
@@ -688,12 +808,19 @@ function commit(prelude){
   }else if(gained>0){
     queueMicrotask(()=>{
       if(toast.classList.contains('show'))toast.querySelector('b').append('　经验 +'+gained)
-      else if(!['pool','dig'].includes(page))message(nameOf(s)+'经验 +'+gained,'star',1350)
+      else if(!['pool','dig'].includes(page))message(nameOf(s)+'经验 +'+gained,'star',1350,'经验加'+gained+'，继续加油！')
     })
   }
 }
 function rewardSpeech(line){
   return q.done&&q.reward?.rewarded&&!dailyStatus(s).left?[line,'算术金币领完啦，明天再来吧！']:line
+}
+// A fresh chest question is dealt every time the panel opens, so a wrong answer
+// is never handed back unchanged next visit.
+function chestQuiz(){
+  const q=question(s)
+  save()
+  return q
 }
 function show(pageName='',section='',speak=true){
   nightSignal()
@@ -760,7 +887,7 @@ function show(pageName='',section='',speak=true){
     dialog.innerHTML='';world.showPet(null)
     game.dataset.mode='ocean'
     if(page==='ocean'){
-      action.innerHTML=oceanMenu(s.reefStars)
+      paint(action,oceanMenu(s.reefStars))
       alignOcean(action,oceanSpots(innerWidth,innerHeight))
       read='欢迎来到海底世界！点一下喜欢的地方，来解开谜题吧！'
       if(speak)say(current==='reef'?'返回海底地图，选一个喜欢的地方吧！':read)
@@ -789,7 +916,7 @@ function show(pageName='',section='',speak=true){
     world.startFar(sub,s,count=>{
       const all=count===3
       const seek=action.querySelector('[data-act="seekStar"]')
-      seek.innerHTML=i(all?'check':'star')+(all?'找齐啦！':'找星星 '+count+' / 3')
+      paint(seek,i(all?'check':'star')+(all?'找齐啦！':'找星星 '+count+' / 3'))
       seek.disabled=all
       play(all?'correct':'collect')
       const drop=all?rollCraftDrop(s,'expedition'):null
@@ -813,7 +940,7 @@ function show(pageName='',section='',speak=true){
   if(page==='sailing'){
     dialog.innerHTML='';world.showPet(null)
     game.dataset.mode='sailing'
-    action.innerHTML='<div class="home-exit">'+button('exit',i('ship')+'返航','big small','返航')+'</div>'
+    paint(action,'<div class="home-exit">'+button('exit',i('ship')+'返航','big small','返航')+'</div>')
     world.setSailing(()=>{
       show()
       message('返航啦！','ship',2400,'欢迎回来，小船长！')
@@ -857,7 +984,7 @@ function show(pageName='',section='',speak=true){
   if(page==='library'){
     dialog.innerHTML='';world.showPet(null)
     game.dataset.mode='home'
-    action.innerHTML=libraryView(s)+'<div class="home-nav">'+exchangeLink(s.mushroom)+'</div>'
+    paint(action,libraryView(s)+'<div class="home-nav">'+exchangeLink(s.mushroom)+'</div>')
     if(speak&&current!=='library'){
       say(nameOf(s)+'，欢迎来我的树屋图书馆！')
       world.greetElf()
@@ -867,7 +994,7 @@ function show(pageName='',section='',speak=true){
   if(page==='store'){
     dialog.innerHTML='';world.showPet(null)
     game.dataset.mode='home'
-    action.innerHTML=storeView(s)
+    paint(action,storeView(s))
     if(speak&&current!=='shop')say('欢迎光临！点机器人，看看有什么好东西吧！')
     return
   }
@@ -882,7 +1009,7 @@ function show(pageName='',section='',speak=true){
   if(page==='home'){
     dialog.innerHTML='';world.showPet(null)
     game.dataset.mode='home'
-    action.innerHTML=homeView(s,night)
+    paint(action,homeView(s,night))
     if(speak&&!['home','pets','friends','adopt','kitchen','dish','meal'].includes(current)){
       say(touchLine)
     }
@@ -955,7 +1082,7 @@ function show(pageName='',section='',speak=true){
     dialog.innerHTML=''
     world.showPet(null)
     const result=fishing(q,s)
-    action.innerHTML=result.html
+    paint(action,result.html)
     const next=action.querySelector('[data-act="next"]')
     if(next){next.disabled=true;setTimeout(()=>{next.disabled=false},1250)}
     read=rewardSpeech(result.read)
@@ -995,16 +1122,16 @@ function show(pageName='',section='',speak=true){
     dialog.innerHTML=''
     world.showPet(null)
     if(page==='map'){
-      action.innerHTML=atlas(s,night)
+      paint(action,atlas(s,night))
       if(speak)say('想去哪里玩？点一下就出发啦！')
     }
     return
   }
-  if(page==='math'&&(!q||current!=='math'))q=question(s)
+  if(page==='math'&&(!q||current!=='math'))q=chestQuiz()
   const view=['exchange','mushrooms','mushroomResult'].includes(page)
     ?grovePanel(s,page,page==='mushroomResult'?groveResult:null,night):makePanel(s,page,sub,q,which)
   read=page==='math'?rewardSpeech(view.read):view.read
-  dialog.innerHTML=view.html
+  paint(dialog,view.html)
   // An accidental second tap must not confirm a purchase, redemption or start.
   const confirm=dialog.querySelector('[data-act^="buy:"],[data-act="playPool"],[data-act="startGrove"],[data-act="redeem"],[data-act="sail"],[data-act="orderShip"],[data-act="payShip"]')
   if(confirm){
@@ -1015,6 +1142,27 @@ function show(pageName='',section='',speak=true){
   else if(page==='pets')world.showPet($('#model'),s.active,companion().outfit,companion().equip)
   else world.showPet(null)
   if(speak&&page!=='settings'&&page!=='recent')say(read)
+}
+// Switch language without a reload. Every panel is built from Chinese source
+// strings and translated on the way into the DOM, so the page cannot be
+// rewritten in place: the only copy of the Chinese is the builders' own code.
+// The screen is therefore rebuilt from those builders, which is also why the
+// choice costs nothing to undo -- switching back redraws the Chinese.
+function relanguage(){
+  hush()
+  applyProfile()
+  translateDocument()
+  if(opening){
+    paint(welcome,titleScreen(s.profile))
+    welcome.classList.toggle('quiet',!s.music)
+  }
+  lastLandHtml=''
+  redraw()
+  if(playingWith)drawToys()
+  if(page)show(page,sub,false)
+  // The line the panel would have read out is now in the new language, so a
+  // child who switched to English hears English rather than a stale prompt.
+  if(read)say(read)
 }
 function notifyChanged(text='',ico='check',effect='collect',voice='',rerender=true){
   commit()
@@ -1068,9 +1216,32 @@ function onTap(act,e){
   if(page||world.playing||opening)return
   if(act==='girl'){world.celebrate();play('jump');say(dailyStatus(s).left?'你好呀！点宝箱，一起来赚金币吧。':'点地图，选择你想去的地方。');return}
   if(act==='walk'){going=false;toDoor='';play('tap');return}
+  // A landmark names itself the first time a child touches it and then stays
+  // quiet, so walking past the fountain never turns into a lesson. The check
+  // runs before the action so the tap still does what it did before.
+  if(LANDMARK_WORDS[act]&&touchWord(s,LANDMARK_WORDS[act],{firstOnly:true}))return
   run(act)
 }
+// Only the places that are a thing rather than a way in. A door, a gate or a
+// chest leads somewhere and already speaks its own line; naming it would double
+// up on the same tap.
+const LANDMARK_WORDS={
+  fountain:'fountain',girl:'',pool:'play',field:'garden',mermaid:'ocean',
+  mushrooms:'forest',lighthouse:'lighthouse',scarecrow:'scarecrow',
+  fishing:'fishAction',dig:'dig',math:'',map:'',gift:'',shop:'shop'
+}
 let playingWith='',toyRead='',sleeping=false,lastMood=''
+// Only time actually spent in front of the game counts as play. The clock is
+// sampled on every tick, so a tab left open in the background or a phone that
+// was locked overnight adds nothing to the play-time budget.
+let fullnessAt=0,playMs=0
+function trackPlay(now){
+  if(!fullnessAt||opening||!loaded){fullnessAt=now;return}
+  const delta=now-fullnessAt
+  fullnessAt=now
+  // A suspended tab or a stalled frame must never be billed as minutes of play.
+  if(delta>0&&delta<4000)playMs+=delta
+}
 const gestures=petTouch(patPet,openToys)
 function available(id){
   return (page==='home'||page==='pets')?s.residents.includes(id)
@@ -1099,12 +1270,13 @@ function patPet({id,place,x,y}){
     burst('heart',5,x,y)
   }
   if(page==='pets')show('pets',sub,false)
-  message(s.friends[id].name+'　爱心 +1'+(yarn?'　毛线 +1':''),'heart',1500)
+  message(s.friends[id].name+'　爱心 +1'+(yarn?'　毛线 +1':''),'heart',1500,
+    s.friends[id].name+'的爱心加一'+(yarn?'，还找到一团毛线！':'！'))
 }
 function drawToys(){
   const view=toyBox(s,playingWith,page!=='far')
   toyRead=view.read
-  toybox.innerHTML=view.html
+  paint(toybox,view.html)
 }
 function openToys({id,place}){
   if(place!==page||!available(id)||askBox.open||world.playing)return
@@ -1131,7 +1303,7 @@ function toyAction(act,k,confirmed){
   if(act==='exit'||act==='closeToys'){closeToys();return}
   if(act==='buyToys'){
     closeToys()
-    if(page==='store'){aisle='play';message('点机器人买玩具','robot');return}
+    if(page==='store'){aisle='play';message('点机器人买玩具','robot',1900,'点一下机器人，就能买玩具啦！');return}
     run('shop:play')
     return
   }
@@ -1144,7 +1316,7 @@ function toyAction(act,k,confirmed){
   }
   const before=game.dataset.mode
   game.dataset.mode='playing'
-  toybox.innerHTML='<div class="toy-title">'+i(k)+s.friends[id].name+' · '+names[k]+'</div>'
+  paint(toybox,'<div class="toy-title">'+i(k)+s.friends[id].name+' · '+names[k]+'</div>')
   play('throw')
   world.startPlay({id,outfit:s.friends[id].outfit,equip:s.friends[id].equip,toy:k,night,indoors:indoors&&page!=='far',done(){
     game.dataset.mode=before
@@ -1189,14 +1361,14 @@ function bedtime(){
   toast.classList.remove('show')
   const fade=document.createElement('div')
   fade.className='bedtime'
-  fade.innerHTML=i('moon')+'晚安，'+nameOf(s)
+  paint(fade,i('moon')+'晚安，'+nameOf(s))
   game.append(fade)
   play('love')
   setTimeout(()=>{
     night=false
     world.setNight(false,true)
     show('home','',false)
-    fade.innerHTML=i('outside')+'早安，'+nameOf(s)
+    paint(fade,i('outside')+'早安，'+nameOf(s))
   },810)
   setTimeout(()=>{
     sleeping=false
@@ -1254,7 +1426,8 @@ function onMove(project,p,moving,t,fish,pos,trailPoint,elf,clown){
     }
     alignNeighbors(land,project,pos,elf,wildNear?{x:wildEncounter.x,z:wildEncounter.z,top:wildEncounter.top}:null,clown)
     const [cx,cz]=mathChest
-    const book=project(cx,1.82+.083*Math.sin(2.75*t),cz)
+    // The book rests on the chest lid: no idle bobbing, so it never drifts.
+    const book=project(cx,1.82,cz)
     book[1]=Math.min(book[1],project(cx,1,cz)[1]-25)
     position(land.firstElementChild,book)
     const h=land.children[1]
@@ -1281,7 +1454,7 @@ function claimLogin(){
   const coins=login(s)
   if(!coins)return
   commit()
-  play('collect');message('今天来玩  +'+coins,'coin',2500,'欢迎回来！送你五十个金币！')
+  play('collect');message('今天来玩  +'+coins,'coin',2500,'欢迎回来！送你'+coins+'个金币！')
 }
 function trailStage(index){
   page='trail';trailIndex=index
@@ -1289,9 +1462,9 @@ function trailStage(index){
   world.setTrail(index)
   const chest=index===trailStops.length-1
   const which=chest?'打开宝箱':'跟着星光蝶'
-  action.innerHTML='<div class="trace-row">'+i('starwing')+'<b>'+which+'</b>'+
+  paint(action,'<div class="trace-row">'+i('starwing')+'<b>'+which+'</b>'+
     trailStops.map((_,j)=>'<span class="'+(index>=j?'lit':'')+'">'+i('star')+'</span>').join('')+
-    ib('exit','close','稍后再找')+'</div>'+button('follow','<span></span>','trace-hit'+(chest?' found':''),which)
+    ib('exit','close','稍后再找')+'</div>'+button('follow','<span></span>','trace-hit'+(chest?' found':''),which))
   play('flutter')
   if(index>0)say(chest?'找到宝箱啦，打开看看吧！':'点一点星光蝶！')
 }
@@ -1473,7 +1646,7 @@ function updateLight(){
     return
   }
   if(indoors&&page!=='far')world.setHome(s,night,room)
-  if(page==='home')action.innerHTML=homeView(s,night)
+  if(page==='home')paint(action,homeView(s,night))
   if(['settings','map'].includes(page)||page==='mushroomResult'&&groveResult?.ticket)show(page,sub,false)
   if(!page||page==='home'){
     if(!askBox.open)message(night?'萤火虫来点灯啦！':'天亮啦！','star',2500,night?'天黑啦！看，萤火虫来点灯啦！':'天亮啦，早上好！')
@@ -1503,13 +1676,13 @@ function run(value,confirmed=false){
   if(opening){
     if(act==='skip'){world.skip();return}
     if(act==='introSound'){
-      if(s.sound&&!playingAudio()){
+      if(s.music&&!playingAudio()){
         wakeAudio()
         return
       }
-      s.sound=!s.sound;save();redraw()
-      welcome.classList.toggle('quiet',!s.sound)
-      configureAudio({sound:s.sound,music:true});wakeAudio();return
+      s.music=!s.music;save();redraw()
+      welcome.classList.toggle('quiet',!s.music)
+      configureAudio({sound:s.sound,music:s.music});wakeAudio();return
     }
     if(act!=='enter'||!welcome.classList.contains('ready'))return
     syncLimit(playLimit.snapshot())
@@ -1557,8 +1730,19 @@ function run(value,confirmed=false){
     return
   }
   if(act==='fishing'&&!fishingLeft(s)){
-    message('今天钓满 5 次啦','fish',2500,'今天已经钓了五次鱼，明天再来吧！')
+    message('今天钓满 10 次啦','fish',2500,'今天已经钓了十次鱼，明天再来吧！')
     return
+  }
+  if(act==='dig'&&!clamLeft(s)){
+    message('今天挖满 '+clamRounds+' 轮啦','shovel',2500,'今天已经挖了'+clamRounds+'轮蛤蜊，明天再来吧！')
+    return
+  }
+  // A hungry partner cannot take the shovel. Both refusals come from the same
+  // check the round itself uses, so the reason shown here always matches the
+  // reason the game would enforce a moment later.
+  if(act==='dig'){
+    const refusal=digRefusal(companion())
+    if(refusal){message(refusal.title,refusal.icon,3000,refusal.voice);play('bubble');return}
   }
   if(kingdomVisit?.handle(act,k))return
   if(!confirmed){
@@ -1569,6 +1753,7 @@ function run(value,confirmed=false){
       return
     }
   }
+  if(diving){diving.handle(act,k);return}
   if(reefAction&&['symbol','reefCell','resetReef','reefHint','say'].includes(act)){
     if(act==='say'&&!s.sound){s.sound=true;configureAudio(s);commit()}
     reefAction(act,Number(k));return
@@ -1796,6 +1981,15 @@ function run(value,confirmed=false){
       else travel('garden')
       break
     case 'captain':if(!page)show('captain');break
+    case 'dave':
+      if(page)return
+      if(night){message('戴夫休息啦，白天再来','moon',2100,diveLine.rest);return}
+      going=true;toDoor=''
+      world.moveTo(...outfittingSite,()=>{
+        going=false
+        if(!night&&!page)show('diving')
+      },true)
+      break
     case 'orderShip':
       if(page==='captain'&&!s.ownsShip)show('orderShip')
       break
@@ -1942,9 +2136,11 @@ function run(value,confirmed=false){
       if(room==='home')show('cabinet')
       break
     case 'gem':
+      // A treasure in the cabinet is named the same way anything else is: the
+      // word in the study language, filed into the book on the first tap.
       if(page==='cabinet'&&Object.hasOwn(treasureValues,k)){
         if(s.bag[k])show('sell',k)
-        else say(names[k]+'。')
+        else touchWord(s,k)
       }
       break
     case 'sell':
@@ -2031,28 +2227,58 @@ function run(value,confirmed=false){
     case 'rest':
       if(page!=='home')break
       if(night&&confirmed){bedtime();break}
-      message('休息一下吧！','bed',1650)
+      message('休息一下吧！','bed',1650,'在床上休息一下吧！')
       play('love')
       break
     case 'snuggle':
       world.celebrate();play('love');burst('heart',9)
       break
     case 'ingredient':
-      if(page==='basket'&&(ingredients.includes(k)||species.includes(k))){play('bubble');say(names[k]+'。')}
+      if(page==='basket'&&(ingredients.includes(k)||species.includes(k))){play('bubble');touchWord(s,k)}
       break
+    case 'word':
+      // Re-hearing a word from the book is the same act as tapping it on the
+      // island, minus the filing: the child is reviewing, not discovering.
+      if(page==='wordbook'&&knows(s,k)){play('bubble');sayWord(k)}
+      break
+    case 'sayAll':{
+      if(page!=='wordbook')break
+      const ids=allWords(readBook(s))
+      if(!ids.length)break
+      speakSeq(ids.flatMap(id=>wordSegments(id)))
+      break
+    }
+    case 'learn':{
+      // The study language only changes what a tap is named in, so the panel
+      // and the word book are rebuilt from their source strings instead of the
+      // page being reloaded: a reload also drops the child back to the title
+      // screen, which is a bigger interruption than a language change deserves.
+      if(page!=='settings')break
+      setStudy(k)
+      relanguage()
+      break
+    }
+    case 'lang':{
+      // Same for the island's own language. Nothing on screen is translated
+      // back into Chinese once it is English, so the panel is redrawn from the
+      // builders rather than rewritten in place.
+      if(page!=='settings')break
+      setLocale(k)
+      relanguage()
+      break
+    }
     case 'say':
       // 银行和任务页有独立朗读按钮，通用按钮只负责其他页面。
       if(['bank','starTasks','taskLock','starBank'].includes(page))break
       if(!s.sound){s.sound=true;configureAudio(s);commit()}
       say(kingdomVisit?.read()||read)
       break
-    case 'audio':case 'music':
+case 'audio':case 'music':
       if(act==='audio')s.sound=!s.sound
-      else if(s.sound)s.music=!s.music
-      else{s.sound=true;s.music=true}
+      else s.music=!s.music
       configureAudio(s);commit()
       if(page==='settings')show(page,'',false)
-      if(s.sound)play('open')
+      if(act==='audio'&&s.sound){play('open');checkVoice()}
       break
     case 'level':s.level=k;q=null;notifyChanged('已选好难度','check');break
     case 'theme':{
@@ -2086,7 +2312,16 @@ function run(value,confirmed=false){
         q.reward=result
         const drop=page==='fishing'&&!result.miss?rollCraftDrop(s,'fishing'):null
         if(!result.miss)world.celebrate()
-        commit();show(page)
+        // A fish is a number the child picks out of the water. Saying the number
+        // they picked is the same courtesy the chest's counting dots pay: the
+        // tap names what was chosen before the outcome is announced, so the
+        // answer is heard as a number rather than only as right or wrong.
+        // The panel is drawn without its own line and the number is put in
+        // front of that line instead, because two separate calls would cut the
+        // number off the moment the result started speaking.
+        const picked=page==='fishing'?spoken(Number(k),locale):''
+        commit();show(page,'',!picked)
+        if(picked)say([picked,...[].concat(read)])
         if(result.miss)play('retry')
         else{
           burst(result.rewarded?'coin':'star',result.bonus?24:10);play('correct')
@@ -2106,7 +2341,8 @@ function run(value,confirmed=false){
       break
     }
     case 'next':
-      if(page==='math'||page==='fishing'&&fishingLeft(s)){q=question(s);show(page)}
+      if(page==='math'){q=chestQuiz();show(page)}
+      else if(page==='fishing'&&fishingLeft(s)){q=question(s);show(page)}
       break
     case 'buy':{
       const can=cans.includes(k)
@@ -2128,7 +2364,7 @@ function run(value,confirmed=false){
     }
     case 'saveName':{
       const name=$('#name')?.value.trim()
-      if(!name||!/^([\p{L}\p{N}· ]){1,6}$/u.test(name)){message('用 1 到 6 个字或数字','paw');break}
+      if(!name||!/^([\p{L}\p{N}· ]){1,6}$/u.test(name)){message('用 1 到 6 个字或数字','paw',2200,'名字要用一到六个字或者数字哦。');break}
       companion().name=name;commit();show('pets');break
     }
     case 'love':
@@ -2305,6 +2541,16 @@ function updatePot(now){
 function tick(){
   if(locked)return
   const now=Date.now()
+  trackPlay(now)
+  // Fullness is settled on the same beat as the mood clock: real time always
+  // starves the partners, and the partner being played with pays the extra
+  // play-time cost. The play budget is handed over once and then reset, so a
+  // single millisecond is never billed twice.
+  if(!opening&&loaded){
+    const lost=drainFullness(s,now,playMs)
+    playMs=0
+    if(lost>0){save();redraw()}
+  }
   if(wildEncounter&&now>=wildEncounter.expiresAt)endWild(now)
   rollStarBankDay()
   updateLight()
@@ -2346,23 +2592,56 @@ function wakeAudio(ev){
   if(locked)return
   if(opening&&ev?.target?.closest?.('[data-act="introSound"]'))return
   unlockAudio()
+  // iOS keeps speech locked until a real tap has spoken once. A load-time call
+  // must not prime: the engine discards it, and latching there would burn the
+  // one chance the first tap gives us.
+  primeVoice(!!ev)
   if(opening){
     welcome.classList.remove('needsTap')
-    setTimeout(()=>welcome.classList.toggle('needsTap',opening&&s.sound&&!playingAudio()),260)
+    setTimeout(()=>welcome.classList.toggle('needsTap',opening&&s.music&&!playingAudio()),260)
   }
+  checkVoice()
+}
+
+// Only a hint: the game never picks a network voice, so stay silent and explain.
+let voiceChecked=false
+function checkVoice(){
+  if(voiceChecked||!s.sound)return
+  const synth=globalThis.speechSynthesis
+  if(!synth?.getVoices)return
+  const finish=()=>{
+    if(voiceChecked)return
+    voiceChecked=true
+    synth.removeEventListener?.('voiceschanged',finish)
+    // The warning names the language the island is actually speaking: an
+    // English session must not be told that Chinese is missing.
+    if(!hasLocalVoice())message(locale==='en'?'这台设备没有英文语音，会用提示音提示新内容':'这台设备没有中文语音，会用提示音提示新内容','speak',4200)
+  }
+  synth.addEventListener?.('voiceschanged',finish)
+  setTimeout(finish,1600)
 }
 function start(){
+  // The language is settled before anything is drawn: the document declares it
+  // so a screen reader and the browser's hyphenation agree with the panels, the
+  // title in the tab is translated, and the observer picks up text written later
+  // by a dialog that updates itself (the parent panel does).
+  if(locale==='en')document.documentElement.lang='en'
+  translateDocument()
+  // The splash is written in index.html rather than by a panel, so the one
+  // subtree that exists before boot is translated once here.
+  translateTree(document.body)
+  watchTree(document.body)
   game.dataset.mode='intro'
   taskLock=onboardingRequired?null:readStoredTaskLock()
   if(onboardingRequired){try{localStorage.removeItem(taskLockKey)}catch{}}
-  welcome.innerHTML=titleScreen(s.profile)
+  paint(welcome,titleScreen(s.profile))
   welcome.classList.toggle('quiet',!s.sound)
   const onReady=()=>welcome.classList.add('ready')
   world=makeWorld({canvas:$('#scene'),onTap,onMove,onReady})
   world.setNight(night,true)
   world.setTheme(s.theme)
   rememberLevel();redraw()
-  configureAudio({sound:s.sound,music:true})
+  configureAudio({sound:s.sound,music:s.music})
   playLimit.pause()
   if(location.hash==='#parent')family.open()
   // Create or resume Web Audio within a user gesture, especially on iOS.
@@ -2394,7 +2673,7 @@ function start(){
       else if(page==='far')world.walkFar(ev.clientX,ev.clientY)
       else if(page===room&&room&&world.walkInside(ev.clientX,ev.clientY))play('tap')
     }
-    else if(ev.target===dialog)run('exit')
+    else if(ev.target===dialog&&page!=='guide')run('exit')
   })
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){heartCue?.pause(performance.now());gestures.cancel();nightSignal();brawlDuel?.setPaused(true)}

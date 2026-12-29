@@ -1,5 +1,6 @@
 import './brawl.css'
 import {playerRank} from './game.js'
+import {dailyCoins} from './gameRewards.js'
 import {i,ib,button,big} from './views.js'
 import {wildOrder,wildCritters,wildZones,wildHabitats,zoneNames,traits,brawlDailyLimit,dailyWins,availableAllies,turnFx,intentLabels} from './brawl.js'
 
@@ -239,7 +240,7 @@ function dex(s){
   const body='<div class="brawl-dex">'+
     '<div class="brawl-dex-top"><span>已遇见 <b>'+seen+'</b> / '+wildOrder.length+'</span><span>已战胜 <b>'+won+'</b> / '+wildOrder.length+'</span></div>'+
     '<div class="brawl-dex-grid">'+cards+'</div>'+
-    '<p class="details brawl-dex-tip">'+i('paw')+'森林、沙滩、礁石、码头、船坞、雾桥、菜园和泳池里，住着不同的野生小动物。散步时小概率遇到，走近它，点头上的 PK 就能挑战。它抬爪子时答对就能抢先出手，答错或来不及会被打一下。每天前 5 次获胜可得奖励，小游戏每天共用 50 金币，输了不丢东西。</p>'+
+    '<p class="details brawl-dex-tip">'+i('paw')+'森林、沙滩、礁石、码头、船坞、雾桥、菜园和泳池里，住着不同的野生小动物。散步时小概率遇到，走近它，点头上的 PK 就能挑战。它抬爪子时答对就能抢先出手，答错或来不及会被打一下。每天前 5 次获胜可得奖励，小游戏每天共用 '+dailyCoins+' 金币，输了不丢东西。</p>'+
   '</div>'
   return {
     html:frame(s,{title:'大乱斗图鉴',emblem:'book',cls:'brawl-dex-panel',back:'exit',body}),

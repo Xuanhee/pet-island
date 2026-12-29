@@ -12,6 +12,7 @@ import {
 } from '../src/brawl.js'
 import {alignNeighbors} from '../src/atlas.js'
 import {newGame, validate, today} from '../src/game.js'
+import {dailyCoins, gamePrize} from '../src/gameRewards.js'
 import {dropSources, partners} from '../src/paper.js'
 import {walkable, region} from '../src/journey.js'
 
@@ -365,48 +366,59 @@ test('finishBattle rejects unfinished or settled battles', () => {
   assert.equal(s.paper.daily.drops, drops)
 })
 
-test('winning awards loot, records the dex and caps at five wins a day', () => {
+test('winning awards loot, records the dex and stops paying at the shared cap', () => {
+  // Two ceilings meet here: brawlDailyLimit wins a day, and the shared mini-game
+  // coin allowance every mini-game draws from. The island's allowance is smaller
+  // than five wins would pay (40 vs 5x10), so the coin cap is what stops the
+  // payout first and the win cap only limits the record. Both are asserted
+  // against the constants so changing the economy cannot silently pass.
+  const paidWins = Math.min(brawlDailyLimit, Math.floor(dailyCoins / gamePrize))
   const s = fresh()
   const r = finishBattle(s, battleOne('ally', 1), sequence([0, 0]), DAY)
   assert.deepEqual(r, {
     ok: true, win: true, species: 'hedgehog', name: '小刺猬', stars: 1,
-    coins: 10, xp: 5, material: { item: 'paper', n: 1 }, capped: false,
+    coins: gamePrize, xp: 5, material: { item: 'paper', n: 1 }, capped: false,
     foundNew: true, defeatedNew: true, newBest: true, best: 1,
-    winsToday: 1, left: 4
+    winsToday: 1, left: brawlDailyLimit - 1
   })
-  assert.equal(s.coins, 110)
+  assert.equal(s.coins, 100 + gamePrize)
   assert.equal(s.bag.paper, 1)
   assert.equal(s.paper.daily.drops, 1)
   assert.deepEqual(s.brawl.found, ['hedgehog'])
   assert.deepEqual(s.brawl.defeated, ['hedgehog'])
   assert.deepEqual(s.brawl.best, { hedgehog: 1 })
   assert.deepEqual(s.brawl.daily, { date: DAY, wins: 1 })
-  for (let i = 0; i < 4; i++) {
+  for (let i = 1; i < brawlDailyLimit; i++) {
     const w = finishBattle(s, battleOne('ally', 2), sequence([0, 0]), DAY)
-    assert.equal(w.coins, 10)
-    assert.equal(w.xp, 8)
+    const paid = i < paidWins
+    assert.equal(w.coins, paid ? gamePrize : 0, 'win ' + (i + 1) + ' payout follows the coin cap')
+    // Experience is not money: a win still teaches the pet something after the
+    // shared coin allowance runs out, and only the win cap stops the loot.
+    assert.equal(w.xp, 8, 'a win past the coin cap still earns xp')
+    assert.equal(w.capped, false, 'the win cap has not been reached yet')
     assert.equal(w.foundNew, false)
     assert.equal(w.defeatedNew, false)
-    assert.equal(w.newBest, i === 0)
+    assert.equal(w.newBest, i === 1)
   }
-  assert.equal(s.brawl.daily.wins, 5)
+  assert.equal(s.brawl.daily.wins, brawlDailyLimit)
   assert.equal(s.brawl.best.hedgehog, 2)
+  assert.equal(s.daily.games, paidWins * gamePrize, 'the shared allowance never overshoots')
   const before = structuredClone(s)
   const sixth = finishBattle(s, battleOne('ally', 3), sequence([0, 0]), DAY)
   assert.deepEqual(sixth, {
     ok: true, win: true, species: 'hedgehog', name: '小刺猬', stars: 3,
     coins: 0, xp: 0, material: null, capped: true,
     foundNew: false, defeatedNew: false, newBest: true, best: 3,
-    winsToday: 5, left: 0
+    winsToday: brawlDailyLimit, left: 0
   })
   assert.equal(s.coins, before.coins)
   assert.equal(s.bag.paper, before.bag.paper)
   assert.deepEqual(s.paper.daily, before.paper.daily)
   assert.deepEqual(s.brawl.daily, before.brawl.daily)
   const nextDay = finishBattle(s, battleOne('ally', 1), sequence([0, 0]), '2026-1-6')
-  assert.equal(nextDay.coins, 10)
+  assert.equal(nextDay.coins, gamePrize)
   assert.equal(nextDay.winsToday, 1)
-  assert.equal(nextDay.left, 4)
+  assert.equal(nextDay.left, brawlDailyLimit - 1)
   assert.equal(nextDay.newBest, false)
   assert.equal(nextDay.best, 3)
   assert.deepEqual(s.brawl.daily, { date: '2026-1-6', wins: 1 })
@@ -929,7 +941,7 @@ test('the in-game help sells the quiz loop and never mentions the retired moves'
     assert.ok(!copy.includes('招式'), name + ' still advertises the retired move menu')
   }
   assert.match(help, /答对或来不及|答错或来不及/, 'the guide names both ways of getting hit')
-  assert.match(dex, /小游戏每天共用 50 金币，输了不丢东西/, 'the dex tip keeps the stakes sentence')
+  assert.match(dex, new RegExp('小游戏每天共用 ' + dailyCoins + ' 金币，输了不丢东西'), 'the dex tip keeps the stakes sentence')
   assert.match(picked.read, /答对就能抢先出手/, 'the pick voice sets up the round before the first question')
 })
 
@@ -947,14 +959,14 @@ test('a round can only be resolved once, even if two taps arrive together',()=>{
 
 test('brawl keeps the shared game limit even if no duels have yet been played',async()=>{
   const s=fresh()
-  s.daily.games=40
+  s.daily.games=dailyCoins-gamePrize
   const one=finishBattle(s,battleOne(),()=>.99,DAY)
   const two=finishBattle(s,battleOne(),()=>.99,DAY)
-  assert.equal(one.coins,10)
+  assert.equal(one.coins,gamePrize)
   assert.equal(two.coins,0)
   assert.equal(two.xp,5)
-  assert.equal(s.coins,110)
-  assert.equal(s.daily.games,50)
+  assert.equal(s.coins,100+gamePrize)
+  assert.equal(s.daily.games,dailyCoins)
   assert.equal(s.daily.math,0)
   const panel=await loadUI()
   const result=panel(s,{stage:'result',wild:wild(),finished:two})

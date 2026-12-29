@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {group,mesh,ball,cyl,stick,batch,TAU,randomSequence} from './shapes.js'
-import {deepSpots} from './deepSea.js'
+import {deepSpots,deepCreatures} from './deepSea.js'
 import {deepEntrance} from './journey.js'
 import {floorAt} from './terrain.js'
 
@@ -580,6 +580,14 @@ function plankton(scene){
   }
 }
 
+function idle(){
+  return new Promise(resolve=>{
+    const run=()=>resolve()
+    if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(run,{timeout:300})
+    else setTimeout(run,24)
+  })
+}
+
 export function makeDeepSeaWorld(){
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-9,9,6,-6,.1,60)
   camera.position.z=24
@@ -595,7 +603,7 @@ export function makeDeepSeaWorld(){
   const fore=[bottomRocks(),bottomCoral()],grain=pebbles()
   scene.add(kelp,coral,...fore,grain)
   const models=new Map(),catchables=[null,null,null]
-  let prevWidth=-1,lastT=0
+  let prevWidth=-1,lastT=0,prewarmed=false,gone=false
   function build(id){
     let model=models.get(id)
     if(!model){
@@ -604,6 +612,35 @@ export function makeDeepSeaWorld(){
       scene.add(model)
     }
     return model
+  }
+  // Tapping an animal used to build its model and compile its shader on the tap
+  // itself, which stalled the tab for a moment right when the child was waiting
+  // for the sticker. Every model is therefore built ahead of time on idle
+  // slices, and the shaders are compiled once the whole cast exists, so a tap
+  // only flips visibility.
+  async function prewarm(renderer){
+    if(prewarmed||!renderer)return
+    prewarmed=true
+    const ids=deepCreatures.map(c=>c.id).filter(id=>Object.hasOwn(builders,id))
+    // The backdrop, kelp and bubbles each need their own program, and the first
+    // draw that needs one blocks until it is ready. Compiling the empty scene
+    // first lets the driver work in parallel instead of on the first frame.
+    try{ await renderer.compileAsync(scene,camera) }catch{}
+    // Build one animal per idle slice. Building and uploading the whole cast in
+    // one go still froze the tab for a few seconds on a slow device, and the
+    // dive transition is shorter than that, so the work is spread out and each
+    // slice stays small enough to keep the frame loop alive.
+    for(const id of ids){
+      if(gone)return
+      const model=build(id)
+      const wasVisible=model.visible
+      model.visible=true
+      try{ renderer.render(scene,camera) }catch{}
+      model.visible=wasVisible
+      await idle()
+    }
+    if(gone)return
+    try{ await renderer.compileAsync(scene,camera) }catch{}
   }
   function setCatchables(ids){
     const list=Array.isArray(ids)?ids:[]
@@ -670,6 +707,7 @@ export function makeDeepSeaWorld(){
     renderer.render(scene,camera)
   }
   function dispose(){
+    gone=true
     const resources=new Set()
     scene.traverse(o=>{
       if(o.isInstancedMesh)o.dispose()
@@ -679,11 +717,14 @@ export function makeDeepSeaWorld(){
         if(o.material.map)resources.add(o.material.map)
       }
     })
-    for(const resource of resources)resource.dispose()
+    // Colours and primitive geometries come from the shared caches in
+    // shapes.js, so they outlive this scene; disposing them here would poison
+    // every other scene that reuses the same material.
+    for(const resource of resources)if(!resource.userData?.shared)resource.dispose()
     scene.clear()
     models.clear()
   }
-  return {draw,dispose,setCatchables}
+  return {draw,dispose,setCatchables,prewarm}
 }
 
 const gateColors=[stone,stoneTop,slate,stone,0x4fb99b]

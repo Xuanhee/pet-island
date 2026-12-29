@@ -152,5 +152,5 @@ test('the reward panel still reports the same totals after the colour change',()
   const caps=dailyCaps(s)
   const html=makePanel(s,'rewards').html
   assert.ok(html.includes(day.total+' / '+(caps.login+caps.math+caps.games+caps.prayer)))
-  assert.ok(html.includes('宝箱和钓鱼共用额度'))
+  assert.ok(html.includes('宝箱和钓鱼共用答题额度'))
 })

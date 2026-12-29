@@ -1,4 +1,3 @@
-import {versionLabel} from './version.js'
 import './title.css'
 import {icon} from './icons.js'
 import {islandName,normalizeName} from './profile.js'
@@ -107,7 +106,6 @@ export function titleScreen(profile){
   const owner=title==='爪爪岛' ? '' : `<span class="welcome-owner" aria-hidden="true">${name}的</span>`
   return `<div class="welcome-brand${owner?' named':''}">${owner}${logo(title)}</div>
   <button type="button" class="welcome-parents" data-act="parents">${icon('lock')}家长</button>
-  <span class="welcome-version">公开版 · ${versionLabel}</span>
   <div class="welcome-audio">
     <button data-act="introSound" aria-label="开关音乐">${icon('sound')}${icon('mute')}</button>
     <span>轻点听音乐</span>

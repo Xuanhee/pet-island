@@ -71,6 +71,22 @@ function limitFields(state={}){
     '</div></div>'
 }
 
+const levelChoices=[['plus','10 以内加法'],['10','10 以内加减'],['20','20 以内加减'],['50','50 以内加减'],['100','100 以内加减']]
+const rewardChoices=[5,10,15,20]
+
+function adminFields(){
+  return '<div class="family-tuning">'+
+    '<label class="family-row" for="family-level">数学难度<select id="family-level">'+
+      levelChoices.map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('')+
+    '</select></label>'+
+    '<label class="family-row" for="family-rewards">每天有奖 '+
+      '<select id="family-rewards">'+rewardChoices.map(n=>'<option value="'+n+'">'+n+' 题</option>').join('')+'</select></label>'+
+    '<label class="family-row" for="family-exp">经验值 <input type="number" id="family-exp" inputmode="numeric" min="0" max="3000" step="1"></label>'+
+    '<label class="family-row" for="family-coins">金币 <input type="number" id="family-coins" inputmode="numeric" min="0" max="9999999" step="1"></label>'+
+    '<label class="family-row" for="family-tickets">邀请券 <input type="number" id="family-tickets" inputmode="numeric" min="0" max="9999" step="1"></label>'+
+    '<small>调整后立即同步到游戏存档，可以随时改回来。</small></div>'
+}
+
 function time(seconds){
   return Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒'
 }
@@ -107,7 +123,12 @@ export function createFamilyTimerHold(control){
   }
 }
 
-export function familyPanel(control,{onStarSettings,onStarExchange}={}){
+// `player` is the island's tuning bridge: read() returns the numbers the panel
+// edits (level, rewards, exp, coins, tickets) and write() applies them back.
+// It is optional so old callers and tests can still build the panel alone.
+export function familyPanel(control,{onStarSettings,onStarExchange,player}={}){
+  // Older call sites passed the bridge as the second positional argument.
+  if(player===undefined&&onStarSettings&&typeof onStarSettings.read==='function')player=onStarSettings
   const rest=restPage()
   const admin=familyDialog('admin',
     '<header><h2 id="family-admin-title" tabindex="-1" autofocus>'+icon('lock')+'家长后台</h2>'+
@@ -362,7 +383,7 @@ export function familyPanel(control,{onStarSettings,onStarExchange}={}){
     form.innerHTML='<p'+(editing?' class="family-save-hint"':'')+'>'+hint+clearMarkup+'</p>'+
       (setup||verify?pinField('pin',setup?'设置密码':'家长密码'):'')+
       (setup?pinField('confirm','确认密码'):'')+
-      (setup||mode==='edit'?limitFields(base):'')+
+      (setup||mode==='edit'?limitFields(base)+adminFields():'')+
       (mode==='edit'?'<button type="button" class="family-change" aria-expanded="false">更改家长密码</button><div class="family-new"></div>':'')+
       (mode==='edit'&&typeof onStarSettings==='function'?'<button type="button" class="family-star-settings" aria-haspopup="dialog">'+icon('bank')+'星光时间银行设置</button>':'')+
       '<div class="family-error" role="alert"></div>'+
@@ -391,6 +412,17 @@ export function familyPanel(control,{onStarSettings,onStarExchange}={}){
       const syncCutoff=()=>{cutoff.disabled=unlimited.checked}
       unlimited.onchange=syncCutoff
       syncCutoff()
+    }
+    const tuning=player?.read?.()
+    if(tuning){
+      const level=form.querySelector('#family-level'),rewards=form.querySelector('#family-rewards')
+      const exp=form.querySelector('#family-exp'),coins=form.querySelector('#family-coins')
+      const tickets=form.querySelector('#family-tickets')
+      if(level)level.value=tuning.level
+      if(rewards)rewards.value=String(tuning.rewards)
+      if(exp)exp.value=tuning.exp
+      if(coins)coins.value=tuning.coins
+      if(tickets)tickets.value=tuning.tickets
     }
     const change=form.querySelector('.family-change')
     if(change)change.onclick=()=>{
@@ -545,14 +577,21 @@ export function familyPanel(control,{onStarSettings,onStarExchange}={}){
         cutoff=Number(m[1])*60+Number(m[2])
       }
     }
+    const level=form.querySelector('#family-level'),rewards=form.querySelector('#family-rewards')
+    const exp=form.querySelector('#family-exp'),coins=form.querySelector('#family-coins')
+    const tickets=form.querySelector('#family-tickets')
+    for(const input of [exp,coins,tickets])
+      if(input&&(!input.validity.valid||!Number.isInteger(input.valueAsNumber)))
+        return error('经验值需要 0～3000，金币需要 0～9999999，邀请券需要 0～9999 的整数。',input)
     error('')
     busy=true
     closeButton.disabled=true
     for(const el of form.elements)el.disabled=true
+    const tuning=level?{level:level.value,rewards:Number(rewards.value),exp:exp.valueAsNumber,coins:coins.valueAsNumber,tickets:tickets.valueAsNumber}:null
     let result
     try{
       result=verifying?await control.verify(pin):
-        await control.configure({pin,limit:limit.valueAsNumber,newPin:next?.value,cutoff,allowStarBonus})
+        await control.configure({pin,limit:limit.valueAsNumber,newPin:next?.value,cutoff,allowStarBonus,...tuning})
     }catch{
       result={ok:false,error:'暂时无法保存，请稍后重试。'}
     }finally{
@@ -567,6 +606,7 @@ export function familyPanel(control,{onStarSettings,onStarExchange}={}){
       update(latest)
       return error(result.error,form.querySelector('#family-pin'))
     }
+    if(tuning)player?.write?.(tuning)
     if(verifying){
       if(changed(latest))return update(latest)
       verifiedPin=pin

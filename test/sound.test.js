@@ -188,7 +188,7 @@ test('slow voice startup survives beyond the old 1400ms cutoff',async t=>{
 test('missing local voices leave effects available without a network request or default voice',async t=>{
   const env=audioHarness(t)
   const {synth}=env
-  synth.voices=[{lang:'zh-CN',localService:false},{lang:'zh-CN'},{lang:'fr',localService:true}]
+  synth.voices=[{lang:'zh-CN',localService:false},{lang:'zh-Hans',localService:false},{lang:'fr',localService:true}]
   const fetch=t.mock.method(globalThis,'fetch',async ()=>{})
   const {unlockAudio,play,say}=await import('../src/sound.js?no-reader')
   unlockAudio()
@@ -320,11 +320,117 @@ test('intro, crossfades, ducking, mute, visibility and scene reuse share one aud
   assert.equal(ctx.osc.at(-1).dest.dest,library)
   assert(ctx.osc.every(o=>Number.isFinite(o.until)&&o.until>o.at))
   configureAudio({sound:false})
+  // Narration and effects mute on their own; the score keeps its own switch.
+  assert.equal(env.intervals.size,1)
+  assert.equal(music.gain.targets.at(-1).value,.52)
+  assert.equal(effects.gain.targets.at(-1).value,0)
+  configureAudio({music:false})
   assert.equal(env.intervals.size,0)
   assert.equal(music.gain.targets.at(-1).value,0)
-  assert.equal(effects.gain.targets.at(-1).value,0)
+  configureAudio({sound:true})
+  assert.equal(env.intervals.size,0)
+  assert.equal(effects.gain.targets.at(-1).value,.73)
   assert.equal(env.instances.length,1)
   env.finish()
+})
+
+test('the first tap primes speech with a real silent syllable, not an empty line',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice}=await import('../src/sound.js?prime')
+  primeVoice(true)
+  assert.equal(synth.calls.length,1,'the primer must reach the engine')
+  const primer=synth.calls[0]
+  assert.ok(primer.text.trim().length>0,'iOS drops an empty utterance without opening the channel')
+  assert.equal(primer.volume,0,'the primer stays inaudible')
+  assert.equal(primer.lang,'zh-CN')
+  // Priming is idempotent: later taps must not stack silent utterances.
+  primeVoice(true)
+  primeVoice(true)
+  assert.equal(synth.calls.length,1)
+})
+
+test('a load-time call warms the voice list without spending the first tap',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice}=await import('../src/sound.js?warm')
+  // start() runs before any gesture. The engine would discard a primer here,
+  // so nothing may be spoken and, above all, nothing may latch.
+  primeVoice()
+  assert.equal(synth.calls.length,0,'no primer outside a gesture')
+  // The first real tap must still get a working primer.
+  primeVoice(true)
+  assert.equal(synth.calls.length,1,'the tap still primes after a load-time call')
+  assert.ok(synth.calls[0].text.trim().length>0)
+})
+
+test('one tap that fires pointerdown and touchend primes only once',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice}=await import('../src/sound.js?debounce')
+  primeVoice(true)
+  primeVoice(true)
+  primeVoice(true)
+  assert.equal(synth.calls.length,1,'a doubled event must not queue extra silent lines')
+})
+
+test('a swallowed primer is retried on the next tap, capped so it cannot pile up',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {primeVoice,say}=await import('../src/sound.js?retry')
+  // The tap debounce reads the wall clock, so pin it before the first call.
+  t.mock.timers.enable({apis:['Date'],now:0})
+  // Nothing ever reports onstart, so the channel is never confirmed.
+  primeVoice(true)
+  assert.equal(synth.calls.length,1)
+  // Waiting out the tap debounce lets the next tap try again.
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,2,'an unconfirmed primer is retried')
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,3)
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,3,'retries stop so a voiceless device stays quiet')
+  // A spoken line confirms the channel and ends priming for good.
+  synth.voices=[{lang:'zh-CN',localService:true}]
+  await say('我们去沙滩挖蛤蜊吧！')
+  const line=synth.calls.at(-1)
+  assert.ok(line.text.includes('蛤蜊'))
+  line.onstart()
+  t.mock.timers.tick(900)
+  primeVoice(true)
+  assert.equal(synth.calls.length,4,'a confirmed channel stops priming')
+})
+
+test('a phone that publishes its voice list late still reads the prompt',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {say}=await import('../src/sound.js?poll')
+  synth.voices=[]
+  await say('我们去沙滩挖蛤蜊吧！')
+  assert.equal(synth.calls.length,0,'nothing to read yet')
+  // The event never fires; only the poll can discover the voice.
+  synth.voices=[{lang:'zh-CN',localService:true}]
+  env.tick()
+  assert.deepEqual(synth.calls.map(u=>u.text),['我们去沙滩挖蛤蜊吧！'])
+  // The poll stops once the prompt has been delivered.
+  env.tick()
+  assert.equal(synth.calls.length,1)
+})
+
+test('a phone with no Chinese reader still gets the fallback cue, once',async t=>{
+  const env=audioHarness(t)
+  const {synth}=env
+  const {say}=await import('../src/sound.js?cue')
+  synth.voices=[]
+  await say('该睡觉啦！')
+  for(let i=0;i<20;i++)env.tick()
+  env.finish()
+  assert.equal(synth.calls.length,0)
+  assert.equal(env.instances.length,1,'the cue needs a live audio context')
+  assert.ok(env.instances[0].osc.length>0,'a two-note cue replaces the missing voice')
 })
 
 test('the soft reminder chime is registered and emits notes when unlocked',async t=>{

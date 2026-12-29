@@ -38,6 +38,8 @@ import common from './en/common.js'
 import panels from './en/panels.js'
 import scenes from './en/scenes.js'
 import dive from './en/dive.js'
+import deep from './en/deep.js'
+import starBank from './en/starBank.js'
 
 // Anything the two languages write differently. The range covers the CJK
 // ideographs plus the fullwidth punctuation the copy uses (，。！？), which an
@@ -49,7 +51,7 @@ export function hasChinese(text) {
 }
 
 const TABLE = new Map()
-for (const [zh, en] of [...common, ...panels, ...scenes, ...dive]) {
+for (const [zh, en] of [...common, ...panels, ...scenes, ...dive, ...deep, ...starBank]) {
   // A duplicate key would silently shadow an earlier wording, so the tables are
   // checked here instead of at review time.
   if (!zh || !en) throw new Error('i18n: empty entry ' + JSON.stringify([zh, en]))
@@ -65,9 +67,46 @@ for (const [zh, en] of [...common, ...panels, ...scenes, ...dive]) {
 // itself, so "喂给豆豆" becomes "Feed Doudou" from the same table entry that
 // translates "豆豆" everywhere else. That is what keeps a name spelled one way
 // across the HUD, the panel and the spoken line.
+// A run of sentences the island joined with one separator ("。" between story
+// lines, "，" between quiz options) is translated piece by piece, because the
+// table holds each piece on its own. A piece the table does not know is left as
+// it is, so a partly covered line still reads correctly.
+function pieces(text, sep) {
+  const glue = sep === '。' ? ' ' : ', '
+  return text
+    .split(sep)
+    .map(part => part.trim().replace(/。$/, ''))
+    .filter(Boolean)
+    // The table keys a story line with its full stop and a quiz option without
+    // one, so each piece is looked up in the shape the table holds it.
+    .map(part => translate(sep === '。' ? part + sep : part).replace(/[。.]$/, ''))
+    .join(glue)
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 const RULES = [
   // "还剩 3 / 5" — a remaining/limit pair, used by fishing, clams and the quiz.
   [/^还剩 (\d+) \/ (\d+)$/, m => `${m[1]} of ${m[2]} left`],
+  // The brawl timer counts down in whole seconds: "还剩 12 秒".
+  [/^还剩 (\d+) 秒$/, m => `${m[1]}s left`],
+  // The balloon clown's spoken line counts the balloons still in his hand.
+  [/^小丑手里还有 (\d+) 个气球，放飞是免费的哦。点一个颜色，再按放飞，气球就会飞上天。$/,
+    m => `The clown has ${m[1]} balloons left, and releasing one is free. Pick a colour, then tap release, and the balloon floats up.`],
+  // The balloon ride's price line, with and without enough coins.
+  [/^热气球观光每次 (\d+) 金币，坐着热气球绕主村庄一圈，再稳稳落回原地。(.+)$/,
+    (m, tail) => `A balloon ride costs ${m[1]} coins: one loop around the main village, then a gentle landing back here. ${translate(tail)}`],
+  // The brawl dex's summary, whose three counts are live.
+  [/^大乱斗图鉴。已遇见 (\d+) 种，共 (\d+) 种，已战胜 (\d+) 种。(.+)$/,
+    (m, tail) => `Brawl dex. Met ${m[1]} of ${m[2]}, beaten ${m[3]}. ${translate(tail)}`],
+  // "PK" stays as it is: it is the badge a child taps, not a word to translate.
+  [/^和野生小动物 PK$/, () => 'PK a wild animal'],
+  [/^开始 PK$/, () => 'Start the PK'],
+  [/^点 PK 挑战吧$/, () => 'Tap PK to challenge it'],
+  [/^结果来啦！$/, () => 'Here comes the result!'],
+  // The clock chip's spoken label, which carries a mm:ss reading.
+  [/^剩余 (\d+:\d+)$/, m => `Left ${m[1]}`],
+  [/^今天剩余游玩时间 (\d+:\d+)$/, m => `Play time left today ${m[1]}`],
   [/^今天已玩 (\d+)$/, m => `Played today ${m[1]}`],
   [/^今天还剩 (\d+)$/, m => `${m[1]} left today`],
   [/^今天还能摘 (\d+)$/, m => `${m[1]} left to pick today`],
@@ -86,6 +125,8 @@ const RULES = [
   // A number with a trailing unit, which every counter in the HUD produces.
   [/^(\d+) 秒$/, m => `${m[1]}s`],
   [/^(\d+) 分钟$/, m => `${m[1]} min`],
+  // The parent panel's quick-add buttons carry a plus sign.
+  [/^\+(\d+) 分钟$/, m => `+${m[1]} min`],
   [/^(\d+) 分$/, m => `${m[1]} min`],
   [/^(\d+) 次$/, m => `${m[1]} times`],
   [/^(\d+) 个$/, m => `${m[1]}`],
@@ -100,6 +141,8 @@ const RULES = [
   // The HUD writes the level without a space, so it needs its own rule.
   [/^(\d+)级$/, m => `Level ${m[1]}`],
   [/^(\d+) 个金币$/, m => `${m[1]} coins`],
+  // A price tag written as the amount followed by the noun: "12 金币".
+  [/^(\d+) 金币$/, m => `${m[1]} coins`],
   // Reward and stat deltas, which are built as "label + amount".
   [/^经验 \+(\d+)$/, m => `XP +${m[1]}`],
   [/^金币 \+(\d+)$/, m => `Coins +${m[1]}`],
@@ -118,6 +161,11 @@ const RULES = [
   }],
   [/^(\d+) \/ (\d+)$/, m => `${m[1]} / ${m[2]}`],
   [/^今日 (\d+) \/ (\d+)$/, m => `Today ${m[1]} / ${m[2]}`],
+  // The star tasks' accessible name: a done/total pair inside a sentence.
+  [/^今日星光任务，已完成 (\d+) \/ (\d+)$/, m => `Today's star tasks, ${m[1]} of ${m[2]} done`],
+  // The rewards panel's shared-allowance note, whose coin figure is live.
+  [/^宝箱和钓鱼共用答题额度，连连看、挖蛤蜊、折纸、对战和深海秘境共用每天 (\d+) 枚小游戏金币。$/,
+    m => `The chest and fishing share the quiz allowance; matching, clams, paper folding, brawls and the deep sea share ${m[1]} mini-game coins a day.`],
   // A score out of a total, as the puzzle headers write it.
   [/^(\d+) 分 · (.+)$/, m => `${m[1]} pts · ${translate(m[2])}`],
   [/^(\d+) 关 · (.+)$/, m => `${m[1]} levels · ${translate(m[2])}`],
@@ -251,6 +299,11 @@ const RULES = [
   // generic "A · B" rule below, because that rule only needs one half to be a
   // known word: it would translate "5 分钟" and leave "最多 5 只" in Chinese.
   [/^(\d+) 分钟 · 最多 (\d+) 只$/, m => `${m[1]} min · up to ${m[2]}`],
+  // The balloon clown's bunch and the ride's ticket join halves with a dot and
+  // a live count on the left, so they must be ruled before the generic one.
+  [/^手里还有 (\{\d+\}|\d+) 个气球 · 免费放飞$/, m => `${m[1]} balloons left · release for free`],
+  [/^票价 (\{\d+\}|\d+) · 绕主村庄一圈 · 宠物在地面等你回来$/,
+    m => `Ticket ${m[1]} · one loop around the village · your pets wait on the ground`],
   [/^(.+) · 连点收网$/, m => `${translate(m[1])} · tap to pull`],  // A skill row: "黑色小狗 · 寻宝". Kept late so the numbered forms above win,
   // and it stands aside when neither half is a word the table knows, so a
   // narrower rule behind it (the ship's price tag) still gets a turn.
@@ -318,6 +371,9 @@ const RULES = [
   [/^(.+)，(已通过|未解锁)$/, m => `${translate(m[1])}, ${translate(m[2])}`],
   [/^已通过$/, () => 'cleared'],
   [/^未解锁$/, () => 'locked'],
+  // A dex slot nobody has met yet: the copy is three fullwidth question marks,
+  // which carry no ideograph, so it is a rule rather than a table entry.
+  [/^\uFF1F+$/, () => '???'],
   [/^菜园题$/, () => 'Garden quiz'],
   // A skill button and the garden helper, both naming the friend first.
   [/^(.+)，帮我去掉一个错答案$/, m => `${translate(m[1])}, take away one wrong answer`],
@@ -339,7 +395,100 @@ const RULES = [
   [/^再答对 (\d+) 题，领 1 瓶氧气$/, m => `${m[1]} more right answers for 1 tank of air`],
   [/^卖出 1 只(.+)，得 (\d+) 金币？$/, m => `Sell one ${translate(m[1])} for ${m[2]} coins?`],
   [/^已放入食材篮　共值 (\d+)$/, m => `In the food basket · worth ${m[1]}`],
-  [/^收网 (\d+) \/ (\d+)$/, m => `Pull ${m[1]} / ${m[2]}`]
+  [/^收网 (\d+) \/ (\d+)$/, m => `Pull ${m[1]} / ${m[2]}`],
+
+  // --- the newer places: brawl, balloons, paper folding, the ocean dex ------
+  // A zone list joined with a middle dot and no spaces ("森林·菜园·泳池").
+  // The generic "A · B" rule needs spaces, so this shape needs its own, and the
+  // three-part form has to be tried before the two-part one.
+  [/^([^·]+)·([^·]+)·([^·]+)$/, m => [m[1], m[2], m[3]].map(translate).join(' · ')],
+  [/^([^·]+)·([^·]+)$/, m => [m[1], m[2]].map(translate).join(' · ')],
+  [/^喂食加 (\d+) 心情，双击 伙伴选玩具$/,
+    m => `Feeding adds ${m[1]} mood; double-tap a friend to pick a toy`],
+  [/^今天已找到 (\d+) \/ (\d+)$/, m => `Found ${m[1]} / ${m[2]} today`],
+  [/^已遇见 (\d+) \/ (\d+)$/, m => `Met ${m[1]} / ${m[2]}`],
+  [/^已战胜 (\d+) \/ (\d+)$/, m => `Beaten ${m[1]} / ${m[2]}`],
+  [/^已认识 (\d+) \/ (\d+) 种$/, m => `Know ${m[1]} of ${m[2]} species`],
+  [/^最高连对 (\d+) 题$/, m => `Best streak ${m[1]} questions`],
+  // One balloon's own name. The bunch counter and the ride's ticket join two
+  // halves with a dot and a live count, so they are ruled earlier still.
+  [/^(.+)气球，点一下选它$/, m => `The ${translate(m[1])} balloon, tap to pick it`],
+  [/^起飞！绕岛一圈$/, () => 'Take off! One loop around the island'],
+  // Paper folding: the stock counters, a blueprint's two states and the shop.
+  [/^卡纸 (\d+)$/, m => `Card stock ${m[1]}`],
+  [/^贴纸 (\d+)$/, m => `Stickers ${m[1]}`],
+  [/^背包里有 (\d+) 张$/, m => `${m[1]} in your bag`],
+  [/^(.+)，需要卡纸 (\d+) 张、贴纸 (\d+) 张，材料还不够$/,
+    m => `${translate(m[1])} needs ${m[2]} card stock and ${m[3]} stickers. You do not have enough yet.`],
+  [/^(.+)，需要卡纸 (\d+) 张、贴纸 (\d+) 张，点一下开始折$/,
+    m => `${translate(m[1])} needs ${m[2]} card stock and ${m[3]} stickers. Tap to start folding.`],
+  [/^(.+)，还没解锁，需要 (\d+) 金币，点一下解锁$/,
+    m => `${translate(m[1])} is locked and costs ${m[2]} coins. Tap to unlock.`],
+  [/^(.+)，还没解锁，需要 (\d+) 金币，金币还不够$/,
+    m => `${translate(m[1])} is locked and costs ${m[2]} coins. You do not have enough yet.`],
+  [/^(.+)，还没折好，点一下去图纸桌$/,
+    m => `${translate(m[1])} is not folded yet. Tap to go to the blueprint table.`],
+  [/^(.+)，还没解锁，点一下去图纸桌$/,
+    m => `${translate(m[1])} is locked. Tap to go to the blueprint table.`],
+  [/^(.+)，折到第 (\d+) 折，共 (\d+) 折，点一下继续$/,
+    m => `${translate(m[1])}, fold ${m[2]} of ${m[3]}. Tap to carry on.`],
+  [/^还差 (\d+) 金币$/, m => `${m[1]} coins short`],
+  [/^花 (\d+) 金币买一张(.+)$/, m => `Spend ${m[1]} coins on one ${translate(m[2])}`],
+  [/^每天探索小岛，最多能找到 (\d+) 份材料。买来的材料另算。$/,
+    m => `You can find up to ${m[1]} materials a day while exploring. Bought ones do not count.`],
+  // The gem summon's allowance, and a basket cell that counts a catch.
+  [/^每天 (\d+) 次，(\d+)% 机会召唤一颗宝石$/,
+    m => `${m[1]} a day, a ${m[2]}% chance of a gem`],
+  [/^× (\d+)　(\{\d+\})$/, m => `× ${m[1]} ${m[2]}`],
+  // The same counters, but the figure sits in an inline element, so the key
+  // arrives with a placeholder where the digit would be. Either half may be a
+  // placeholder or a plain digit, so both forms are accepted.
+  [/^已遇见 (\{\d+\}|\d+) \/ (\{\d+\}|\d+)$/, m => `Met ${m[1]} / ${m[2]}`],
+  [/^已战胜 (\{\d+\}|\d+) \/ (\{\d+\}|\d+)$/, m => `Beaten ${m[1]} / ${m[2]}`],
+  [/^已认识 (\{\d+\}|\d+) \/ (\{\d+\}|\d+) 种$/, m => `Know ${m[1]} of ${m[2]} species`],
+  [/^最高连对 (\{\d+\}|\d+) 题$/, m => `Best streak ${m[1]} questions`],
+  [/^背包里有 (\{\d+\}|\d+) 张$/, m => `${m[1]} in your bag`],
+  // A friend you cannot adopt yet: "彩虹独角兽 彩虹，找精灵女王兑换".
+  [/^(.+) (.+)，找精灵女王兑换$/, m => `${translate(m[1])} ${translate(m[2])}, trade with the fairy queen`],
+
+  // --- the deep trench -----------------------------------------------------
+  // Every line here carries the name of a sea friend, so the name is looked up
+  // through the same table and stays spelled one way everywhere it appears.
+  [/^去看看(.+)，(\d+)星$/, m => `Go and see the ${translate(m[1])}, ${m[2]} ${m[2] === '1' ? 'star' : 'stars'}`],
+  [/^(.+)，(\d+)星，听它的科普小知识$/, m => `${translate(m[1])}, ${m[2]} ${m[2] === '1' ? 'star' : 'stars'}, hear a fact about it`],
+  [/^抓到(.+)啦$/, m => `Caught the ${translate(m[1])}!`],
+  [/^答对啦，抓到(.+)！$/, m => `Right! You caught the ${translate(m[1])}!`],
+  [/^选项([A-Z])，(.+)$/, m => `Option ${m[1]}, ${translate(m[2])}`],
+  // The dive counter and the streak put their number inside a bold element, so
+  // the key arrives with a placeholder instead of a digit.
+  [/^今日还能潜 (\{\d+\}|\d+) \/ (\d+) 次$/, m => `${m[1]} of ${m[2]} dives left today`],
+  [/^连对 (\{\d+\}|\d+) 题$/, m => `Streak ${m[1]} questions`],
+  [/^今日还剩 (\d+) 次$/, m => `${m[1]} dives left today`],
+  [/^\+(\d+) 金币$/, m => `${m[1]} coins`],
+  [/^挑战连续答对 (\d+) 题！答错可以再选，但连对会重新数哦。$/,
+    m => `Answer ${m[1]} in a row! A wrong pick can be tried again, but the streak starts over.`],
+  [/^读完绘本再答题，答对就能把(.+)请进图鉴哦！$/,
+    m => `Read the story, then answer the question. Get it right and the ${translate(m[1])} joins your dex!`],
+  [/^答对啦！(.+)游进了你的海洋图鉴！$/,
+    m => `Right! The ${translate(m[1])} swims into your ocean dex!`],
+  [/^答对啦！老朋友的(.+)又来拜访你啦！$/,
+    m => `Right! Your old friend the ${translate(m[1])} has come to visit again!`],
+  [/^你已经连续答对 (\d+) 题啦！$/, m => `You have answered ${m[1]} in a row!`],
+  [/^哇，(\d+) 种海洋动物全部集齐啦！$/, m => `Wow, all ${m[1]} sea animals collected!`],
+  [/^今天已经潜满 (\d+) 次啦[，！](.+)$/,
+    (m, tail) => `That is all ${m[1]} dives for today! ${translate(tail)}`],
+  [/^深海里有 (\d+) 只海洋朋友在等你！点一点它们，翻开绘本认识一下吧！$/,
+    m => `${m[1]} sea friends are waiting in the deep! Tap one to open its storybook.`],
+  // The picture-book spread and the option list are several sentences joined at
+  // build time, so the tail is split back into its pieces before translating:
+  // the table holds each story line and each option on its own.
+  [/^《(.+)》的绘本。(.*)$/,
+    (m, tail) => `The storybook of the ${translate(m[1])}. ${pieces(tail, '。')}`],
+  [/^(.+) 选一选：(.*)$/,
+    (m, tail) => `${translate(m[1])} Pick one: ${pieces(tail, '，')}`],
+  [/^海洋图鉴。已经认识了 (\d+) 种海洋动物。点一只小动物，听它的科普小知识！$/,
+    m => `Ocean dex. You have met ${m[1]} sea animals. Tap one to hear a little fact about it!`],
+  [/^老朋友(.+)又来找你玩啦！$/, m => `Your old friend the ${translate(m[1])} has come to play again!`]
 ]
 
 function applyRule(key) {

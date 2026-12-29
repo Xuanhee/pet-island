@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newGame,playerRank} from '../src/game.js'
+import {dailyCoins} from '../src/gameRewards.js'
 import {saveFile,readProgressFile} from '../src/progress.js'
 import {activePartner,setActivePartner,startFold,advanceFold} from '../src/paper.js'
 import {answerDeep,makeDeepQuestion,deepUnlocked} from '../src/deepSea.js'
@@ -42,9 +43,16 @@ test('an old save keeps its pet and shares one coin allowance across folding, de
   assert.ok(setActivePartner(restored,''))
   assert.equal(activePartner(restored),'')
   assert.ok(setActivePartner(restored,'bunny'))
-  assert.deepEqual([catchCrab(restored),catchCrab(restored),catchCrab(restored)],[10,10,0])
-  assert.equal(restored.coins,50)
-  assert.equal(restored.daily.games,50)
+  // Three catches already sit in the shared allowance (30 of it). The island's
+  // allowance is 40 coins, so exactly one more 10-coin catch fits and the rest
+  // are refused; deriving the expectation keeps this honest if the economy moves.
+  const left=dailyCoins-restored.daily.games
+  const paid=Math.min(3,Math.floor(left/10))
+  const purse=restored.coins
+  const catches=[catchCrab(restored),catchCrab(restored),catchCrab(restored)]
+  assert.deepEqual(catches,[10,10,0].slice(0,paid).concat([0,0,0].slice(paid)))
+  assert.equal(restored.coins,purse+paid*10)
+  assert.equal(restored.daily.games,30+paid*10)
   assert.equal(restored.daily.math,0)
   assert.equal(restored.daily.login,0)
 })

@@ -27,6 +27,19 @@ const validLimit=n=>Number.isInteger(n)&&n>=0&&n<=maxMinutes
 // Minutes from local midnight; null means "no cutoff". Missing legacy values mean null.
 const validCutoff=n=>n===null||(Number.isInteger(n)&&n>=0&&n<=maxCutoff)
 const validBonus=n=>BONUS_OPTIONS.includes(n)
+// The parent panel can also tune the island's own numbers (level, reward, xp,
+// coins, tickets), so those fields are validated here next to the limit: one
+// settings blob, one place that decides what a sane value is.
+const levelKeys=['plus','10','20','50','100']
+const rewardOptions=[5,10,15,20]
+const maxXp=3000
+const maxCoins=9999999
+const maxTickets=9999
+const validLevel=v=>levelKeys.includes(v)
+const validRewards=n=>rewardOptions.includes(n)
+const validXp=n=>Number.isInteger(n)&&n>=0&&n<=maxXp
+const validCoins=n=>Number.isInteger(n)&&n>=0&&n<=maxCoins
+const validTickets=n=>Number.isInteger(n)&&n>=0&&n<=maxTickets
 const validPin=s=>typeof s==='string'&&/^[0-9]{4,6}$/.test(s)
 const error=msg=>({ok:false,error:msg})
 const storageError='请允许浏览器保存本地数据，再重新打开游戏。'
@@ -97,14 +110,20 @@ async function derive(crypto,pin,salt){
   return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations},key,256)))
 }
 
+const optionalChecks={level:validLevel,rewards:validRewards,exp:validXp,coins:validCoins,tickets:validTickets}
+
 function settings(raw){
   if(raw===null)return {limit:maxMinutes}
   const data=JSON.parse(raw)
-  if(!validLimit(data?.limit)||!/^[0-9a-f]{32}$/.test(data.salt)||!/^[0-9a-f]{64}$/.test(data.digest))
+  if(!/^[0-9a-f]{32}$/.test(data.salt)||!/^[0-9a-f]{64}$/.test(data.digest))
     throw Error('无效的家长设置')
+if(Object.hasOwn(data,'limit')&&!validLimit(data.limit))throw Error('无效的家长设置')
+  for(const [name,valid] of Object.entries(optionalChecks)){
+    if(Object.hasOwn(data,name)&&!valid(data[name]))throw Error('无效的家长设置')
+  }
   // Legacy settings predate the cutoff field: missing means unrestricted (null).
   if(data.cutoff!==undefined&&!validCutoff(data.cutoff))throw Error('无效的家长设置')
-  return data
+  return {...data,limit:data.limit??maxMinutes}
 }
 
 function usage(ranges){
@@ -228,6 +247,7 @@ export function createPlayLimit({
         BONUS_OPTIONS.filter(minutes=>minutes*minute<=extraMs)
       if(!redeemReason&&!redeemOptions.length)redeemReason=REDEEM_REASONS.insufficientTime
       cursor=started&&shown()&&!paused&&!locked&&remainingMs>0?time:null
+      const {level,rewards,exp,coins,tickets}=config
       return {
         day,limit,cutoff,effectiveCutoff,usedMs,bonusMs,temporaryMs,temporaryMinutes:Math.round(temporaryMs/minute),
         cutoffExtensionMs,effectiveLimitMs,budgetRemainingMs,remainingMs,
@@ -235,7 +255,10 @@ export function createPlayLimit({
         paused,holds:[...holds],
         allowStarBonus,redeemedToday,canRedeem:!redeemReason,redeemReason,redeemOptions,
         cutoffRemainingMs:cutoff===null?null:Math.max(0,cutoffAt-time),
-        hasPin:!!config.digest,storageOk:true
+        hasPin:!!config.digest,storageOk:true,
+        // The parent panel's tuning values ride along with the snapshot so the
+        // panel can show them without a second read of storage.
+        level:level??null,rewards:rewards??null,exp:exp??null,coins:coins??null,tickets:tickets??null
       }
     }catch{
       cursor=null
@@ -245,7 +268,8 @@ export function createPlayLimit({
         locked:true,lockedReason:LOCK_REASONS.storage,
         paused,holds:[...holds],
         allowStarBonus:false,redeemedToday:false,canRedeem:false,redeemReason:REDEEM_REASONS.storage,redeemOptions:[],
-        cutoffRemainingMs:null,hasPin:true,storageOk:false
+        cutoffRemainingMs:null,hasPin:true,storageOk:false,
+        level:null,rewards:null,exp:null,coins:null,tickets:null
       }
     }
   }
@@ -286,6 +310,11 @@ export function createPlayLimit({
     if(change?.allowStarBonus!==undefined&&typeof change.allowStarBonus!=='boolean')
       return error('请选择是否允许用星光加时。')
     if(change?.newPin&&!validPin(change.newPin))return error('新密码需要 4 到 6 位数字。')
+    if(change){
+      for(const [name,valid] of Object.entries(optionalChecks)){
+        if(Object.hasOwn(change,name)&&!valid(change[name]))return error('家长设置的内容不正确。')
+      }
+    }
     try{
       const db=store(),raw=db.getItem(settingsKey),config=settings(raw)
       if(config.digest){
@@ -304,6 +333,11 @@ export function createPlayLimit({
         // undefined keeps the stored cutoff (or the legacy "missing = unrestricted").
         if(change.cutoff!==undefined)next.cutoff=change.cutoff
         if(change.allowStarBonus!==undefined)next.allowStarBonus=change.allowStarBonus
+        // The parent panel's tuning fields are optional too: a panel that only
+        // changes the time limit must not wipe the level or reward settings.
+        for(const name of Object.keys(optionalChecks)){
+          if(Object.hasOwn(change,name))next[name]=change[name]
+        }
         db.setItem(settingsKey,JSON.stringify(next))
         update()
       }
@@ -459,7 +493,13 @@ export function createPlayLimit({
     release,
     clearHolds,
     verify:pin=>authorize(pin),
-    configure:({pin,limit,newPin,cutoff,allowStarBonus}={})=>authorize(pin,{limit,newPin,cutoff,allowStarBonus}),
+    configure:(options={})=>{
+      const change={limit:options.limit,newPin:options.newPin,cutoff:options.cutoff,allowStarBonus:options.allowStarBonus}
+      for(const name of Object.keys(optionalChecks)){
+        if(options[name]!==undefined)change[name]=options[name]
+      }
+      return authorize(options.pin,change)
+    },
     dispose(){
       if(disposed)return
       disposed=true;started=false;clearTimeout(timer)

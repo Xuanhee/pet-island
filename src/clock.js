@@ -1,5 +1,8 @@
 // 顶部卡通时钟：SVG 表盘配时针 / 分针，指针随设备真实时间转动。
-// 点击后用中文朗读当前时分（不读秒）。
+// 点击后朗读当前时分（不读秒）。中文按"上午九点零五分"的口语读，
+// 英文按"It is nine oh five in the morning."读，两边都不用数字缩写，
+// 因为孩子听到的是话，不是电子表。
+import {locale} from './locale.js'
 const digits = '零一二三四五六七八九'
 const spoken = n => {
   if (n < 10) return digits[n]
@@ -10,6 +13,21 @@ const spoken = n => {
 }
 const period = hour => hour < 6 ? '凌晨' : hour < 12 ? '上午' : hour < 13 ? '中午' : hour < 18 ? '下午' : '晚上'
 
+// 英文口语：0-19 单独成词，整十与复合数按连字符拼，分钟不足十分读 "oh five"。
+const EN_ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+  'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const EN_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty']
+const enNumber = n => n < 20 ? EN_ONES[n] : EN_TENS[Math.floor(n / 10)] + (n % 10 ? '-' + EN_ONES[n % 10] : '')
+const enPeriod = hour => hour < 6 ? 'at night' : hour < 12 ? 'in the morning' : hour < 13 ? 'at noon' : hour < 18 ? 'in the afternoon' : 'in the evening'
+
+function enClockText(date) {
+  const hour = date.getHours(), minute = date.getMinutes()
+  const h = hour % 12 || 12
+  // 整点说 "nine o'clock"；不足十分说 "nine oh five"；其余 "nine twenty-five"。
+  const tail = minute === 0 ? " o'clock" : minute < 10 ? ' oh ' + EN_ONES[minute] : ' ' + enNumber(minute)
+  return 'It is ' + enNumber(h) + tail + ' ' + enPeriod(hour) + '.'
+}
+
 // 保留文本格式用于无障碍与测试；界面本身只显示指针表盘。
 export function clockLabel(date = new Date()) {
   const pad = n => String(n).padStart(2, '0')
@@ -17,6 +35,7 @@ export function clockLabel(date = new Date()) {
 }
 
 export function clockText(date = new Date()) {
+  if (locale === 'en') return enClockText(date)
   const hour = date.getHours(), minute = date.getMinutes()
   const h = hour % 12 || 12
   const minutes = minute === 0 ? '整' : minute < 10 ? '零' + digits[minute] + '分' : spoken(minute) + '分'

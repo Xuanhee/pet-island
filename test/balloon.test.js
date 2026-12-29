@@ -393,10 +393,15 @@ test('opening the balloon panel re-syncs the clown model with a day-fresh save',
   assert.ok(branch.includes('world.setClownBalloons(remainingBalloons(s))'), 'the clown model follows the refreshed save')
 })
 
-test('the wiring keeps the CRLF saves and hooks the clown into the island', () => {
+test('the wiring keeps one line ending per file and hooks the clown into the island', () => {
+  // .gitattributes pins eol=lf, so a checkout is LF on every platform. What the
+  // island needs is that a file is not half of each: mixed endings shift the
+  // patch context and make two edits of the same line collide on merge.
   for (const f of ['main.js', 'world.js', 'atlas.js', 'game.js']) {
     const lines = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').split('\n')
-    assert.equal(lines.slice(0, -1).filter(l => !l.endsWith('\r')).length, 0, f + ' keeps CRLF line endings')
+    const crlf = lines.slice(0, -1).filter(l => l.endsWith('\r')).length
+    const total = lines.length - 1
+    assert.ok(crlf === 0 || crlf === total, f + ' keeps one line ending, not ' + crlf + '/' + total)
   }
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
   for (const bit of ["case 'clownNpc'", "case 'balloonPick'", "case 'balloonRelease'", 'world.releaseClownBalloon', 'world.setClownBalloons', "if(page==='balloon')", "act!=='balloonRelease'", 'restoreBalloonFocus', "import './balloon.css'"]) {

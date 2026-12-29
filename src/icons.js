@@ -1095,3 +1095,170 @@ Object.assign(artwork,{
     line('M60 60 Q56 72 54 75','b98a5c',2.6)+
     r(43,75,14,11,3,'b98a5c','94512a',2.6)+
     spark(74,14,.11,'fff797')})
+
+// ---------------------------------------------------------------------------
+// The word book draws every card from the lexicon id, so an id without art
+// silently falls back to a paw print and the card looks broken. These are the
+// entries the lexicon can file that had no drawing yet: the places a child can
+// tap and the three verbs the tool buttons speak.
+// ---------------------------------------------------------------------------
+const conifer = (x,y,s) => place(x,y,s,
+  p('M50 6 L74 44 H26Z','clover','2b7a44',3)+
+  p('M50 30 L84 78 H16Z','lime','2b7a44',3)+
+  line('M50 78 V96','8b5a33',7)+gleam('M40 60 L50 44',4))
+const broadleaf = (x,y,s) => place(x,y,s,
+  dot(50,34,28,'lime','2e8046',3.5)+dot(30,50,20,'clover','2e8046',3)+dot(70,50,20,'clover','2e8046',3)+
+  line('M50 66 V96','8b5a33',7)+gleam('M36 26 Q42 18 50 17',4))
+const waveLine = (y,c='a8ecff') => line('M6 '+y+' Q20 '+(y-9)+' 34 '+y+' T62 '+y+' T90 '+y,c,5)
+
+Object.assign(artwork,{
+  // A striped tower on a rock, with the lamp lit: the landmark the reef map
+  // points at, not a generic house.
+  lighthouse:
+    line('M42 74 L38 30 H62 L58 74Z','milk','b8623a',3.5)+
+    p('M38 30 H62 L58 74 H42Z','milk')+
+    p('M40 42 H60 L59 54 H41Z','red','b1332b',2.5)+
+    p('M42 62 H58 L57 73 H43Z','red','b1332b',2.5)+
+    r(34,22,32,10,4,'charcoal','2b2a36',3)+
+    r(40,8,20,16,5,'honey','a95c22',3)+
+    r(44,11,12,10,4,'sunshine','fff6c2',2.6)+
+    p('M38 8 H62 L50 1Z','red','a93026',3)+
+    line('M50 1 V-6','8b5a33',3)+
+    line('M36 18 L6 8 M64 18 L94 8','ffe98a',5)+
+    e(50,84,44,15,'steel','8a9aa6',3)+e(50,86,30,9,'c9d6de')+
+    waveLine(95,'2fb3c9')+spark(84,30,.13,'fff797'),
+  forest: conifer(26,58,.62)+conifer(74,62,.52)+conifer(50,44,.78)+
+    e(50,92,46,8,'2f8a4c')+gleam('M34 84 Q50 78 66 84',4),
+  woods: broadleaf(28,54,.62)+broadleaf(74,58,.54)+broadleaf(50,40,.8)+
+    e(50,92,46,8,'3f9a52')+dot(28,88,5,'ffd75e')+dot(70,92,4,'ff9a6a'),
+  ocean:
+    p('M0 46 H100 V100 H0Z','sea')+
+    p('M0 46 Q18 34 36 46 T72 46 T108 46 V100 H0Z','lagoon','1d8fa8',3)+
+    p('M0 62 Q18 50 36 62 T72 62 T108 62 V100 H0Z','sky','2b7fa8',3)+
+    line('M12 54 Q20 48 28 54 M58 54 Q66 48 74 54','d6fbff',4)+
+    place(50,76,.52,artwork.fish)+
+    dot(22,34,7,'d6fbff')+dot(30,20,4,'d6fbff')+dot(14,22,3,'d6fbff'),
+  beach:
+    p('M2 62 Q30 44 58 56 Q82 66 98 60 V100 H2Z','sunshine','d99b3c',3)+
+    p('M2 74 Q34 60 62 72 Q84 80 98 76 V100 H2Z','apricot','d99b3c',2.5)+
+    place(30,72,.42,artwork.shell)+
+    star(70,74,.34,'peach','c2653a',3)+
+    line('M8 92 Q26 86 44 92 M56 94 Q74 88 92 94','fff3c9',4)+
+    p('M6 44 Q22 30 42 36 Q30 46 6 44Z','milk','c99a5c',2.5),
+  scarecrow:
+    line('M50 30 V96','9a6634',7)+
+    line('M18 48 H82','9a6634',6)+
+    p('M30 40 H70 L64 78 Q50 84 36 78Z','sky','2f7fa0',3)+
+    p('M38 46 H62 L60 60 H40Z','milk','2f7fa0',2)+
+    line('M48 40 V78 M52 40 V78','ffd75e',3)+
+    line('M18 48 L14 58 M82 48 L86 58','ffd75e',4)+
+    line('M22 44 L14 40 M78 44 L86 40','ffd75e',4)+
+    dot(50,24,15,'ffdca0','c68a4a',3)+
+    both(dot(45,23,2.4,'3a2b22'))+
+    line('M45 30 Q50 34 55 30','b0713a',2.6)+
+    p('M28 18 H72 L66 8 Q50 2 34 8Z','straw','c08a2c',3)+
+    line('M32 14 H68','a9741f',3)+
+    e(50,94,30,7,'2f8a4c'),
+  mill:
+    line('M46 44 H54 L58 88 H42Z','shell','b08a55',3)+
+    p('M46 44 H54 L58 88 H42Z','shell')+
+    line('M44 60 H56 M43 74 H57','c9a271',2.5)+
+    p('M50 34 L62 44 H38Z','red','a93026',3)+
+    rot(18,r(46,10,8,34,3,'milk','a8794a',2.5),50,44)+
+    rot(108,r(46,10,8,34,3,'milk','a8794a',2.5),50,44)+
+    rot(198,r(46,10,8,34,3,'milk','a8794a',2.5),50,44)+
+    rot(288,r(46,10,8,34,3,'milk','a8794a',2.5),50,44)+
+    dot(50,44,5,'brown','8b5139',2)+
+    e(50,92,34,8,'2f8a4c')+spark(80,20,.14,'fff797'),
+  harbor:
+    p('M4 66 H96 V100 H4Z','sea')+
+    waveLine(76,'9fe6f7')+waveLine(90,'9fe6f7')+
+    line('M14 62 V84 M34 62 V84 M54 62 V84 M74 62 V84','9a6634',6)+
+    r(8,56,84,10,3,'wood','8c5227',3)+
+    line('M14 64 H88','d69a56',3)+
+    p('M62 30 H86 L80 54 H68Z','red','a93026',3)+
+    line('M74 30 V6','8b5a33',4)+
+    p('M75 8 L94 16 L75 24Z','milk','b8623a',2.5)+
+    dot(66,44,2.6,'2a2530')+dot(72,44,2.6,'2a2530')+dot(78,44,2.6,'2a2530')+
+    line('M18 20 Q24 12 32 12','fff8db',3),
+  library:
+    r(12,44,76,48,6,'wood','8a5028',3.5)+
+    r(16,48,68,40,4,'honey')+
+    line('M18 62 H82 M18 76 H82','a25f2c',3)+
+    [22,32,42,52,62,72].map((x,i)=>r(x,50+(i%2)*14,8,12,2,['red','sky','lime','gold','grape','lagoon'][i],'8b5a33',2)).join('')+
+    p('M4 46 L50 12 L96 46 Q100 50 96 54 H4 Q0 50 4 46Z','clover','2c7a45',3.5)+
+    dot(50,34,9,'lime','2c7a45',2.5)+
+    line('M50 58 V70','8b5a33',3)+
+    place(50,80,.30,artwork.book),
+  petstore:
+    r(10,42,80,50,8,'shell','a06a3c',3.5)+
+    p('M4 44 L50 10 L96 44 Q100 48 92 50 H8 Q0 48 4 44Z','berry','a93026',3.5)+
+    r(30,62,40,30,5,'milk','c08a4a',3)+
+    r(34,66,32,22,4,'lagoon')+
+    place(50,77,.36,paw('fff6de'))+
+    gleam('M18 56 H30',3.5)+
+    line('M22 42 V32 M78 42 V32','8b5a33',4)+
+    dot(22,30,5,'gold','c08a2c',2.4)+dot(78,30,5,'gold','c08a2c',2.4),
+  // Verbs: the tool the child taps, not the thing it makes.
+  dig: rot(22,r(46,20,10,50,5,'toast','995228',4)+
+    p('M26 62 Q26 54 36 54 H64 Q74 54 74 62 V72 Q72 88 50 96 Q28 88 26 72Z','sky','157591',4)+
+    p('M36 66 Q50 58 64 66 Q64 80 50 88 Q36 80 36 66Z','sea')+
+    r(42,6,16,18,5,'honey','a2552a',3.5)+gleam('M46 10 L48 18',3))+
+    p('M8 84 Q22 72 42 80 Q56 86 44 94 H8Z','earth','a9743c',2.5)+
+    dot(20,88,3,'fff3c9')+dot(34,90,2.4,'fff3c9'),
+  fishAction:
+    line('M14 88 Q34 30 82 24','8b5a33',5)+
+    line('M82 24 Q90 40 84 56','d8e6ef',3)+
+    p('M84 56 Q90 62 86 68 Q80 64 84 56Z','steel','7d8a99',2.5)+
+    place(46,74,.40,artwork.fish)+
+    p('M40 20 Q52 10 66 14 Q58 24 40 20Z','sky','2b7fa8',2.5)+
+    waveLine(94,'4fc3d8')+
+    spark(70,8,.12,'fff797'),
+  play:
+    p('M50 8 L86 44 L50 92 L14 44Z','red','a93026',3.5)+
+    p('M50 8 L86 44 L50 92Z','gold')+
+    line('M50 8 V92 M14 44 H86','a93026',2.6)+
+    line('M50 92 Q56 100 44 100','a93026',3)+
+    spark(78,18,.13,'fff797')+spark(24,74,.11,'fff797')+
+    dot(20,18,9,'sky','2b7fa8',2.6)+dot(20,18,4,'milk'),
+  cook: rot(-8,r(16,40,68,48,10,'red','a93026',3.5)+
+    r(12,34,76,12,5,'charcoal','2b2a36',3)+
+    line('M30 34 Q26 16 38 10 M50 34 Q46 12 60 8 M70 34 Q68 20 78 16','dbe7f0',5)+
+    gleam('M22 54 H34',4))+
+    p('M22 88 H78','8b5a33',4),
+  harvest:
+    e(50,60,40,26,'honey','a2552a',3.5)+
+    p('M12 58 Q50 40 88 58 L82 84 Q80 92 68 92 H32 Q20 92 18 84Z','toast','a2552a',3.5)+
+    line('M20 70 H80 M24 82 H76','c87526',3)+
+    place(40,52,.34,artwork.carrot)+place(64,50,.30,artwork.apple)+
+    line('M50 58 Q50 34 50 26','2f8a4c',3)+
+    p('M50 30 Q40 22 42 12 Q54 14 54 28Z','lime','2f8a4c',2.4)+
+    gleam('M28 64 L30 74',3),
+  feed:
+    e(50,58,40,18,'milk','b08a55',3.5)+
+    p('M14 56 Q14 50 24 50 H76 Q86 50 86 56 L82 82 Q80 92 50 92 Q20 92 18 82Z','shell','b08a55',3.5)+
+    p('M20 58 Q50 44 80 58 Q78 70 50 70 Q22 70 20 58Z','apricot','c08a4a',2.5)+
+    [[34,62],[50,58],[66,62],[42,66],[58,66]].map(([x,y])=>dot(x,y,3.2,'ffd75e','c08a2c',1.6)).join('')+
+    line('M20 76 H80','c9a271',3)+
+    place(50,40,.30,artwork.heart)
+})
+
+// A place the child taps that shares its shape with an existing drawing: the
+// cottage is the house, the shop's pet window is the shop. Aliasing keeps one
+// drawing to maintain instead of two near-identical ones.
+Object.assign(artwork,{cottage:artwork.house})
+
+// Prayer at the fountain: two cupped hands under a rising spark, so the card
+// reads as the action rather than as the fountain it happens at.
+Object.assign(artwork,{
+  pray:
+    dot(50,26,16,'sunshine','d99b3c',3)+
+    star(50,26,.42,'fff7c2','e0a12c',2)+
+    line('M50 4 V12 M26 12 L31 18 M74 12 L69 18','ffd75e',3.5)+
+    p('M12 62 Q12 54 22 54 H36 Q44 54 44 62 V74 Q44 92 28 92 Q12 92 12 74Z','skin','c98a52',3)+
+    p('M88 62 Q88 54 78 54 H64 Q56 54 56 62 V74 Q56 92 72 92 Q88 92 88 74Z','skin','c98a52',3)+
+    line('M17 62 V72 M83 62 V72','e8b07a',3)+
+    p('M44 78 Q50 72 56 78 Q56 92 50 92 Q44 92 44 78Z','skin','c98a52',2.5)+
+    gleam('M20 66 Q22 60 28 60',3.5)+
+    e(50,96,40,6,'sky','2b7fa8',2.5)
+})

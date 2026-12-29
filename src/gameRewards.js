@@ -1,6 +1,6 @@
 // All mini-games share the same five rewards per local day. Other sources
 // (login, practice) keep separate allowances in the same daily record.
-export const dailyCoins=50, gamePrize=10
+export const dailyCoins=40, gamePrize=10
 export function dateString(date){
   return [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-')
 }

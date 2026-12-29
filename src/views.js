@@ -1,12 +1,13 @@
-import {versionLabel} from './version.js'
 import {nameOf} from './profile.js'
 import {islandTime} from './daylight.js'
 import {seaLife,seaMenu,seaDish,rarity} from './diving.js'
 import {diveLine} from './diveLines.js'
 import {icon} from './icons.js'
 import {unicornCost} from './game.js'
-import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,equips,equipSlots,ingredients,resources,cost,shipPrice,recipes,cookSeconds,levels,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,fishingLeft,rewardLimits} from './game.js'
+import {animals,names,treasureValues,crops,cropLeft,snacks,cans,meals,toys,gear,equips,equipSlots,ingredients,resources,cost,shipPrice,recipes,cookSeconds,levels,today,playerRank,xpLimit,xpThresholds,skillCost,foodFullness,foodMood,toyXp,toyMood,moodValue,hungry,canGoOut,canSkill,skills,dailyStatus,dailyCaps,fishingLeft,fishingLimit,clamRounds,rewardLimits} from './game.js'
 import {readQuestion} from './math.js'
+import {readBook,allWords,progress,label} from './wordbook.js'
+import {study, studyChoices, locale, localeChoices} from './locale.js'
 import {deepUnlocked} from './deepSea.js'
 import {THEMES,themeNames} from './theme.js'
 
@@ -28,7 +29,7 @@ export const skillSpeech=[
   '小兔会浇水。它能给所有的种子一起浇水！',
   '小狐狸会帮忙收菜。请它帮忙，能多收一个果实。',
   '小鹦鹉会加时间。采蘑菇的时候，可以多玩五秒！',
-  '小企鹅会找朋友。每一盘消消乐，都能多提示一次！',
+  '小企鹅会找朋友。每一盘连连看，都能多提示一次！',
   '彩虹独角兽每天可以召唤一次宝石，有一半的机会成功哦！'
 ]
 const levelTag=n=>'<span class="rank-tag">'+i('star')+n+'级</span>'
@@ -83,21 +84,41 @@ function card(act,ico,title,bottom,cls='',badge=''){
 export function hud(s){
   const r=playerRank(s)
   const profile=button('levels','<span class="avatar">'+i('player')+levelTag(r.level)+'</span><span class="identity"><b>'+nameOf(s)+'</b><span class="xp-track"><span style="width:'+r.progress*100+'%"></span></span></span>','profile',nameOf(s)+'，'+r.level+'级，查看经验和新地区')
-  const wallet=button('math',i('coin')+'<b>'+s.coins+'</b><span>'+i('plus')+'</span>','wallet','金币 '+s.coins+'，去答题')
+  // The "+" is a door to the purse, not a shortcut into a quiz. It used to fire
+  // the quiz action, so a child tapping it to look at their coins was asked
+  // "start answering?" instead of seeing what they had. It now opens the daily
+  // coin panel, which is the one screen that shows today's progress and every
+  // way left to earn more.
+  const wallet=button('rewards',i('coin')+'<b>'+s.coins+'</b><span>'+i('plus')+'</span>','wallet','金币 '+s.coins+'，看看今天还能赚多少')
+  const count=bookCount(s)
   const starTasks=s.starBank?.daily?.tasks||[]
   const starDone=starTasks.filter(task=>task.done).length
   const starTask=button('starTasks',i('star')+'<b class="star-task-count">'+starDone+'/'+starTasks.length+'</b>','circle star-task','今日星光任务，已完成 '+starDone+' / '+starTasks.length)
-  const controls=starTask+ib('audio',s.sound?'sound':'mute',s.sound?'静音':'打开声音')+ib('settings','settings','设置')
+  const controls=starTask+button('wordbook',i('book')+(count?'<b class="word-count">'+count+'</b>':''),'circle wordbook-btn','我的单词本')+ib('audio',s.sound?'sound':'mute',s.sound?'静音':'打开声音')+ib('settings','settings','设置')
   const nav=[['home','回家'],['garden','菜园'],['math','答题'],['shop','商店'],['rewards','奖励'],['map','探险']]
   const bar=nav.map(([name,text])=>button(name,'<span>'+i(name==='home'?'house':name==='rewards'?'gift':name)+'</span><b>'+text+'</b>','dock-item dock-'+name,text)).join('')
   const p=pet(s)
   const low=hungry(p),sad=!moodValue(p)
   const text=(low?'饿了'+i('satiety')+p.fullness:'')+(sad?i('sad')+'想陪玩':'')
-  const need=text?button('home',i(s.active)+p.name+text,'hunger-tag',low?'回家喂'+p.name:'回家陪'+p.name+'玩'):''
-  return '<div class="status">'+profile+wallet+need+'</div><div class="controls">'+controls+'</div><nav aria-label="小岛活动">'+bar+'</nav>'
+  // The tag is one line by design, and in English ("Biscuit Hungry 38 Wants to
+  // play") it is wider than a phone. It used to be clipped at the screen edge,
+  // so the second half of the sentence never appeared. The content is written
+  // twice and the pair drifts left when it does not fit, which is the only way
+  // to show the whole line without wrapping a pill into two rows. A short tag
+  // stays still: only a tag that actually overflows is marked as scrolling.
+  const line=i(s.active)+p.name+text
+  const copies='<span class="tag-track"><span class="tag-copy">'+line+'</span><span class="tag-copy" aria-hidden="true">'+line+'</span></span>'
+  const need=text?button('home','<span class="tag-window">'+copies+'</span>','hunger-tag',low?'回家喂'+p.name:'回家陪'+p.name+'玩'):''
+  return '<div class="topbar"><div class="status">'+profile+wallet+need+'</div><div class="controls">'+controls+'</div></div><nav aria-label="小岛活动">'+bar+'</nav>'
 }
 
 export const cookingLine='锅里正在做饭，等一会儿就好啦！'
+// The badge on the word-book button: a child who has never tapped anything
+// should not see a zero, so an empty book stays quiet.
+function bookCount(s){
+  const n=progress(readBook(s)).known
+  return n>0?n:0
+}
 export function cookingBar(cook,now=Date.now()){
   const {id,start,end}=cook,amount=Math.max(0,Math.min(1,(now-start)/(end-start)))
   return '<div class="pot-progress">'+i(id)+'<div><div><b>'+names[id]+'</b><span data-pot-left>'+Math.ceil((1-amount)*(end-start)/1000)+' 秒</span></div>'+
@@ -113,7 +134,7 @@ export function makePanel(s,page,sub,q,which){
   if(page==='captain'||page==='orderShip'){
     title='海盗爷爷';emblem='ship';cls='narrow captain-offer'
     const ready=s.coins>=shipPrice,order=page==='orderShip'
-    read=s.ownsShip?'准备好了吗？一起出海吧！':order||ready?'要用十万枚金币，买下这艘海盗船吗？':'小船长，你好呀！这艘海盗船要十万枚金币，慢慢攒吧！'
+    read=s.ownsShip?'准备好了吗？一起出海吧！':order||ready?'要用一万枚金币，买下这艘海盗船吗？':'小船长，你好呀！这艘海盗船要一万枚金币，慢慢攒吧！'
     const wanted=order?'确定买下海盗船？':'海盗船'
     const label=s.ownsShip?(canGoOut(p)?'带上'+p.name+'出海兜风？':nameOf(s)+'去出海兜风？'):wanted+'　'+coins(shipPrice)
     const start=s.ownsShip?big('sail','ship','确认出海','gold'):!ready?'':order?
@@ -122,8 +143,8 @@ export function makePanel(s,page,sub,q,which){
       (!s.ownsShip?'<div class="details">我有 '+s.coins+' 枚金币'+(ready?'':' · 还差 '+(shipPrice-s.coins)+' 枚')+'</div>':'')+
       row(big('exit','back',start?'取消':'慢慢攒','small')+start)
   }else if(page==='poolAsk'){
-    title='泳池消消乐';emblem='duck';cls='narrow pool-invite'
-    read='要玩泳池消消乐吗？'
+    title='泳池连连看';emblem='duck';cls='narrow pool-invite'
+    read='要玩泳池连连看吗？'
     body='<div class="invite-art">'+i('duck')+i('bubbles')+i('duck')+'</div>'+
       '<div class="greeting">'+read+'</div>'+
       row(big('exit','back','先不玩','small')+big('playPool','check','玩','gold'))
@@ -150,7 +171,7 @@ export function makePanel(s,page,sub,q,which){
       line='<div class="tenframes">'+tens(a)+opmark+tens(b)+'</div>'
     }
     let status=q.done?'答对啦！':tried.length?'再试一次':'选一选'
-    read=q.done?(q.reward.rewarded?'答对啦！得到'+q.reward.coins+'个金币。':'答对啦，继续加油！'):readQuestion(q)
+    read=q.done?(q.reward.rewarded?'答对啦！得到'+q.reward.coins+'个金币。':'答对啦，继续加油！'):readQuestion(q,locale)
     if(crop){
       if(q.done){
         status=q.reward.ripe?'成熟啦！':'提前 1 小时！'
@@ -228,7 +249,7 @@ export function makePanel(s,page,sub,q,which){
     title='我的伙伴';emblem='paw';back='home';wallet=true;cls='friend-book'
     const outside=Object.keys(s.friends).filter(id=>!s.residents.includes(id))
     const away=outside[0]
-    read=away?'家里可以住五只伙伴。点一下，就能换伙伴啦！':'点喜欢的伙伴，带它回家吧。'
+    read=away?'家里可以住六只伙伴。点一下，就能换伙伴啦！':'点喜欢的伙伴，带它回家吧。'
     body=grid(Object.entries(animals).map(([id,v])=>{
       const old=s.friends[id],name=old?.name||v.name,active=a===id
       const sad=old&&!moodValue(old),low=old&&hungry(old)
@@ -330,12 +351,28 @@ export function makePanel(s,page,sub,q,which){
   }else if(page==='rewards'){
     title='每日奖励';emblem='coin';cls='earnings'
     read='每天来玩，做算术，玩小游戏，都能得到金币！'
-    const progress=[['house','登录',day.login],['math','答题',day.math],['duck','小游戏',day.games]]
-    body='<div class="cash-total">'+i('coin')+day.total+' / 150</div>'+progress.map(([ico,label,value])=>
-      '<div class="cash-line">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+value*2+'%"></em></span><strong>'+value+' / 50</strong></div>').join('')+
-      '<p class="cash-note">宝箱和钓鱼共用答题额度。消消乐、挖蛤蜊、折纸、对战和深海秘境共用每天 50 枚小游戏金币。<br>祈福、卖宝藏和卖鱼的金币另算。</p>'+
-      row(big('math','math','答题','small gold')+big('go:pool','duck','消消乐','small')+big('go:beach','shovel','挖蛤蜊','small')+
-        big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small gold'))
+    const caps=dailyCaps(s)
+    const progress=[['house','登录',day.login,caps.login],['math','答题',day.math,caps.math],['duck','小游戏',day.games,caps.games],
+      ['fountain','祈福',day.prayer,caps.prayer]]
+    // A row is complete when it filled its own cap. Prayer can end the day at
+    // 0 of 0 after a snack-only wish, which is "nothing left to earn" rather
+    // than "earned everything", so a zero cap never counts as full.
+    const full=(value,cap)=>cap>0&&value>=cap
+    // Every entry point earns from one of two shared purses: the chest quiz and
+    // fishing both draw the arithmetic allowance, the pool and clam digging both
+    // draw the games allowance. A button turns blue once its own purse is empty,
+    // so the colour always answers "can I still earn coins here today?".
+    // "spent" is deliberately not called "full": on the progress rows above,
+    // "full" means the row is complete, which is the opposite of a dry purse.
+    const purse=source=>source==='math'?full(day.math,caps.math):full(day.games,caps.games)
+    const tone=source=>'small '+(purse(source)?'spent':'gold')
+    body='<div class="cash-total">'+i('coin')+day.total+' / '+(caps.login+caps.math+caps.games+caps.prayer)+'</div>'+
+      progress.map(([ico,label,value,cap])=>
+      '<div class="cash-line'+(full(value,cap)?' full':'')+'">'+i(ico)+'<b>'+label+'</b><span><em style="width:'+(cap>0?Math.min(100,value*100/cap):0)+'%"></em></span><strong>'+value+' / '+cap+'</strong></div>').join('')+
+      '<p class="cash-note">宝箱和钓鱼共用答题额度，连连看、挖蛤蜊、折纸、对战和深海秘境共用每天 '+caps.games+' 枚小游戏金币。<br>祈福每天一次，可能给 20 枚金币或一份食材；卖宝藏和卖鱼的金币另算。</p>'+
+      row(big('math','math','答题',tone('math'))+big('fishing','fish','钓鱼',tone('math'))+big('go:pool','duck','连连看',tone('games'))+
+        big('go:beach','shovel','挖蛤蜊',tone('games'))+
+        big('go:fountain',s.blessing.surprise?'starwing':'fountain',s.blessing.surprise?'找宝藏':s.blessing.date===today()?'已祈福':'祈福','small '+(s.blessing.date===today()?'spent':'gold')))
   }else if(page==='basket'){
     title='食材篮';cls='pantry'
     read='这是你的食材篮。点一点，听听它叫什么吧！'
@@ -386,38 +423,70 @@ export function makePanel(s,page,sub,q,which){
     const has=s.today===today()
     read=has?'明天还有礼物。':'给你准备了一份小礼物，打开看看吧。'
     body='<div class="portrait">'+i(has?'check':'gift')+'</div><div class="greeting">'+(has?'明天再来哟':'今天的礼物')+'</div>'+row(has?big('exit','check','好呀'):big('claim','gift','拆开','gold'))
+  }else if(page==='wordbook'){
+    // The word book is the visible half of touch-to-hear: every thing the child
+    // has named, in the order the lexicon groups them, with the count so far.
+    // Tapping a card says the word again rather than opening a lesson.
+    const book=readBook(s),found=allWords(book),total=progress(book)
+    title='我的单词本';emblem='book';cls='wordbook'
+    const empty=!found.length
+    read=empty?'点一点岛上的东西，听到的词就会收到这里来。':'你已经认识 '+total.known+' 个词啦。点一个，再听一遍。'
+    // The card says the same name the island says when the thing is tapped, and
+    // carries the study spelling as a small trailing badge. Putting the English
+    // on top and glossing it below inverted the design: the sound leads, the
+    // spelling follows, and the child reads the word they already know.
+    const cells=found.map(id=>card('word:'+id,id,label(id,locale),'','word-card',study===locale?'':label(id,study))).join('')
+    body=(empty?'<div class="wordbook-empty">'+i('book')+'<b>还没有单词</b><span>去岛上点一点吧</span></div>':
+      '<div class="wordbook-total">'+i('book')+'<b>'+total.known+'</b><span>/ '+total.total+'</span></div>'+
+      grid(cells,3,'word-grid'))+
+      row(big('exit','close','合上','small')+(found.length?big('sayAll','speak','全部听一遍','gold small'):''))
   }else if(page==='settings'){
     title='小岛设置';cls='options'
     const time=islandTime(Date.now(),s.morningAt)
-    const tabLevels=['plus','10','20','50','100'].map(k=>button('level:'+k,levels[k],'mode '+(s.level===k?'chosen':''))).join('')
-    read='这里可以选择题目难度，打开或关闭声音，还可以切换节日主题。'
+    read='这里可以打开或关闭声音，还可以切换节日主题。题目难度和每日奖励由家长后台设置。'
     const toggle=(key,label,val)=>button(key,label+'<span class="switch '+(val?'on':'')+'"></span>','toggle')
+    // The study language is the one setting that changes what a tap is named
+    // in, so it sits with the sound switches rather than in the parent panel.
+    // The label says what the choice is, not what it does: "点东西时读" was a
+    // verb, so the row read as an on/off switch and the two language buttons
+    // under it looked like a second, conflicting way to turn reading on.
+    const learn=studyChoices.map(c=>button('learn:'+c.id,c.label+(c.id===study?'<span class="switch on"></span>':'<span class="switch"></span>'),'toggle')).join('')
+    // The island's own language is a separate choice from the one a tap is
+    // named in, so a family can read the whole island in English while the word
+    // book still teaches Chinese, or the other way round.
+    const tongue=localeChoices.map(c=>button('lang:'+c.id,c.label+(c.id===locale?'<span class="switch on"></span>':'<span class="switch"></span>'),'toggle')).join('')
+    // The festival theme is a look-only choice: it swaps the island's dressing
+    // and never touches progress, so it sits beside the language rows.
     const themePick=THEMES.map(k=>button('theme:'+k,i(k==='christmas'?'snow':'outside')+themeNames[k],'mode '+(s.theme===k?'chosen':''),'',false,'aria-pressed="'+(s.theme===k)+'"')).join('')
     body='<div class="island-manage">'+button('customize',i('player')+'我的形象')+button('parents',i('lock')+'家长后台')+'</div>'+
-    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><h3>数学难度</h3><div class="modes ranges">'+tabLevels+'</div><div class="allowance"><h3>每日奖励</h3>'+rewardLimits.map(n=>button('limit:'+n,n+' 题','mode '+(s.limit===n?'chosen':''))).join('')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录、答题、小游戏各 50 金币，共 150。祈福和卖宝藏另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music&&s.sound)+'</div>'+
-    '<p class="rules">朗读只使用设备上的本地中文语音。</p>'+
+    '<div class="day-state">'+i(time.night?'star':'outside')+(time.night?'夜晚':'白天')+'　'+time.changeAt+(time.night?' 天亮':' 天黑')+'</div><p class="rules">宝箱和钓鱼共用，今天还可领 '+day.left+' 次。<br>每天登录和小游戏各 '+day.maximum+' 金币，答题按每天 '+day.limit+' 题分完 '+day.maximum+' 金币，祈福每天一次可能给 20 金币。卖宝藏和卖鱼的金币另算。</p><div class="modes">'+toggle('audio','声音和朗读',s.sound)+toggle('music','背景音乐',s.music)+'</div>'+
+    '<div class="modes"><span class="mode-label">点东西时读哪种语言</span>'+learn+'</div>'+
+    '<div class="modes"><span class="mode-label">小岛说什么语言</span>'+tongue+'</div>'+
+    '<p class="rules">点东西时读：点岛上的地标、菜篮子里的食材、宝石柜里的宝藏、单词本里的词，会先读这个语言，再读小岛的语言（两种一样时只读一遍）。地标只在第一次点的时候读，之后保持安静。</p>'+
+    '<p class="rules">小岛说什么语言：面板说明、提示、题目，以及收菜、喂食、挖沙这类操作提示都用这个语言。两者可以不同，比如岛上说中文，点东西时读英文。</p>'+
+    '<p class="rules">朗读需要设备上有对应语言的语音；如果没有，游戏会安静进行，其他声音不受影响。</p>'+
     '<h3>节日主题</h3><div class="modes themes">'+themePick+'</div><p class="rules">圣诞主题会给小岛和房间换上冬日装扮，随时可以换回来。</p>'+
     '<div class="details">完成 <b>'+s.total+'</b> 题　·　一次答对 <b>'+s.first+'</b> 题　·　收菜 <b>'+s.harvests+'</b> 次</div>'+
     row(big('recent','star','练习记录','small')+big('guide','map','怎么玩','small gold'))+
-    '<div class="save">'+button('backup','导出进度')+button('restore','导入进度')+'</div>'+
-    '<p class="rules">爪爪岛 · 公开版 '+versionLabel+'</p>'
+    '<div class="save">'+button('backup','导出进度')+button('restore','导入进度')+'</div>'
   }else if(page==='recent'){
     title='练习记录';emblem='star';back='settings'
     read='最近完成的十道题。'
     body='<div class="record">'+(s.recent.length?s.recent.map(k=>'<div><b>'+k.a+' '+(k.op==='+'?'+':'−')+' '+k.b+' = '+k.answer+'</b><span>'+i(k.ok?'star':'heart')+(k.ok?'一次答对':k.miss?'小鱼游走了':'再试成功')+'</span></div>').join(''):'还没有答题记录')+'</div>'+row(big('math','math','去答题','gold'))
   }else if(page==='restore'){
     title='导入进度';emblem='bag';back='settings';cls='narrow'
+    read='替换当前游戏进度吗？导入以后，现在的进度就没有啦。'
     body='<div class="portrait">'+i('bag')+'</div><div class="greeting">替换进度、任务和星光余额？</div><div class="details">'+sub+'</div>'+row(big('confirm','check','确认导入')+big('settings','back','取消','gold'))
   }else if(page==='guide'){
     title='怎么玩';emblem='map';back='settings'
     const tips=[['math','点宝箱答题，每天前 '+s.limit+' 题有奖'],['garden','浇水后 2 小时成熟，点一块地答题，答对提前 1 小时，每天 5 题'],['home','点小屋门回家，喂食、换装'],['home','点一下摸摸伙伴，连点两下挑玩具','ball'],['home','饱食低于 40 会饿，低于 10 留在家','satiety'],['home','心情 7 天慢慢降到 0。心情为 0 会在家休息。喂食或陪玩就能恢复','mood'],['home','夜里点床，睡一觉就天亮啦','moon'],['shop','点店门进店，找机器人买东西'],['go:woods','点森林里的绿门，去树屋图书馆'],['go:woods','摇一摇橙色树，每天能捡 3 根木头','wood'],['go:garden','菜园旁的大苹果，每天能摘 3 个'],['kitchen','收菜、挖海鲜，进小屋做饭']]
-    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 5 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池消消乐 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'],['go:paper','点纸艺工坊的门，先折一下再答对题目，折好的伙伴会跟着你散步','paper'],['go:paper','摘果、钓鱼、探险都可能找到卡纸和贴纸，也能用金币补买','sticker'],['brawlDex','在野外散步时小概率遇到野生小动物，走近点它头上的 PK。它抬爪子的时候赶紧答对，就能抢先出手。答错或来不及就被它打一下。每天前 5 场胜利有机会得到奖励，输了不丢东西','paw'])
+    tips.push(['go:woods','森林每天采蘑菇 2 轮，过 6 关得 1 张券，攒 10 张白天找绿树叶换邀请函','elf'],['go:cove','找美人鱼，去海底解谜','mermaid'],['fishing','点鱼竿钓鱼，每天 '+fishingLimit+' 次'],['go:shipyard','船坞找海盗爷爷，看看海盗船','ship'],['go:pool','泳池连连看 30 关，每天免费提示 1 次'],['go:beach','找冒泡的小沙坑，挖 5～8 下，每天 '+clamRounds+' 轮'],['go:fountain','点女神像祈福，有机会跟星光蝶寻宝'],['go:paper','点纸艺工坊的门，先折一下再答对题目，折好的伙伴会跟着你散步','paper'],['go:paper','摘果、钓鱼、探险都可能找到卡纸和贴纸，也能用金币补买','sticker'],['brawlDex','在野外散步时小概率遇到野生小动物，走近点它头上的 PK。它抬爪子的时候赶紧答对，就能抢先出手。答错或来不及就被它打一下。每天前 5 场胜利有机会得到奖励，输了不丢东西','paw'])
     tips.push(['go:deep','达到 30 级并解开一个海底谜题，就能去海沟听故事、答题，收集深海图鉴','whale'],
       ['go:balloon','在地图上找到热气球，花 12 枚金币买票，绕岛飞一圈','hotair'],
       ['go:fountain','在喷泉附近找小丑，选一个喜欢的气球放飞','balloon'])
     tips.push(['go:beach','白天找戴夫，听英语得氧气瓶。潜水一次 5 分钟，最多带回 5 只，可以卖掉或给伙伴做饭。','goggles'])
     read='点门才能进屋哦。点宝箱答题，点地图去探险吧！'
-    body='<div class="guide">'+tips.map(([k,t,ico])=>button(k,i(ico||({fishing:'fish','go:woods':'book','go:garden':'apple','go:pool':'duck','go:beach':'shovel','go:fountain':'fountain'}[k]||k))+t)).join('')+'</div>'
+    body='<div class="guide">'+tips.map(([k,t,ico])=>'<div class="guide-tip">'+i(ico||({fishing:'fish','go:woods':'book','go:garden':'apple','go:pool':'duck','go:beach':'shovel','go:fountain':'fountain'}[k]||k))+'<span>'+t+'</span></div>').join('')+'</div>'
   }
   const titlebar=(back?ib(back,'back','返回'):'')+'<h2>'+i(emblem)+title+'</h2><div class="tools">'+(wallet?button('math',coins(s.coins),'balance',day.left?'去答题赚金币':'去练习'):'')+ib('say','speak','读给我听','listen')+ib('exit','close','关闭','close')+'</div>'
   return {html:'<section role="dialog" aria-modal="true" aria-label="'+title+'" class="panel '+cls+'"><header>'+titlebar+'</header><div class="content">'+body+'</div></section>',read}
@@ -428,10 +497,10 @@ export function fishing(q,s){
   const bar='<div class="route catch-sum">'+i('fish')+math+ib('say','speak','再听一遍')+ib('exit','close','回小岛')+'</div>'
   const day=dailyStatus(s)
   const left=fishingLeft(s)
-  const daily='<div class="fish-daily">'+i('fish')+'还剩 '+left+' / 5<span>'+dailyText(day,q)+'</span></div>'
+  const daily='<div class="fish-daily">'+i('fish')+'还剩 '+left+' / '+fishingLimit+'<span>'+dailyText(day,q)+'</span></div>'
   const reward=q.reward?.miss?'小鱼游走啦':qty('fish','+1')+(q.reward?.rewarded?coins('+'+q.reward.coins)+(q.reward.bonus?qty('yarn','+1'):''):'')
   const actions=q.done?'<div class="catch-result">'+reward+(left?big('next','fish','再钓一次','small gold'):big('exit','outside','回小岛','small gold'))+'</div>':
     q.options.map((n,k)=>button('answer:'+n,'<span>'+n+'</span>','swimmer fish-'+k+(n===q.hint?' ruled-out':q.tried.includes(n)?' miss':''),'小鱼 '+n,q.tried.includes(n)||n===q.hint)).join('')
-  const read=q.done?(q.reward.miss?'哎呀，小鱼游走啦！':'答对啦！得到一条小鱼。'):'找一找，哪条小鱼是答案？'+readQuestion(q)
+  const read=q.done?(q.reward.miss?'哎呀，小鱼游走啦！':'答对啦！得到一条小鱼。'):'找一找，哪条小鱼是答案？'+readQuestion(q,locale)
   return {read,html:bar+daily+actions+petHint(s,q)}
 }

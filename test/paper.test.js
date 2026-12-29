@@ -6,6 +6,7 @@ import {
   advanceFold, unlockWithCoins, buyMaterial, setActivePartner, activePartner, rollCraftDrop
 } from '../src/paper.js'
 import {newGame, validate, names, today} from '../src/game.js'
+import {dailyCoins} from '../src/gameRewards.js'
 import {indoorFloor, indoorPath, createIndoorWalk} from '../src/indoorWalk.js'
 import {paperSpots} from '../src/paperSpots.js'
 import {places, region, walkable, pathTo} from '../src/journey.js'
@@ -244,7 +245,7 @@ test('game saves keep paper fields, register new bag items and repair old saves'
 
 test('an interrupted fold resumes without paying twice and unlocks the next pattern even at the coin cap',()=>{
   const s=newGame()
-  s.bag.paper=3;s.bag.sticker=1;s.daily.games=50
+  s.bag.paper=3;s.bag.sticker=1;s.daily.games=dailyCoins
   assert.ok(startFold(s,'bunny').ok)
   assert.equal(advanceFold(s,'bunny').step,1)
   const resumed=validate(JSON.parse(JSON.stringify(s)))
@@ -252,7 +253,7 @@ test('an interrupted fold resumes without paying twice and unlocks the next patt
   assert.equal(advanceFold(resumed,'bunny').step,2)
   assert.equal(advanceFold(resumed,'bunny').rewards.coins,0)
   assert.equal(resumed.coins,s.coins)
-  assert.equal(resumed.daily.games,50)
+  assert.equal(resumed.daily.games,dailyCoins)
   assert.deepEqual(resumed.paper.unlocked,['bunny','fox'])
   assert.equal(advanceFold(resumed,'bunny').ok,false)
 })
