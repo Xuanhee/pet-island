@@ -45,6 +45,15 @@
   color:#ffed9d; text-shadow:0 .08em #324164; white-space:nowrap;
 }
 .bloom-math b {flex:1; animation:bloom-count .4s ease-out both; animation-delay:calc(var(--order,0) * .24s)}
+/* The running count under each flower is a tally, not a sum. At full size the
+   numbers were as loud as the question and read as part of the equation, which
+   is what a child copies instead of counting. They are now small round counters
+   that sit quietly beneath the flower they belong to. */
+.bloom-math.bloom-tally {min-height:1.2em;font-size:.8em;letter-spacing:0;color:#fff3bd}
+.bloom-math.bloom-tally b {
+  font-size:.92em;line-height:1;color:#264d54;background:#fffcdf;border-radius:.5em;
+  padding:.1em 0;margin:0 .28em;max-width:1.5em;box-shadow:0 .08em #dfbd7d;
+}
 .bloom-choices {display:flex; justify-content:center; gap:.65em; width:100%}
 .bloom-choices button{
   width:min(30%,6em);height:max(44px,2.1em);font-size:min(1.12em,5.4cqw);

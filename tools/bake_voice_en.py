@@ -59,6 +59,10 @@ def clip_key(text: str) -> str:
 # resolve that. Reading them through Node also means this list cannot drift
 # from what the game actually says.
 COLLECT = r'''
+// The translation table reads the language from the page address, and there is
+// no page under Node. Without this the table answers in Chinese and every
+// English line below would be baked in the wrong language.
+globalThis.location = { search: '?lang=en' };
 const load = async f => (await import(f)).default;
 const tables = [
   ...(await load('./src/en/common.js')),
@@ -67,6 +71,7 @@ const tables = [
   ...(await load('./src/en/dive.js')),
   ...(await load('./src/en/deep.js')),
   ...(await load('./src/en/starBank.js')),
+  ...(await load('./src/en/kingdom.js')),
 ];
 const { wordIds, wordSay } = await import('./src/lexicon.js');
 const { phrase } = await import('./src/phrases.js');
@@ -114,6 +119,34 @@ for (let n = 0; n <= 100; n++) {
 const { spoken } = await import('./src/math.js');
 for (let n = 0; n <= 100; n++) add(spoken(n, 'en'));
 for (const word of ['plus', 'minus', ', equals what?']) add(word);
+
+// 6. The star-flower multiplication garden ("星辉城堡"). Its prompts are built
+//    from numbers at runtime -- "2 flowers, 3 stars in each." -- and were never
+//    part of any table, so every English tap there fell through to the device
+//    reader and the garden was silent. The lines are enumerated by the puzzle
+//    itself, then translated through the same table the panel uses, so the
+//    recording can never disagree with the text on screen.
+const { bloomLines } = await import('./src/bloomPuzzle.js');
+const { translate } = await import('./src/i18n.js');
+for (const line of bloomLines()) add(translate(line));
+for (const groups of [1, 2, 3, 4]) {
+  for (const each of [1, 2, 3]) {
+    // The prompts are parameterised by group count and stars per flower, so the
+    // whole 1-4 x 1-3 grid is walked instead of only the shapes the levels use.
+    add(translate(`${groups} 个 ${each}，用乘法怎么写？`));
+    add(translate(`${groups} 朵花，每朵 ${each} 颗。`));
+    add(translate(`${groups} 朵花，一共有几颗星？`));
+    add(translate(`点花补星，每朵 ${each} 颗。`));
+    add(translate(`每朵写一个 ${each}，写 ${groups} 次。`));
+    add(translate(`${each} 颗一组，跟着亮光数。`));
+    add(translate(`一共 ${groups * each} 颗星！`));
+    add(translate(`${groups} × ${each} = ？`));
+    for (let i = 1; i <= 4; i++) {
+      add(translate(`第${i}朵花，${each}颗星`));
+      add(translate(`第${i}朵花，${each}颗星，点一下补一颗`));
+    }
+  }
+}
 
 process.stdout.write(JSON.stringify([...out]));
 '''

@@ -115,8 +115,8 @@ export function startBloomPuzzle(host,ctx){
     const flowers=counts.map((n,i)=>flower(i,n,each,i,step==='fill',
       hints>0&&(step==='each'?i===0:step!=='fill'||n<each),fresh===i)).join('')
     let message=won?'一共 '+groups*each+' 颗星！':hints?q.tip:q.ask
-    let formula=''
-    if(step==='fill')formula=counts.map(n=>`<b>${n}</b>`).join('')
+    let formula='',tally=false
+    if(step==='fill'){formula=counts.map(n=>`<b>${n}</b>`).join('');tally=true}
     if(step==='sum'&&hints)formula=counts.map((_,i)=>`<b style="--order:${i}">${(i+1)*each}</b>`).join('')
     if(step==='multiply')formula=addition+' = ？'
     if(step==='sum'&&!hints)formula=(level>=6?product:addition)+' = ？'
@@ -130,7 +130,7 @@ export function startBloomPuzzle(host,ctx){
       <div class="bloom-progress">${steps.map((_,i)=>`<i class="${i<=stage?'bloom-lit':''}"></i>`).join('')}</div>
       <div class="bloom-question" role="status"><span>${message}</span></div>
       <div class="bloom-row">${flowers}</div>
-      <div class="bloom-math">${formula}</div>
+      <div class="bloom-math${tally?' bloom-tally':''}">${formula}</div>
       <div class="bloom-choices">${choices}</div>
     </div>`
   }

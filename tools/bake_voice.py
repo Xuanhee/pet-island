@@ -281,9 +281,59 @@ def frame_lines(lang: str = 'zh-CN') -> list[str]:
         return []
 
 
+def bloom_lines() -> list[str]:
+    """The star-flower multiplication garden's own prompts.
+
+    "2 朵花，每朵 3 颗。" is assembled from numbers at runtime, so the source
+    scan never sees it as a finished sentence and the audit manifest only tracks
+    lines that reach say() with a fixed string. Every prompt in that garden was
+    therefore unrecorded: the whole multiplication screen fell through to the
+    device reader, which most tablets do not have, so it was silent. The puzzle
+    module already knows how to enumerate its own lines, so it is asked directly
+    instead of the wording being copied here.
+    """
+    # The garden's own enumeration only reaches the shapes its ten levels happen
+    # to use. The prompts are parameterised by group count and stars per flower,
+    # and a child can meet any 1-4 x 1-3 pair while counting, so the full grid is
+    # walked here rather than trusting the level list to stay exhaustive.
+    script = (
+        'import("./src/bloomPuzzle.js").then(m=>{'
+        'const out=new Set(m.bloomLines());'
+        'for(const g of [1,2,3,4])for(const e of [1,2,3]){'
+        'out.add(`${g} 个 ${e}，用乘法怎么写？`);'
+        'out.add(`${g} 朵花，每朵 ${e} 颗。`);'
+        'out.add(`${g} 朵花，一共有几颗星？`);'
+        'out.add(`点花补星，每朵 ${e} 颗。`);'
+        'out.add(`每朵写一个 ${e}，写 ${g} 次。`);'
+        'out.add(`${e} 颗一组，跟着亮光数。`);'
+        'out.add(`一共 ${g*e} 颗星！`);'
+        'out.add(`${g} × ${e} = ？`);'
+        'for(let i=1;i<=4;i++){'
+        'out.add(`第${i}朵花，${e}颗星`);'
+        'out.add(`第${i}朵花，${e}颗星，点一下补一颗`);'
+        '}}'
+        'process.stdout.write(JSON.stringify([...out]))'
+        '})'
+    )
+    try:
+        result = subprocess.run(
+            ['node', '--input-type=module', '-e', script],
+            cwd=ROOT, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if result.returncode != 0:
+        print(f'  星花台词读取失败：{result.stderr.strip()[:120]}', flush=True)
+        return []
+    try:
+        return [line for line in json.loads(result.stdout) if line.strip()]
+    except json.JSONDecodeError:
+        return []
+
+
 def wanted_lines() -> list[str]:
     seen, out = set(), []
-    for line in manifest_lines() + scanned_lines() + composed_lines() + word_lines() + frame_lines():
+    for line in (manifest_lines() + scanned_lines() + composed_lines()
+                 + word_lines() + frame_lines() + bloom_lines()):
         text = line.strip()
         if not text or text in seen or len(text) > 120:
             continue

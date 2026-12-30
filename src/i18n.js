@@ -40,6 +40,7 @@ import scenes from './en/scenes.js'
 import dive from './en/dive.js'
 import deep from './en/deep.js'
 import starBank from './en/starBank.js'
+import kingdom from './en/kingdom.js'
 
 // Anything the two languages write differently. The range covers the CJK
 // ideographs plus the fullwidth punctuation the copy uses (，。！？), which an
@@ -50,8 +51,12 @@ export function hasChinese(text) {
   return typeof text === 'string' && CJK.test(text)
 }
 
+// "1 star" against "2 stars": the counters below are the only place where a
+// number and its noun meet, so the plural is decided once here.
+const starCount = n => `${n} ${Number(n) === 1 ? 'star' : 'stars'}`
+
 const TABLE = new Map()
-for (const [zh, en] of [...common, ...panels, ...scenes, ...dive, ...deep, ...starBank]) {
+for (const [zh, en] of [...common, ...panels, ...scenes, ...dive, ...deep, ...starBank, ...kingdom]) {
   // A duplicate key would silently shadow an earlier wording, so the tables are
   // checked here instead of at review time.
   if (!zh || !en) throw new Error('i18n: empty entry ' + JSON.stringify([zh, en]))
@@ -140,6 +145,32 @@ const RULES = [
   [/^第 (\d+) 题$/, m => `Question ${m[1]}`],
   [/^第 (\d+) 轮$/, m => `Round ${m[1]}`],
   [/^第 (\d+) 种$/, m => `Choice ${m[1]}`],
+  // The star-flower garden in the castle builds every question from live
+  // numbers -- "3 朵花，每朵 2 颗。" -- so each shape is a rule rather than a
+  // table entry, which would need one row per sum. The level labels beside
+  // them are built the same way ("第 2 关　数星星", "粉色星花，第 1–3 关").
+  [/^第 (\d+) 关　(.+)$/, m => `Level ${m[1]} · ${translate(m[2])}`],
+  [/^第 (\d+) 关，(.+)，已通过，可以重玩$/, m => `Level ${m[1]}, ${translate(m[2])}, cleared, play again`],
+  [/^第 (\d+) 关，(.+)，推荐$/, m => `Level ${m[1]}, ${translate(m[2])}, recommended`],
+  [/^第(\d+)朵花，(\d+)颗星，点一下补一颗$/, m => `Flower ${m[1]}, ${starCount(m[2])}, tap to add one`],
+  [/^第(\d+)朵花，(\d+)颗星$/, m => `Flower ${m[1]}, ${starCount(m[2])}`],
+  [/^(.+)色星花，第 (\d+–\d+) 关，再玩一次$/, m => `${translate(m[1])} star flowers, levels ${m[2]}, play again`],
+  [/^(.+)色星花，第 (\d+–\d+) 关$/, m => `${translate(m[1])} star flowers, levels ${m[2]}`],
+  [/^点花补星，每朵 (\d+) 颗。$/, m => `Tap the flowers to fill them in, ${m[1]} stars each.`],
+  [/^(\d+) 个 (\d+)，用乘法怎么写？$/, m => `${m[1]} ${Number(m[1])===1?'group':'groups'} of ${m[2]}. How do you write that with times?`],
+  [/^(\d+) 朵花，每朵 (\d+) 颗。$/, m => `${m[1]} ${Number(m[1])===1?'flower':'flowers'}, ${m[2]} stars in each.`],
+  [/^(\d+) 朵花，一共有几颗星？$/, m => `${m[1]} ${Number(m[1])===1?'flower':'flowers'}. How many stars altogether?`],
+  [/^(\d+) 颗一组，跟着亮光数。$/, m => `${Number(m[1])===1?'One star':'Groups of '+m[1]}, count along with the light.`],
+  [/^每朵写一个 (\d+)，写 (\d+) 次。$/, m => `Write one ${m[1]} for each flower, ${m[2]} ${Number(m[2])===1?'time':'times'}.`],
+  [/^一共 (\d+) 颗星！$/, m => `${m[1]} stars altogether!`],
+  [/^找星星，已找到 (\d+) 颗$/, m => `Find the stars, ${m[1]} found`],
+  [/^得到(.+)的宝珠！$/, m => `You earned ${translate(m[1])}'s pearl!`],
+  [/^精灵宝珠 (\d+) 颗，共七颗$/, m => `Fairy pearls ${m[1]} of seven`],
+  [/^星星 (\d+) \/ (\d+)$/, m => `Stars ${m[1]} / ${m[2]}`],
+  [/^找([^，。！？\s]+)$/, m => {
+    const name = translate(m[1])
+    return name === m[1] ? null : `Find ${name}`
+  }],
   // A number with a trailing unit, which every counter in the HUD produces.
   [/^(\d+) 秒$/, m => `${m[1]}s`],
   [/^(\d+) 分钟$/, m => `${m[1]} min`],
@@ -426,8 +457,23 @@ const RULES = [
   // A zone list joined with a middle dot and no spaces ("森林·菜园·泳池").
   // The generic "A · B" rule needs spaces, so this shape needs its own, and the
   // three-part form has to be tried before the two-part one.
-  [/^([^·]+)·([^·]+)·([^·]+)$/, m => [m[1], m[2], m[3]].map(translate).join(' · ')],
-  [/^([^·]+)·([^·]+)$/, m => [m[1], m[2]].map(translate).join(' · ')],
+  //
+  // The halves keep whatever spacing they were written with, and a half that is
+  // not a known word comes back unchanged. Joining unconditionally would still
+  // rewrite the line -- "a 题　·　b" gained a space on each visit -- and because
+  // the observer re-reads every text it changes, one such line never settled:
+  // the spaces grew on every pass and the panel repainted forever. So a join
+  // that taught the line nothing new steps aside instead.
+  [/^([^·]+)·([^·]+)·([^·]+)$/, m => {
+    const parts = [m[1], m[2], m[3]].map(translate)
+    if (parts.every((part, i) => part === m[i + 1])) return null
+    return parts.map(part => part.trim()).join(' · ')
+  }],
+  [/^([^·]+)·([^·]+)$/, m => {
+    const parts = [m[1], m[2]].map(translate)
+    if (parts.every((part, i) => part === m[i + 1])) return null
+    return parts.map(part => part.trim()).join(' · ')
+  }],
   [/^喂食加 (\d+) 心情，双击 伙伴选玩具$/,
     m => `Feeding adds ${m[1]} mood; double-tap a friend to pick a toy`],
   [/^今天已找到 (\d+) \/ (\d+)$/, m => `Found ${m[1]} / ${m[2]} today`],
