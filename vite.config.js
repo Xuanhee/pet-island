@@ -21,7 +21,23 @@ export default defineConfig(({mode})=>({
         if(!page||!js||!css||js.imports.length)throw new Error('Expected one HTML, script and stylesheet')
         const icon='data:image/svg+xml;base64,'+readFileSync('public/paw.svg').toString('base64')
         const copyright=readFileSync('LICENSE','utf8')+'\n'+readFileSync('THIRD_PARTY_NOTICES','utf8')
-        const code=js.code.replace(/<\/script/gi,'<\\/script')
+        // Vite writes a recorded line as new URL("<file>", import.meta.url),
+        // relative to the JS chunk in assets/. Once that chunk is inlined into
+        // index.html, import.meta.url becomes the page itself and every clip
+        // resolves to /<file> at the site root -- 404 for all of them, which is
+        // silence. Point each URL at the folder the asset really lands in.
+        const assetPrefix=fileName=>{
+          const cut=fileName.lastIndexOf('/')
+          return cut<0?'./':'./'+fileName.slice(0,cut+1)
+        }
+        let code=js.code
+        for(const item of Object.values(bundle)){
+          if(item.type!=='asset'||!item.fileName.endsWith('.mp3'))continue
+          const base=item.fileName.slice(item.fileName.lastIndexOf('/')+1)
+          code=code.replaceAll(`new URL("${base}",import.meta.url)`,`new URL("${assetPrefix(item.fileName)}${base}",import.meta.url)`)
+        }
+        if(/new URL\("(?!\.\/)[^"]+\.mp3"/.test(code))throw new Error('Failed to rebase inlined asset URLs')
+        code=code.replace(/<\/script/gi,'<\\/script')
         // The hosted game uses real, relative icon URLs, including on iPad.
         // Keep the portable build self-contained even when opened via file://.
         let source=page.source
